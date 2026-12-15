@@ -34,6 +34,7 @@ pytest
 
 ## Documentation
 
+- [Project Synthesis & Strategic Blueprint](docs/project-synthesis.md)
 - [Architecture Overview](docs/architecture.md)
 - [Pre-Fiscal-Sponsorship Engineering Punchlist](docs/punchlist.md)
 
