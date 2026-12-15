@@ -1,0 +1,19 @@
+services:
+  sovereign-hub:
+    image: python:3.12-slim
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      PYTHONPATH: /app/src
+      LEGALAI_MOCK_PROVIDERS: "true"
+      LEGALAI_MEMORY_DB_PATH: /app/tmp/memory_vault.sqlite3
+    command: python3 -m unittest discover -s tests -v
+    profiles: ["dev"]
+
+  # Optional local worker emulator for Partition B fallback testing ($0, offline)
+  partition-b-local:
+    image: ollama/ollama:latest
+    ports:
+      - "127.0.0.1:11434:11434"
+    profiles: ["local-llm"]

@@ -1,0 +1,42 @@
+{
+  "jurisdiction": "Sonoma County, California",
+  "verification_status": "DRAFT_PLACEHOLDERS_VERIFY_BEFORE_PILOT",
+  "resources": [
+    {
+      "name": "Sonoma County Public Defender's Office",
+      "category": "legal_representation",
+      "phone": "TBD_VERIFY",
+      "notes": "Indigent criminal defense representation; prepare client questions ahead of meetings."
+    },
+    {
+      "name": "Legal Aid of Sonoma County",
+      "category": "civil_legal_aid",
+      "phone": "TBD_VERIFY",
+      "notes": "Civil reentry support: eviction defense, benefits restoration, record expungement clinics."
+    },
+    {
+      "name": "Catholic Charities of Santa Rosa",
+      "category": "shelter_and_reentry",
+      "phone": "TBD_VERIFY",
+      "notes": "Local housing and reentry shelter partner candidate."
+    },
+    {
+      "name": "Sam Jones Hall",
+      "category": "shelter",
+      "phone": "TBD_VERIFY",
+      "notes": "Santa Rosa shelter resource."
+    },
+    {
+      "name": "Buckelew Programs",
+      "category": "behavioral_health",
+      "phone": "TBD_VERIFY",
+      "notes": "Behavioral health and crisis support partner candidate."
+    },
+    {
+      "name": "InterFaith Shelter Network",
+      "category": "shelter_and_reentry",
+      "phone": "TBD_VERIFY",
+      "notes": "Transitional housing and reentry support partner candidate."
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "legalai-civic-mesh"
+version = "0.1.0"
+description = "Hybrid Cloud & On-Premises Civic Compute Mesh for voice-first reentry support and air-gapped legal AI."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.9"
+authors = [
+  { name = "Lee Clark" }
+]
+dependencies = []
+
+[project.optional-dependencies]
+gateway = [
+  "fastapi>=0.115.0",
+  "uvicorn>=0.30.0",
+  "pydantic>=2.7.0",
+  "litellm>=1.50.0",
+  "presidio-analyzer>=2.2.35",
+  "presidio-anonymizer>=2.2.35",
+]
+legal = [
+  "eyecite>=2.6.0",
+]
+dev = [
+  "pytest>=8.0.0",
+  "ruff>=0.6.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
