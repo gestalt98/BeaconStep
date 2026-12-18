@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0.0",
+  "description": "Inert ZDR provider configuration template. Do not store real secrets or activate until contractual ZDR attestation is verified.",
+  "providers": {
+    "awsBedrock": {
+      "active": false,
+      "mode": "none",
+      "telemetryEnabled": false,
+      "region": "us-west-2",
+      "modelId": "PLACEHOLDER_BEDROCK_MODEL_ID",
+      "modelInvocationLoggingEnabled": false,
+      "zdrContractVerified": false
+    },
+    "vertexAi": {
+      "active": false,
+      "telemetryEnabled": false,
+      "projectId": "PLACEHOLDER_GCP_PROJECT_ID",
+      "location": "us-west1",
+      "modelId": "PLACEHOLDER_VERTEX_MODEL_ID",
+      "abuseLoggingExceptionApproved": false,
+      "zdrContractVerified": false
+    }
+  },
+  "sdkTelemetryAudit": {
+    "deepgramModelImprovementOptOut": true,
+    "thirdPartyTelemetryDisabled": true,
+    "analyticsCollectionEnabled": false,
+    "crashReportingEnabled": false
+  }
+}

@@ -1,0 +1,94 @@
+// Thin OpenAI-compatible LLM adapter (S1-LEAD-02, ADR-001).
+// Zero vendor SDK imports (openai, @google/generative-ai, groq-sdk disallowed).
+// Enforces redacted-only non-ZDR guard, QuotaGovernor hard stop, and 2500ms timeout.
+
+import type { CallLocale, LlmAdapter, RetentionTier } from "../../ports/index.js";
+import type { QuotaGovernor } from "../../core/quota-governor.js";
+
+export interface OpenAiCompatLlmOptions {
+  readonly baseUrl: string;
+  readonly apiKey: string;
+  readonly model: string;
+  readonly retention: RetentionTier;
+  readonly quotaGovernor: QuotaGovernor;
+  readonly invokedPostRedactionGate: boolean;
+  readonly telemetryEnabled?: false;
+  readonly fetchImpl?: typeof fetch;
+}
+
+const SYSTEM_PROMPTS: Record<CallLocale, string> = {
+  "en-US":
+    "You are Belen, a calm legal navigation AI assistant for BeaconStep. Provide general procedural information and next-step checklists only. Never give legal advice, predict outcomes, or imply an attorney-client relationship.",
+  "es-US":
+    "Eres Belen, asistente de orientacion legal de BeaconStep. Comparte solo informacion procedimental general y listas de pasos. Nunca des asesoria legal, predigas resultados ni impliques relacion de abogado y cliente.",
+};
+
+export class OpenAiCompatLlmAdapter implements LlmAdapter {
+  readonly retention: RetentionTier;
+  readonly telemetryEnabled = false as const;
+
+  private readonly baseUrl: string;
+  private readonly apiKey: string;
+  private readonly model: string;
+  private readonly quotaGovernor: QuotaGovernor;
+  private readonly fetchImpl: typeof fetch;
+
+  constructor(options: OpenAiCompatLlmOptions) {
+    if (options.retention === "redacted_non_zdr" && !options.invokedPostRedactionGate) {
+      throw new Error(
+        "Non-ZDR LlmAdapter requires invocation strictly through createTurnHandler post-RedactionGate",
+      );
+    }
+    if (options.retention === "zdr") {
+      throw new Error("Enterprise ZDR endpoints are disabled in Phase 1 $0 pilot");
+    }
+    if (!options.baseUrl || !options.apiKey || !options.model) {
+      throw new Error("OpenAiCompatLlmAdapter requires baseUrl, apiKey, and model");
+    }
+
+    this.retention = options.retention;
+    this.baseUrl = options.baseUrl.replace(/\/+$/, "");
+    this.apiKey = options.apiKey;
+    this.model = options.model;
+    this.quotaGovernor = options.quotaGovernor;
+    this.fetchImpl = options.fetchImpl ?? fetch;
+  }
+
+  async generate(redactedPrompt: string, locale: CallLocale, timeoutMs: number): Promise<string> {
+    this.quotaGovernor.consume(1);
+
+    const boundedTimeout = Math.min(Math.max(1, timeoutMs), 2500);
+    const maxTokens = this.quotaGovernor.isCompactMode() ? 120 : 240;
+
+    const response = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${this.apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: this.model,
+        temperature: 0.2,
+        max_tokens: maxTokens,
+        messages: [
+          { role: "system", content: SYSTEM_PROMPTS[locale] },
+          { role: "user", content: redactedPrompt },
+        ],
+      }),
+      signal: AbortSignal.timeout(boundedTimeout),
+    });
+
+    if (!response.ok) {
+      throw new Error(`LLM upstream failed with status ${response.status}`);
+    }
+
+    const data = (await response.json()) as {
+      choices?: Array<{ message?: { content?: unknown } }>;
+    };
+    const content = data.choices?.[0]?.message?.content;
+    if (typeof content !== "string" || content.trim().length === 0) {
+      throw new Error("LLM returned empty content");
+    }
+    return content.trim();
+  }
+}

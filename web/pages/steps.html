@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BeaconStep | Step-by-Step Guide</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/beaconstep-mark-180.png">
+  <link rel="stylesheet" href="../styles/beaconstep-tokens-v1.1.css">
+  <link rel="stylesheet" href="../styles/base.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content" data-i18n="skipToMain">Skip to main content</a>
+
+  <header>
+    <div class="header-inner">
+      <a class="brand-link" href="/">
+        <img
+          src="/assets/brand/beaconstep-lockup-light.png"
+          width="240"
+          height="60"
+          alt="BeaconStep"
+        >
+      </a>
+      <nav id="primary-nav" aria-label="Primary navigation">
+        <ul class="nav-list">
+          <li>
+            <a class="btn btn-ghost-dark" href="/" data-i18n="navBack">Back</a>
+          </li>
+          <li>
+            <a class="btn btn-ghost-dark" href="#help-handoff" data-i18n="navHelp">Help</a>
+          </li>
+          <li>
+            <a class="btn btn-ghost-dark" href="/notes" data-i18n="navNotes">My notes</a>
+          </li>
+          <li>
+            <button
+              type="button"
+              id="lang-toggle"
+              class="btn-handoff"
+              aria-label="Switch language to Spanish"
+              data-i18n="langToggleLabel"
+            >Español</button>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <section aria-labelledby="hero-heading">
+      <h1 id="hero-heading" data-i18n="heroHeading">Clear next steps, one at a time</h1>
+      <p data-i18n="heroIntro">Read at your own pace. You can pause, skip any step, or call Belen anytime.</p>
+      <div class="action-bar">
+        <a class="btn btn-primary" href="#help-handoff" data-i18n="primaryButton">Call Belen</a>
+        <a class="btn btn-secondary" href="#steps-guide" data-i18n="secondaryButton">Read steps online</a>
+      </div>
+      <div id="steps-status" role="status" aria-live="polite" class="sr-only" data-i18n="loadingState">One moment while we pull together your steps.</div>
+    </section>
+
+    <section id="steps-guide" aria-labelledby="steps-heading">
+      <h2 id="steps-heading" data-i18n="stepsHeading">Your procedural guide</h2>
+      <ol class="step-list">
+        <li class="step-card">
+          <span class="status-chip status-confirmed" data-i18n="completedChip">Step completed</span>
+          <h3 data-i18n="step1Title">1. Check your court date and location</h3>
+          <p data-i18n="step1Body">Look at your notice or citation for the date, time, courtroom number, and courthouse address. Arrive early if you can.</p>
+        </li>
+        <li class="step-card">
+          <h3 data-i18n="step2Title">2. Gather basic paperwork</h3>
+          <p data-i18n="step2Body">Bring your court notice, a photo ID if you have one, and a pen and paper to write down dates or next instructions.</p>
+        </li>
+        <li class="step-card">
+          <h3 data-i18n="step3Title">3. Connect with local legal help</h3>
+          <p data-i18n="step3Body">Ask for the public defender or a free or low-cost legal aid office if you need legal advice for your specific case.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section id="help-handoff" aria-labelledby="handoff-heading">
+      <h2 id="handoff-heading" data-i18n="handoffHeading">Talk with a real person</h2>
+      <div class="banner-dark-accent">
+        <p data-i18n="handoffBanner">Want to talk with a real person? See free and low-cost local offices near you.</p>
+      </div>
+      <div class="card">
+        <p>
+          <strong data-i18n="handoffPhoneLabel">BeaconStep voice guide phone:</strong>
+          <span class="mono" data-i18n="handoffPhoneValue">[insert verified intake number]</span>
+        </p>
+        <div class="action-bar">
+          <a class="btn btn-handoff" href="#help-handoff" data-i18n="primaryButton">Call Belen</a>
+          <a class="btn btn-secondary" href="/notes" data-i18n="handoffNotesLink">Review or delete your saved notes</a>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="privacy-heading">
+      <div class="banner-notice">
+        <h2 id="privacy-heading" data-i18n="privacyHeading">Your privacy comes first</h2>
+        <p data-i18n="privacyCard">Share only what helps right now. We remove personal identifiers before AI processing, and you should not enter SSNs or privileged defense details. You can skip any question or delete your saved BeaconStep notes anytime (carrier call logs are separate).</p>
+        <!-- Route confirmation: beaconstep.org/privacy -->
+        <p><a href="/privacy" data-i18n="privacyLinkText">Read our full privacy notice</a></p>
+      </div>
+    </section>
+
+    <section aria-labelledby="disclaimer-heading">
+      <div class="card">
+        <h2 id="disclaimer-heading" data-i18n="disclaimerHeading">Important notice</h2>
+        <p data-i18n="disclaimerBody">BeaconStep is not a law firm and does not provide legal advice. This guide shares general procedural information only and does not create an attorney-client relationship.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <img
+        src="/assets/brand/beaconstep-seal-light.png"
+        width="48"
+        height="48"
+        alt="BeaconStep"
+      >
+      <p class="text-meta" data-i18n="footerText">BeaconStep provides calm, plain-language procedural navigation in English and Spanish.</p>
+    </div>
+  </footer>
+
+  <script id="steps-i18n-data" type="application/json">
+{
+  "en": {
+    "pageTitle": "BeaconStep | Step-by-Step Guide",
+    "skipToMain": "Skip to main content",
+    "navLabel": "Primary navigation",
+    "navBack": "Back",
+    "navHelp": "Help",
+    "navNotes": "My notes",
+    "langToggleLabel": "Español",
+    "langToggleAria": "Switch language to Spanish",
+    "heroHeading": "Clear next steps, one at a time",
+    "heroIntro": "Read at your own pace. You can pause, skip any step, or call Belen anytime.",
+    "primaryButton": "Call Belen",
+    "secondaryButton": "Read steps online",
+    "loadingState": "One moment while we pull together your steps.",
+    "errorState": "That did not go through. Nothing was lost. Please try once more, or call us directly.",
+    "completedChip": "Step completed",
+    "stepsHeading": "Your procedural guide",
+    "step1Title": "1. Check your court date and location",
+    "step1Body": "Look at your notice or citation for the date, time, courtroom number, and courthouse address. Arrive early if you can.",
+    "step2Title": "2. Gather basic paperwork",
+    "step2Body": "Bring your court notice, a photo ID if you have one, and a pen and paper to write down dates or next instructions.",
+    "step3Title": "3. Connect with local legal help",
+    "step3Body": "Ask for the public defender or a free or low-cost legal aid office if you need legal advice for your specific case.",
+    "handoffHeading": "Talk with a real person",
+    "handoffBanner": "Want to talk with a real person? See free and low-cost local offices near you.",
+    "handoffPhoneLabel": "BeaconStep voice guide phone:",
+    "handoffPhoneValue": "[insert verified intake number]",
+    "handoffNotesLink": "Review or delete your saved notes",
+    "privacyHeading": "Your privacy comes first",
+    "privacyCard": "Share only what helps right now. We remove personal identifiers before AI processing, and you should not enter SSNs or privileged defense details. You can skip any question or delete your saved BeaconStep notes anytime (carrier call logs are separate).",
+    "privacyLinkText": "Read our full privacy notice",
+    "disclaimerHeading": "Important notice",
+    "disclaimerBody": "BeaconStep is not a law firm and does not provide legal advice. This guide shares general procedural information only and does not create an attorney-client relationship.",
+    "footerText": "BeaconStep provides calm, plain-language procedural navigation in English and Spanish."
+  },
+  "es": {
+    "pageTitle": "BeaconStep | Guía paso a paso",
+    "skipToMain": "Ir al contenido principal",
+    "navLabel": "Navegación principal",
+    "navBack": "Atrás",
+    "navHelp": "Ayuda",
+    "navNotes": "Mis notas",
+    "langToggleLabel": "English",
+    "langToggleAria": "Cambiar idioma a inglés",
+    "heroHeading": "Próximos pasos claros, uno a la vez",
+    "heroIntro": "Lea a su propio ritmo. Puede pausar, omitir cualquier paso o llamar a Belén en cualquier momento.",
+    "primaryButton": "Llamar a Belén",
+    "secondaryButton": "Ver pasos en línea",
+    "loadingState": "Un momento mientras organizamos sus pasos.",
+    "errorState": "Eso no funcionó. No se perdió nada. Intente una vez más o llámenos directamente.",
+    "completedChip": "Paso completado",
+    "stepsHeading": "Su guía de procedimientos",
+    "step1Title": "1. Revise su fecha y lugar de corte",
+    "step1Body": "Busque en su aviso o citación la fecha, la hora, el número de sala y la dirección del tribunal. Llegue temprano si puede.",
+    "step2Title": "2. Reúna sus documentos básicos",
+    "step2Body": "Lleve su aviso de la corte, una identificación con foto si la tiene, y lápiz y papel para anotar fechas o instrucciones.",
+    "step3Title": "3. Comuníquese con ayuda legal local",
+    "step3Body": "Solicite un defensor público o una oficina de ayuda legal gratuita o de bajo costo si necesita asesoría legal para su caso.",
+    "handoffHeading": "Hable con una persona real",
+    "handoffBanner": "¿Prefiere hablar con una persona real? Vea oficinas locales gratuitas o de bajo costo cerca de usted.",
+    "handoffPhoneLabel": "Teléfono de la guía de voz de BeaconStep:",
+    "handoffPhoneValue": "[insert verified intake number]",
+    "handoffNotesLink": "Revisar o borrar sus notas guardadas",
+    "privacyHeading": "Su privacidad es lo primero",
+    "privacyCard": "Comparta solo lo que ayude ahora. Eliminamos datos personales antes del procesamiento de IA; no ingrese su Seguro Social ni detalles confidenciales de defensa. Puede omitir cualquier pregunta o borrar sus notas guardadas en BeaconStep cuando quiera (los registros de su operador telefónico son aparte).",
+    "privacyLinkText": "Leer nuestro aviso de privacidad completo",
+    "disclaimerHeading": "Aviso importante",
+    "disclaimerBody": "BeaconStep no es un bufete de abogados ni brinda asesoría legal. Esta guía ofrece solo información general sobre procedimientos y no crea una relación abogado-cliente.",
+    "footerText": "BeaconStep ofrece orientación de procedimientos clara y en lenguaje sencillo en inglés y español."
+  }
+}
+  </script>
+
+  <script>
+    (function () {
+      var dataEl = document.getElementById("steps-i18n-data");
+      var copy = dataEl ? JSON.parse(dataEl.textContent || "{}") : {};
+      var currentLang = "en";
+      var toggle = document.getElementById("lang-toggle");
+      var nav = document.getElementById("primary-nav");
+
+      function applyLang(lang) {
+        var dict = copy[lang] || copy.en || {};
+        currentLang = lang;
+        document.documentElement.lang = lang;
+        document.title = dict.pageTitle || document.title;
+        if (nav) {
+          nav.setAttribute("aria-label", dict.navLabel || "");
+        }
+        if (toggle) {
+          toggle.setAttribute("aria-label", dict.langToggleAria || "");
+        }
+        var nodes = document.querySelectorAll("[data-i18n]");
+        for (var i = 0; i < nodes.length; i += 1) {
+          var key = nodes[i].getAttribute("data-i18n");
+          if (key && Object.prototype.hasOwnProperty.call(dict, key)) {
+            nodes[i].textContent = dict[key];
+          }
+        }
+      }
+
+      if (toggle) {
+        toggle.addEventListener("click", function () {
+          applyLang(currentLang === "en" ? "es" : "en");
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

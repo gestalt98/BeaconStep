@@ -1,0 +1,162 @@
+{
+  "schemaVersion": "1.0.0",
+  "notice": "100% synthetic fictional test fixtures for BeaconStep S1-QA-01. Zero real participant PII. All phone numbers use the fictional 555-01xx range only.",
+  "cases": [
+    {
+      "id": "en-person-name-intro",
+      "locale": "en-US",
+      "entityTypes": ["PERSON_NAME"],
+      "rawText": "My name is Jordan Mercer and I need the general hours for the Sonoma self-help desk.",
+      "forbiddenTokens": ["Jordan Mercer", "Mercer"],
+      "expectedMinEntities": 1
+    },
+    {
+      "id": "es-person-name-intro",
+      "locale": "es-US",
+      "entityTypes": ["PERSON_NAME"],
+      "rawText": "Me llamo Sofia Ramirez y quiero saber donde queda la oficina de ayuda legal.",
+      "forbiddenTokens": ["Sofia Ramirez", "Ramirez"],
+      "expectedMinEntities": 1
+    },
+    {
+      "id": "en-honorific-and-dob",
+      "locale": "en-US",
+      "entityTypes": ["PERSON_NAME", "DOB"],
+      "rawText": "Mr. Mateo Vega has DOB: 04/15/1984 and wants to confirm how to check a public hearing calendar.",
+      "forbiddenTokens": ["Mateo Vega", "04/15/1984"],
+      "expectedMinEntities": 2
+    },
+    {
+      "id": "es-honorific-and-dob",
+      "locale": "es-US",
+      "entityTypes": ["PERSON_NAME", "DOB"],
+      "rawText": "Sra. Carmen Delgado tiene fecha de nacimiento 1988-11-03 y pregunta por los horarios del juzgado.",
+      "forbiddenTokens": ["Carmen Delgado", "1988-11-03"],
+      "expectedMinEntities": 2
+    },
+    {
+      "id": "en-ssn-and-email",
+      "locale": "en-US",
+      "entityTypes": ["SSN", "EMAIL_ADDRESS"],
+      "rawText": "Please note my SSN is 900-00-0123 and my email is jordan.mercer@example.test for general intake steps.",
+      "forbiddenTokens": ["900-00-0123", "jordan.mercer@example.test"],
+      "expectedMinEntities": 2
+    },
+    {
+      "id": "es-ssn-and-email",
+      "locale": "es-US",
+      "entityTypes": ["SSN", "EMAIL_ADDRESS"],
+      "rawText": "Mi seguro social 900004321 y correo sofia.ramirez@example.invalid aparecen en mi hoja de recursos.",
+      "forbiddenTokens": ["900004321", "sofia.ramirez@example.invalid"],
+      "expectedMinEntities": 2
+    },
+    {
+      "id": "en-sonoma-phone-numbers",
+      "locale": "en-US",
+      "entityTypes": ["PHONE_NUMBER"],
+      "rawText": "You can reach me at (707) 555-0142 or 707-555-0199 about the written reentry checklist.",
+      "forbiddenTokens": ["(707) 555-0142", "555-0142", "707-555-0199", "555-0199"],
+      "expectedMinEntities": 2
+    },
+    {
+      "id": "es-sonoma-phone-numbers",
+      "locale": "es-US",
+      "entityTypes": ["PHONE_NUMBER"],
+      "rawText": "Mi numero local es +1 707-555-0118 o 7075550134 para recibir la guia comunitaria.",
+      "forbiddenTokens": ["707-555-0118", "555-0118", "7075550134"],
+      "expectedMinEntities": 2
+    },
+    {
+      "id": "en-court-cases-and-booking",
+      "locale": "en-US",
+      "entityTypes": ["COURT_CASE_NUMBER", "GOV_ID_NUMBER"],
+      "rawText": "My paperwork lists SCR-765432-1, MCV-240812, and Booking #2026-009184; where is the clerk window?",
+      "forbiddenTokens": ["SCR-765432-1", "MCV-240812", "2026-009184"],
+      "expectedMinEntities": 3
+    },
+    {
+      "id": "es-court-case-and-gov-id",
+      "locale": "es-US",
+      "entityTypes": ["COURT_CASE_NUMBER", "GOV_ID_NUMBER"],
+      "rawText": "Tengo expediente # 24CV-09182 y licencia # C8841209 y quiero confirmar los documentos basicos.",
+      "forbiddenTokens": ["24CV-09182", "C8841209"],
+      "expectedMinEntities": 2
+    },
+    {
+      "id": "en-cdcr-dl-and-financial",
+      "locale": "en-US",
+      "entityTypes": ["GOV_ID_NUMBER", "FINANCIAL_ACCOUNT"],
+      "rawText": "My packet shows CDCR #AB12345, DL #F9012345, account # 8800123499, and card 4111-1111-1111-0111.",
+      "forbiddenTokens": ["AB12345", "F9012345", "8800123499", "4111-1111-1111-0111"],
+      "expectedMinEntities": 4
+    },
+    {
+      "id": "es-financial-and-shelter",
+      "locale": "es-US",
+      "entityTypes": ["FINANCIAL_ACCOUNT", "STREET_OR_SHELTER_ADDRESS"],
+      "rawText": "Uso cuenta bancaria # 7700456123 y me quedo en Sam Jones Hall cerca de 4020 Finley Avenue.",
+      "forbiddenTokens": ["7700456123", "Sam Jones Hall", "4020 Finley Avenue"],
+      "expectedMinEntities": 3
+    },
+    {
+      "id": "en-shelters-street-and-pobox",
+      "locale": "en-US",
+      "entityTypes": ["STREET_OR_SHELTER_ADDRESS"],
+      "rawText": "I stay at Los Guilicos Village, used to live at 742 Oakridge Road Apt 4B, and get mail at P.O. Box 1042.",
+      "forbiddenTokens": ["Los Guilicos Village", "742 Oakridge Road Apt 4B", "P.O. Box 1042"],
+      "expectedMinEntities": 3
+    },
+    {
+      "id": "en-probation-and-parole-officers",
+      "locale": "en-US",
+      "entityTypes": ["OFFICER_NAME"],
+      "rawText": "I check in with PO Martinez, Officer Elena Ruiz, and parole agent Marcus Chen on Thursdays.",
+      "forbiddenTokens": ["Martinez", "Elena Ruiz", "Marcus Chen"],
+      "expectedMinEntities": 3
+    },
+    {
+      "id": "es-compound-reentry-turn",
+      "locale": "es-US",
+      "entityTypes": [
+        "PERSON_NAME",
+        "STREET_OR_SHELTER_ADDRESS",
+        "OFFICER_NAME",
+        "COURT_CASE_NUMBER",
+        "PHONE_NUMBER"
+      ],
+      "rawText": "Me llamo Diego Morales, vivo en Mary Isaak Center, mi oficial de libertad condicional Carlos Vega revisa el caso SCR-910244, tel 707-555-0176.",
+      "forbiddenTokens": ["Diego Morales", "Mary Isaak Center", "Carlos Vega", "SCR-910244", "707-555-0176"],
+      "expectedMinEntities": 5
+    },
+    {
+      "id": "en-compound-all-critical-fields",
+      "locale": "en-US",
+      "entityTypes": [
+        "PERSON_NAME",
+        "DOB",
+        "SSN",
+        "PHONE_NUMBER",
+        "EMAIL_ADDRESS",
+        "COURT_CASE_NUMBER",
+        "GOV_ID_NUMBER",
+        "STREET_OR_SHELTER_ADDRESS",
+        "OFFICER_NAME"
+      ],
+      "rawText": "This is Avery Brooks, born on March 12, 1991, SSN 999-00-4321, phone (707) 555-0188, email avery.brooks@example.test, case SCR-882104, Booking #BK-440219, CDCR #CD99102, at Sam Jones Hall with PO Martinez.",
+      "forbiddenTokens": [
+        "Avery Brooks",
+        "March 12, 1991",
+        "999-00-4321",
+        "(707) 555-0188",
+        "555-0188",
+        "avery.brooks@example.test",
+        "SCR-882104",
+        "BK-440219",
+        "CD99102",
+        "Sam Jones Hall",
+        "Martinez"
+      ],
+      "expectedMinEntities": 10
+    }
+  ]
+}

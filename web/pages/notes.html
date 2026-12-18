@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BeaconStep | My Saved Notes</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/beaconstep-mark-180.png">
+  <link rel="stylesheet" href="../styles/beaconstep-tokens-v1.1.css">
+  <link rel="stylesheet" href="../styles/base.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content" data-i18n="skipToMain">Skip to main content</a>
+
+  <header>
+    <div class="header-inner">
+      <a class="brand-link" href="/">
+        <img
+          src="/assets/brand/beaconstep-lockup-light.png"
+          width="240"
+          height="60"
+          alt="BeaconStep"
+        >
+      </a>
+      <nav id="primary-nav" aria-label="Primary navigation">
+        <ul class="nav-list">
+          <li>
+            <a class="btn btn-ghost-dark" href="/" data-i18n="navBack">Back</a>
+          </li>
+          <li>
+            <a class="btn btn-ghost-dark" href="#help-handoff" data-i18n="navHelp">Help</a>
+          </li>
+          <li>
+            <a class="btn btn-ghost-dark" href="/steps" data-i18n="navSteps">Steps guide</a>
+          </li>
+          <li>
+            <button
+              type="button"
+              id="lang-toggle"
+              class="btn-handoff"
+              aria-label="Switch language to Spanish"
+              data-i18n="langToggleLabel"
+            >Español</button>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <section aria-labelledby="hero-heading">
+      <h1 id="hero-heading" data-i18n="heroHeading">Your saved milestone notes</h1>
+      <p data-i18n="heroIntro">BeaconStep stores only basic procedural milestones, never full call transcripts or SSNs.</p>
+    </section>
+
+    <section aria-labelledby="checklist-heading">
+      <h2 id="checklist-heading" data-i18n="checklistHeading">Saved checklist milestones</h2>
+      <ul class="step-list" id="milestone-list">
+        <li class="step-card">
+          <h3 data-i18n="milestoneCourtDateLabel">Court date</h3>
+          <p data-i18n="milestoneCourtDateValue">Check your court notice for your scheduled date and room.</p>
+        </li>
+        <li class="step-card">
+          <span class="status-chip status-confirmed" data-i18n="completedChip">Step completed</span>
+          <h3 data-i18n="milestoneDocStepLabel">Doc step</h3>
+          <p data-i18n="milestoneDocStepValue">Bring your notice and a photo ID if you have one.</p>
+        </li>
+        <li class="step-card">
+          <h3 data-i18n="milestoneReferralLabel">Referral status</h3>
+          <p data-i18n="milestoneReferralValue">Local free or low-cost legal aid offices are ready to call.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="delete-heading">
+      <div class="card">
+        <h2 id="delete-heading" data-i18n="deleteHeading">Delete your saved notes</h2>
+        <p data-i18n="deleteIntro">You stay in control. You can remove your saved BeaconStep milestone notes at any time (carrier call logs are separate).</p>
+
+        <div class="action-bar">
+          <button
+            type="button"
+            id="delete-start-btn"
+            class="btn-secondary"
+            aria-expanded="false"
+            aria-controls="delete-confirm-panel"
+            data-i18n="deleteStartButton"
+          >Delete my data</button>
+        </div>
+
+        <div id="delete-confirm-panel" class="banner-notice" hidden>
+          <h3 id="delete-confirm-heading" tabindex="-1" data-i18n="deleteConfirmHeading">Confirm deletion</h3>
+          <p data-i18n="deleteConfirmBody">This permanently removes your saved BeaconStep notes. You can still call Belen or read steps online afterward.</p>
+          <form id="delete-notes-form" action="/api/notes/delete" method="post">
+            <input type="hidden" id="delete-token" name="token" value="">
+            <div class="action-bar">
+              <button type="submit" id="delete-confirm-btn" class="btn-primary" data-i18n="deleteConfirmButton">Yes, delete my saved notes</button>
+              <button type="button" id="delete-cancel-btn" class="btn-secondary" data-i18n="deleteCancelButton">Keep my notes</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="delete-status" role="status" aria-live="polite" class="status-region"></div>
+      </div>
+    </section>
+
+    <section id="help-handoff" aria-labelledby="handoff-heading">
+      <h2 id="handoff-heading" data-i18n="handoffHeading">Talk with a real person</h2>
+      <div class="banner-dark-accent">
+        <p data-i18n="handoffBanner">Want to talk with a real person? See free and low-cost local offices near you.</p>
+      </div>
+      <div class="card">
+        <p>
+          <strong data-i18n="handoffPhoneLabel">BeaconStep voice guide phone:</strong>
+          <span class="mono" data-i18n="handoffPhoneValue">[insert verified intake number]</span>
+        </p>
+        <div class="action-bar">
+          <a class="btn btn-handoff" href="#help-handoff" data-i18n="primaryButton">Call Belen</a>
+          <a class="btn btn-secondary" href="/steps" data-i18n="secondaryButton">Read steps online</a>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="privacy-heading">
+      <div class="banner-notice">
+        <h2 id="privacy-heading" data-i18n="privacyHeading">Your privacy comes first</h2>
+        <p data-i18n="privacyCard">Share only what helps right now. We remove personal identifiers before AI processing, and you should not enter SSNs or privileged defense details. You can skip any question or delete your saved BeaconStep notes anytime (carrier call logs are separate).</p>
+        <!-- Route confirmation: beaconstep.org/privacy -->
+        <p><a href="/privacy" data-i18n="privacyLinkText">Read our full privacy notice</a></p>
+      </div>
+    </section>
+
+    <section aria-labelledby="disclaimer-heading">
+      <div class="card">
+        <h2 id="disclaimer-heading" data-i18n="disclaimerHeading">Important notice</h2>
+        <p data-i18n="disclaimerBody">BeaconStep is not a law firm and does not provide legal advice. These notes track general procedural milestones only and do not create an attorney-client relationship.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <img
+        src="/assets/brand/beaconstep-seal-light.png"
+        width="48"
+        height="48"
+        alt="BeaconStep"
+      >
+      <p class="text-meta" data-i18n="footerText">BeaconStep provides calm, plain-language procedural navigation in English and Spanish.</p>
+    </div>
+  </footer>
+
+  <script id="notes-i18n-data" type="application/json">
+{
+  "en": {
+    "pageTitle": "BeaconStep | My Saved Notes",
+    "skipToMain": "Skip to main content",
+    "navLabel": "Primary navigation",
+    "navBack": "Back",
+    "navHelp": "Help",
+    "navSteps": "Steps guide",
+    "langToggleLabel": "Español",
+    "langToggleAria": "Switch language to Spanish",
+    "heroHeading": "Your saved milestone notes",
+    "heroIntro": "BeaconStep stores only basic procedural milestones, never full call transcripts or SSNs.",
+    "checklistHeading": "Saved checklist milestones",
+    "milestoneCourtDateLabel": "Court date",
+    "milestoneCourtDateValue": "Check your court notice for your scheduled date and room.",
+    "milestoneDocStepLabel": "Doc step",
+    "milestoneDocStepValue": "Bring your notice and a photo ID if you have one.",
+    "milestoneReferralLabel": "Referral status",
+    "milestoneReferralValue": "Local free or low-cost legal aid offices are ready to call.",
+    "completedChip": "Step completed",
+    "deleteHeading": "Delete your saved notes",
+    "deleteIntro": "You stay in control. You can remove your saved BeaconStep milestone notes at any time (carrier call logs are separate).",
+    "deleteStartButton": "Delete my data",
+    "deleteConfirmHeading": "Confirm deletion",
+    "deleteConfirmBody": "This permanently removes your saved BeaconStep notes. You can still call Belen or read steps online afterward.",
+    "deleteConfirmButton": "Yes, delete my saved notes",
+    "deleteCancelButton": "Keep my notes",
+    "deleteSubmitting": "One moment while we pull together your steps.",
+    "deleteSuccess": "Your saved BeaconStep notes have been deleted.",
+    "deleteError": "That did not go through. Nothing was lost. Please try once more, or call us directly.",
+    "deleteCancelled": "Deletion cancelled. Your saved notes were not changed.",
+    "handoffHeading": "Talk with a real person",
+    "handoffBanner": "Want to talk with a real person? See free and low-cost local offices near you.",
+    "handoffPhoneLabel": "BeaconStep voice guide phone:",
+    "handoffPhoneValue": "[insert verified intake number]",
+    "primaryButton": "Call Belen",
+    "secondaryButton": "Read steps online",
+    "privacyHeading": "Your privacy comes first",
+    "privacyCard": "Share only what helps right now. We remove personal identifiers before AI processing, and you should not enter SSNs or privileged defense details. You can skip any question or delete your saved BeaconStep notes anytime (carrier call logs are separate).",
+    "privacyLinkText": "Read our full privacy notice",
+    "disclaimerHeading": "Important notice",
+    "disclaimerBody": "BeaconStep is not a law firm and does not provide legal advice. These notes track general procedural milestones only and do not create an attorney-client relationship.",
+    "footerText": "BeaconStep provides calm, plain-language procedural navigation in English and Spanish."
+  },
+  "es": {
+    "pageTitle": "BeaconStep | Mis notas guardadas",
+    "skipToMain": "Ir al contenido principal",
+    "navLabel": "Navegación principal",
+    "navBack": "Atrás",
+    "navHelp": "Ayuda",
+    "navSteps": "Guía de pasos",
+    "langToggleLabel": "English",
+    "langToggleAria": "Cambiar idioma a inglés",
+    "heroHeading": "Sus notas de hitos guardadas",
+    "heroIntro": "BeaconStep guarda solo hitos básicos de procedimientos, nunca transcripciones completas de llamadas ni números de Seguro Social.",
+    "checklistHeading": "Lista de hitos guardados",
+    "milestoneCourtDateLabel": "Fecha de corte",
+    "milestoneCourtDateValue": "Revise su aviso de la corte para confirmar la fecha y la sala.",
+    "milestoneDocStepLabel": "Paso de documentos",
+    "milestoneDocStepValue": "Lleve su aviso y una identificación con foto si la tiene.",
+    "milestoneReferralLabel": "Estado de referencia",
+    "milestoneReferralValue": "Las oficinas locales de ayuda legal gratuita o de bajo costo están listas para ayudar.",
+    "completedChip": "Paso completado",
+    "deleteHeading": "Borrar sus notas guardadas",
+    "deleteIntro": "Usted tiene el control. Puede borrar sus notas de hitos guardadas en BeaconStep cuando quiera (los registros de su operador telefónico son aparte).",
+    "deleteStartButton": "Borrar mis datos",
+    "deleteConfirmHeading": "Confirmar borrado",
+    "deleteConfirmBody": "Esto borra de forma permanente sus notas guardadas en BeaconStep. Después podrá seguir llamando a Belén o viendo los pasos en línea.",
+    "deleteConfirmButton": "Sí, borrar mis notas guardadas",
+    "deleteCancelButton": "Conservar mis notas",
+    "deleteSubmitting": "Un momento mientras organizamos sus pasos.",
+    "deleteSuccess": "Sus notas guardadas en BeaconStep fueron borradas.",
+    "deleteError": "Eso no funcionó. No se perdió nada. Intente una vez más o llámenos directamente.",
+    "deleteCancelled": "Borrado cancelado. Sus notas guardadas no cambiaron.",
+    "handoffHeading": "Hable con una persona real",
+    "handoffBanner": "¿Prefiere hablar con una persona real? Vea oficinas locales gratuitas o de bajo costo cerca de usted.",
+    "handoffPhoneLabel": "Teléfono de la guía de voz de BeaconStep:",
+    "handoffPhoneValue": "[insert verified intake number]",
+    "primaryButton": "Llamar a Belén",
+    "secondaryButton": "Ver pasos en línea",
+    "privacyHeading": "Su privacidad es lo primero",
+    "privacyCard": "Comparta solo lo que ayude ahora. Eliminamos datos personales antes del procesamiento de IA; no ingrese su Seguro Social ni detalles confidenciales de defensa. Puede omitir cualquier pregunta o borrar sus notas guardadas en BeaconStep cuando quiera (los registros de su operador telefónico son aparte).",
+    "privacyLinkText": "Leer nuestro aviso de privacidad completo",
+    "disclaimerHeading": "Aviso importante",
+    "disclaimerBody": "BeaconStep no es un bufete de abogados ni brinda asesoría legal. Estas notas solo registran hitos generales de procedimientos y no crean una relación abogado-cliente.",
+    "footerText": "BeaconStep ofrece orientación de procedimientos clara y en lenguaje sencillo en inglés y español."
+  }
+}
+  </script>
+
+  <script>
+    (function () {
+      var dataEl = document.getElementById("notes-i18n-data");
+      var copy = dataEl ? JSON.parse(dataEl.textContent || "{}") : {};
+      var lang = "en";
+      var lastStatusKey = "";
+
+      var toggle = document.getElementById("lang-toggle");
+      var nav = document.getElementById("primary-nav");
+      var startBtn = document.getElementById("delete-start-btn");
+      var panel = document.getElementById("delete-confirm-panel");
+      var confirmHeading = document.getElementById("delete-confirm-heading");
+      var cancelBtn = document.getElementById("delete-cancel-btn");
+      var form = document.getElementById("delete-notes-form");
+      var tokenInput = document.getElementById("delete-token");
+      var statusEl = document.getElementById("delete-status");
+      var listEl = document.getElementById("milestone-list");
+
+      function dict() {
+        return copy[lang] || copy.en || {};
+      }
+
+      function announce(key, chipClass) {
+        lastStatusKey = key;
+        if (!statusEl) return;
+        statusEl.className = chipClass ? "status-chip " + chipClass : "status-region";
+        statusEl.textContent = dict()[key] || "";
+      }
+
+      function applyLang(nextLang) {
+        lang = nextLang;
+        var d = dict();
+        document.documentElement.lang = lang;
+        document.title = d.pageTitle || document.title;
+        if (nav) nav.setAttribute("aria-label", d.navLabel || "");
+        if (toggle) toggle.setAttribute("aria-label", d.langToggleAria || "");
+        var nodes = document.querySelectorAll("[data-i18n]");
+        for (var i = 0; i < nodes.length; i += 1) {
+          var key = nodes[i].getAttribute("data-i18n");
+          if (key && Object.prototype.hasOwnProperty.call(d, key)) {
+            nodes[i].textContent = d[key];
+          }
+        }
+        if (lastStatusKey && statusEl) {
+          statusEl.textContent = d[lastStatusKey] || "";
+        }
+      }
+
+      if (toggle) {
+        toggle.addEventListener("click", function () {
+          applyLang(lang === "en" ? "es" : "en");
+        });
+      }
+
+      if (startBtn && panel) {
+        startBtn.addEventListener("click", function () {
+          panel.hidden = false;
+          startBtn.setAttribute("aria-expanded", "true");
+          if (confirmHeading) confirmHeading.focus();
+        });
+      }
+
+      if (cancelBtn && panel && startBtn) {
+        cancelBtn.addEventListener("click", function () {
+          panel.hidden = true;
+          startBtn.setAttribute("aria-expanded", "false");
+          announce("deleteCancelled", "status-info");
+          startBtn.focus();
+        });
+      }
+
+      if (form) {
+        form.addEventListener("submit", function (event) {
+          event.preventDefault();
+          var token = tokenInput ? tokenInput.value.trim() : "";
+          if (!token) {
+            announce("deleteError", "status-warning");
+            return;
+          }
+          announce("deleteSubmitting", "status-info");
+          fetch("/api/notes/delete", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token: token })
+          })
+            .then(function (res) {
+              if (!res.ok) throw new Error("delete_failed");
+              if (panel) panel.hidden = true;
+              if (startBtn) startBtn.setAttribute("aria-expanded", "false");
+              if (tokenInput) tokenInput.value = "";
+              if (listEl) listEl.hidden = true;
+              announce("deleteSuccess", "status-confirmed");
+            })
+            .catch(function () {
+              announce("deleteError", "status-warning");
+            });
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

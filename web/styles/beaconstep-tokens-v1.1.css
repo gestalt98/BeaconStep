@@ -1,0 +1,113 @@
+/*
+ * BeaconStep Brand Identity v1.1 - Coastal California Design Tokens
+ * Initiative: BeaconStep (beaconstep.org)
+ * Approved Logo Mark: Option 5 (/assets/brand/)
+ *
+ * CRITICAL WCAG 2.1 CONTRAST RULE FOR --bs-lighthouse-amber-bright (#D9822B):
+ * - #D9822B on #1B365D (--bs-harbor-navy) is 4.14:1.
+ *   It FAILS WCAG 2.1 AA (4.5:1) for normal text.
+ *   Use #D9822B on #1B365D for large text (>= 18.66px bold or >= 24px regular)
+ *   and non-text UI accents/borders ONLY.
+ * - #D9822B on #12243F (--bs-harbor-navy-dark) is 5.32:1.
+ *   It PASSES WCAG 2.1 AA (4.5:1) for normal text.
+ *   Always pair normal-size #D9822B text with #12243F (--bs-harbor-navy-dark).
+ */
+
+:root {
+  /* Coastal California Colorway (14 core v1.1 tokens + neutral/tint helpers) */
+  --bs-harbor-navy: #1B365D;
+  --bs-harbor-navy-dark: #12243F;
+  --bs-lighthouse-amber: #A0510A;
+  --bs-lighthouse-amber-bright: #D9822B;
+  --bs-deep-slate: #1E293B;
+  --bs-coastal-fog: #4E5968;
+  --bs-linen-white: #FAF8F5;
+  --bs-soft-stone: #EFEAE1;
+  --bs-warm-pebble: #D8D0C3;
+  --bs-driftwood-border: #766D60;
+  --bs-eucalyptus-sage: #255C4C;
+  --bs-sage-tint: #EBF3F0;
+  --bs-muted-terracotta: #9E3B26;
+  --bs-terracotta-tint: #FBF0ED;
+  --bs-pure-white: #FFFFFF;
+  --bs-amber-tint: #FDF4E7;
+
+  /* Semantic Color Aliases */
+  --bs-bg-page: var(--bs-linen-white);
+  --bs-bg-surface: var(--bs-soft-stone);
+  --bs-bg-card: var(--bs-pure-white);
+  --bs-bg-brand: var(--bs-harbor-navy);
+  --bs-bg-dark: var(--bs-harbor-navy-dark);
+  --bs-text-primary: var(--bs-deep-slate);
+  --bs-text-secondary: var(--bs-coastal-fog);
+  --bs-text-on-dark: var(--bs-linen-white);
+  --bs-text-accent-light: var(--bs-lighthouse-amber);
+  /* Use --bs-text-accent-dark ONLY on --bs-harbor-navy-dark (#12243F, 5.32:1 AA) */
+  --bs-text-accent-dark: var(--bs-lighthouse-amber-bright);
+  --bs-border-subtle: var(--bs-warm-pebble);
+  --bs-border-strong: var(--bs-driftwood-border);
+
+  /* Status Aliases */
+  --bs-status-confirmed-fg: var(--bs-eucalyptus-sage);
+  --bs-status-confirmed-bg: var(--bs-sage-tint);
+  --bs-status-warning-fg: var(--bs-muted-terracotta);
+  --bs-status-warning-bg: var(--bs-terracotta-tint);
+  --bs-status-info-fg: var(--bs-lighthouse-amber);
+  --bs-status-info-bg: var(--bs-amber-tint);
+
+  /* Option 5 Brand Asset Paths (/assets/brand/) */
+  --bs-asset-seal-dark: url("/assets/brand/beaconstep-seal-dark.png");
+  --bs-asset-seal-light: url("/assets/brand/beaconstep-seal-light.png");
+  --bs-asset-mark-transparent: url("/assets/brand/beaconstep-mark-transparent.png");
+  --bs-asset-lockup-dark: url("/assets/brand/beaconstep-lockup-dark.png");
+  --bs-asset-lockup-light: url("/assets/brand/beaconstep-lockup-light.png");
+  --bs-asset-mark-180: url("/assets/brand/beaconstep-mark-180.png");
+  --bs-asset-favicon-32: url("/assets/brand/favicon-32x32.png");
+  --bs-asset-favicon-16: url("/assets/brand/favicon-16x16.png");
+
+  /* Typography */
+  --bs-font-sans: "Atkinson Hyperlegible Next", "Source Sans 3", Arial, sans-serif;
+  --bs-font-serif: "Newsreader", Georgia, serif;
+  --bs-font-mono: "JetBrains Mono", "Courier New", monospace;
+
+  /* Type Scale (16px / 1rem strict floor; 18px / 1.125rem default body) */
+  --bs-text-floor: 1rem;
+  --bs-text-base: 1.125rem;
+  --bs-text-lg: 1.25rem;
+  --bs-text-xl: 1.5rem;
+  --bs-text-2xl: 1.875rem;
+  --bs-text-3xl: 2.25rem;
+
+  /* Line Heights */
+  --bs-line-height-body: 1.6;
+  --bs-line-height-heading: 1.25;
+  --bs-line-height-ui: 1.4;
+
+  /* Spacing Scale */
+  --bs-space-1: 0.25rem;
+  --bs-space-2: 0.5rem;
+  --bs-space-3: 0.75rem;
+  --bs-space-4: 1rem;
+  --bs-space-5: 1.25rem;
+  --bs-space-6: 1.5rem;
+  --bs-space-8: 2rem;
+  --bs-space-10: 2.5rem;
+  --bs-space-12: 3rem;
+
+  /* Layout & Touch Targets */
+  --bs-reading-max: 680px;
+  --bs-container-max: 960px;
+  --bs-tap-target-min: 48px;
+  --bs-radius-sm: 6px;
+  --bs-radius-md: 10px;
+  --bs-radius-lg: 14px;
+  --bs-radius-pill: 9999px;
+  --bs-border-width: 1px;
+  --bs-border-width-strong: 2px;
+
+  /* Accessible Focus Ring (3px solid #A0510A) */
+  --bs-focus-ring-width: 3px;
+  --bs-focus-ring-color: #A0510A;
+  --bs-focus-ring: 3px solid #A0510A;
+  --bs-focus-ring-offset: 2px;
+}

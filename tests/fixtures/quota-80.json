@@ -1,0 +1,14 @@
+{
+  "snapshot": "synthetic-quota-80-warning",
+  "capturedAt": "2026-03-15T18:00:00Z",
+  "services": {
+    "gemini_free": { "dailyRequests": 205, "rpm": 8 },
+    "groq_free": { "dailyRequests": 560, "rpm": 12 },
+    "twilio_voice": { "minutesUsed": 54 },
+    "livekit_build": { "minutesUsed": 20 },
+    "deepgram": { "creditUsedUsd": 110 },
+    "cloudflare_workers_free": { "dailyRequests": 73000 },
+    "cloudflare_d1_free": { "dailyRowReads": 1200000, "dailyRowWrites": 40000, "storageGb": 1.2 },
+    "presidio_container": { "memoryMb": 640, "failClosedPct": 0.6 }
+  }
+}
