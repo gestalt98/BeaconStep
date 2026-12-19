@@ -7,15 +7,15 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16x16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/beaconstep-mark-180.png">
-  <link rel="stylesheet" href="../styles/beaconstep-tokens-v1.1.css">
-  <link rel="stylesheet" href="../styles/base.css">
+  <link rel="stylesheet" href="/styles/beaconstep-tokens-v1.1.css">
+  <link rel="stylesheet" href="/styles/base.css">
 </head>
 <body>
   <a class="skip-link" href="#main-content" data-i18n="skipToMain">Skip to main content</a>
 
   <header>
     <div class="header-inner">
-      <a class="brand-link" href="/">
+      <a class="brand-link" href="/steps">
         <img
           src="/assets/brand/beaconstep-lockup-light.png"
           width="240"
@@ -26,7 +26,7 @@
       <nav id="primary-nav" aria-label="Primary navigation">
         <ul class="nav-list">
           <li>
-            <a class="btn btn-ghost-dark" href="/" data-i18n="navBack">Back</a>
+            <a class="btn btn-ghost-dark" href="/steps" data-i18n="navBack">Back</a>
           </li>
           <li>
             <a class="btn btn-ghost-dark" href="#help-handoff" data-i18n="navHelp">Help</a>
@@ -111,12 +111,17 @@
         <p data-i18n="handoffBanner">Want to talk with a real person? See free and low-cost local offices near you.</p>
       </div>
       <div class="card">
-        <p>
-          <strong data-i18n="handoffPhoneLabel">BeaconStep voice guide phone:</strong>
-          <span class="mono" data-i18n="handoffPhoneValue">[insert verified intake number]</span>
-        </p>
+        <p data-i18n="legalAidIntro">Legal Aid of Sonoma County human intake lines (separate from BeaconStep's automated voice guide):</p>
         <div class="action-bar">
-          <a class="btn btn-handoff" href="#help-handoff" data-i18n="primaryButton">Call Belen</a>
+          <a class="btn btn-handoff" href="tel:+17075421290" data-i18n-aria="legalAidMainAria" aria-label="Call Legal Aid of Sonoma County main intake at 707 542 1290">
+            <span data-i18n="legalAidMainLabel">Main intake:</span> <span class="mono phone-digits">(707) 542-1290</span>
+          </a>
+          <a class="btn btn-secondary" href="tel:+17078434432" data-i18n-aria="legalAidHousingAria" aria-label="Call Legal Aid of Sonoma County housing line at 707 843 4432">
+            <span data-i18n="legalAidHousingLabel">Housing line:</span> <span class="mono phone-digits">(707) 843-4432</span>
+          </a>
+          <a class="btn btn-secondary" href="tel:+17073405610" data-i18n-aria="legalAidElderAria" aria-label="Call Legal Aid of Sonoma County elder 60 plus line at 707 340 5610">
+            <span data-i18n="legalAidElderLabel">Elder 60+ line:</span> <span class="mono phone-digits">(707) 340-5610</span>
+          </a>
           <a class="btn btn-secondary" href="/steps" data-i18n="secondaryButton">Read steps online</a>
         </div>
       </div>
@@ -126,8 +131,7 @@
       <div class="banner-notice">
         <h2 id="privacy-heading" data-i18n="privacyHeading">Your privacy comes first</h2>
         <p data-i18n="privacyCard">Share only what helps right now. We remove personal identifiers before AI processing, and you should not enter SSNs or privileged defense details. You can skip any question or delete your saved BeaconStep notes anytime (carrier call logs are separate).</p>
-        <!-- Route confirmation: beaconstep.org/privacy -->
-        <p><a href="/privacy" data-i18n="privacyLinkText">Read our full privacy notice</a></p>
+        <p><a class="touch-link" href="/privacy" data-i18n="privacyLinkText">Read our full privacy notice</a></p>
       </div>
     </section>
 
@@ -145,9 +149,12 @@
         src="/assets/brand/beaconstep-seal-light.png"
         width="48"
         height="48"
+        loading="lazy"
+        decoding="async"
         alt="BeaconStep"
       >
       <p class="text-meta" data-i18n="footerText">BeaconStep provides calm, plain-language procedural navigation in English and Spanish.</p>
+      <a class="btn btn-ghost-dark" href="/privacy" data-i18n="footerPrivacyLink">Privacy notice</a>
     </div>
   </footer>
 
@@ -185,16 +192,21 @@
     "deleteCancelled": "Deletion cancelled. Your saved notes were not changed.",
     "handoffHeading": "Talk with a real person",
     "handoffBanner": "Want to talk with a real person? See free and low-cost local offices near you.",
-    "handoffPhoneLabel": "BeaconStep voice guide phone:",
-    "handoffPhoneValue": "[insert verified intake number]",
-    "primaryButton": "Call Belen",
+    "legalAidIntro": "Legal Aid of Sonoma County human intake lines (separate from BeaconStep's automated voice guide):",
+    "legalAidMainLabel": "Main intake:",
+    "legalAidHousingLabel": "Housing line:",
+    "legalAidElderLabel": "Elder 60+ line:",
+    "legalAidMainAria": "Call Legal Aid of Sonoma County main intake at 707 542 1290",
+    "legalAidHousingAria": "Call Legal Aid of Sonoma County housing line at 707 843 4432",
+    "legalAidElderAria": "Call Legal Aid of Sonoma County elder 60 plus line at 707 340 5610",
     "secondaryButton": "Read steps online",
     "privacyHeading": "Your privacy comes first",
     "privacyCard": "Share only what helps right now. We remove personal identifiers before AI processing, and you should not enter SSNs or privileged defense details. You can skip any question or delete your saved BeaconStep notes anytime (carrier call logs are separate).",
     "privacyLinkText": "Read our full privacy notice",
     "disclaimerHeading": "Important notice",
     "disclaimerBody": "BeaconStep is not a law firm and does not provide legal advice. These notes track general procedural milestones only and do not create an attorney-client relationship.",
-    "footerText": "BeaconStep provides calm, plain-language procedural navigation in English and Spanish."
+    "footerText": "BeaconStep provides calm, plain-language procedural navigation in English and Spanish.",
+    "footerPrivacyLink": "Privacy notice"
   },
   "es": {
     "pageTitle": "BeaconStep | Mis notas guardadas",
@@ -228,119 +240,25 @@
     "deleteCancelled": "Borrado cancelado. Sus notas guardadas no cambiaron.",
     "handoffHeading": "Hable con una persona real",
     "handoffBanner": "¿Prefiere hablar con una persona real? Vea oficinas locales gratuitas o de bajo costo cerca de usted.",
-    "handoffPhoneLabel": "Teléfono de la guía de voz de BeaconStep:",
-    "handoffPhoneValue": "[insert verified intake number]",
-    "primaryButton": "Llamar a Belén",
+    "legalAidIntro": "Líneas de atención humana de Legal Aid of Sonoma County (aparte de la guía de voz automatizada de BeaconStep):",
+    "legalAidMainLabel": "Línea principal:",
+    "legalAidHousingLabel": "Línea de vivienda:",
+    "legalAidElderLabel": "Adultos mayores de 60 años:",
+    "legalAidMainAria": "Llamar a la línea principal de Legal Aid of Sonoma County al 707 542 1290",
+    "legalAidHousingAria": "Llamar a la línea de vivienda de Legal Aid of Sonoma County al 707 843 4432",
+    "legalAidElderAria": "Llamar a la línea para adultos mayores de 60 años de Legal Aid of Sonoma County al 707 340 5610",
     "secondaryButton": "Ver pasos en línea",
     "privacyHeading": "Su privacidad es lo primero",
     "privacyCard": "Comparta solo lo que ayude ahora. Eliminamos datos personales antes del procesamiento de IA; no ingrese su Seguro Social ni detalles confidenciales de defensa. Puede omitir cualquier pregunta o borrar sus notas guardadas en BeaconStep cuando quiera (los registros de su operador telefónico son aparte).",
     "privacyLinkText": "Leer nuestro aviso de privacidad completo",
     "disclaimerHeading": "Aviso importante",
     "disclaimerBody": "BeaconStep no es un bufete de abogados ni brinda asesoría legal. Estas notas solo registran hitos generales de procedimientos y no crean una relación abogado-cliente.",
-    "footerText": "BeaconStep ofrece orientación de procedimientos clara y en lenguaje sencillo en inglés y español."
+    "footerText": "BeaconStep ofrece orientación de procedimientos clara y en lenguaje sencillo en inglés y español.",
+    "footerPrivacyLink": "Aviso de privacidad"
   }
 }
   </script>
 
-  <script>
-    (function () {
-      var dataEl = document.getElementById("notes-i18n-data");
-      var copy = dataEl ? JSON.parse(dataEl.textContent || "{}") : {};
-      var lang = "en";
-      var lastStatusKey = "";
-
-      var toggle = document.getElementById("lang-toggle");
-      var nav = document.getElementById("primary-nav");
-      var startBtn = document.getElementById("delete-start-btn");
-      var panel = document.getElementById("delete-confirm-panel");
-      var confirmHeading = document.getElementById("delete-confirm-heading");
-      var cancelBtn = document.getElementById("delete-cancel-btn");
-      var form = document.getElementById("delete-notes-form");
-      var tokenInput = document.getElementById("delete-token");
-      var statusEl = document.getElementById("delete-status");
-      var listEl = document.getElementById("milestone-list");
-
-      function dict() {
-        return copy[lang] || copy.en || {};
-      }
-
-      function announce(key, chipClass) {
-        lastStatusKey = key;
-        if (!statusEl) return;
-        statusEl.className = chipClass ? "status-chip " + chipClass : "status-region";
-        statusEl.textContent = dict()[key] || "";
-      }
-
-      function applyLang(nextLang) {
-        lang = nextLang;
-        var d = dict();
-        document.documentElement.lang = lang;
-        document.title = d.pageTitle || document.title;
-        if (nav) nav.setAttribute("aria-label", d.navLabel || "");
-        if (toggle) toggle.setAttribute("aria-label", d.langToggleAria || "");
-        var nodes = document.querySelectorAll("[data-i18n]");
-        for (var i = 0; i < nodes.length; i += 1) {
-          var key = nodes[i].getAttribute("data-i18n");
-          if (key && Object.prototype.hasOwnProperty.call(d, key)) {
-            nodes[i].textContent = d[key];
-          }
-        }
-        if (lastStatusKey && statusEl) {
-          statusEl.textContent = d[lastStatusKey] || "";
-        }
-      }
-
-      if (toggle) {
-        toggle.addEventListener("click", function () {
-          applyLang(lang === "en" ? "es" : "en");
-        });
-      }
-
-      if (startBtn && panel) {
-        startBtn.addEventListener("click", function () {
-          panel.hidden = false;
-          startBtn.setAttribute("aria-expanded", "true");
-          if (confirmHeading) confirmHeading.focus();
-        });
-      }
-
-      if (cancelBtn && panel && startBtn) {
-        cancelBtn.addEventListener("click", function () {
-          panel.hidden = true;
-          startBtn.setAttribute("aria-expanded", "false");
-          announce("deleteCancelled", "status-info");
-          startBtn.focus();
-        });
-      }
-
-      if (form) {
-        form.addEventListener("submit", function (event) {
-          event.preventDefault();
-          var token = tokenInput ? tokenInput.value.trim() : "";
-          if (!token) {
-            announce("deleteError", "status-warning");
-            return;
-          }
-          announce("deleteSubmitting", "status-info");
-          fetch("/api/notes/delete", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ token: token })
-          })
-            .then(function (res) {
-              if (!res.ok) throw new Error("delete_failed");
-              if (panel) panel.hidden = true;
-              if (startBtn) startBtn.setAttribute("aria-expanded", "false");
-              if (tokenInput) tokenInput.value = "";
-              if (listEl) listEl.hidden = true;
-              announce("deleteSuccess", "status-confirmed");
-            })
-            .catch(function () {
-              announce("deleteError", "status-warning");
-            });
-        });
-      }
-    })();
-  </script>
+  <script src="/scripts/companion.js" defer></script>
 </body>
 </html>

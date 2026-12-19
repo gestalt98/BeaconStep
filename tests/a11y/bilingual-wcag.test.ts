@@ -220,8 +220,9 @@ describe("Option 5 brand assets, landmarks, 48px targets, lang switcher, and 320
       expect(html).toContain("<footer>");
       expect(html).toContain('class="skip-link" href="#main-content"');
       expect(html).toContain('id="lang-toggle"');
-      expect(html).toContain("document.documentElement.lang =");
+      expect(html).toContain('<script src="/scripts/companion.js" defer></script>');
     }
+    expect(readUtf8("web/scripts/companion.js")).toContain("document.documentElement.lang =");
 
     const tokensCss = readUtf8("web/styles/beaconstep-tokens-v1.1.css");
     const baseCss = stripCssComments(readUtf8("web/styles/base.css"));
