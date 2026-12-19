@@ -85,6 +85,9 @@ jobs:
       - name: Audit production dependencies
         run: npm audit --omit=dev
 
+      - name: Audit dev dependencies (high severity gate)
+        run: npm audit --audit-level=high
+
       - name: Verify quota health baseline
         run: node scripts/check-quota-health.mjs --fixture tests/fixtures/quota-ok.json
 

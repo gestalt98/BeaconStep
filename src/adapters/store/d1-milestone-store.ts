@@ -90,23 +90,40 @@ export class D1MilestoneStore implements MilestoneStore {
   }
 }
 
+export type SqliteParam = null | number | bigint | string | Uint8Array;
+
 export interface NodeSqliteStatementLike {
-  get(...params: unknown[]): unknown;
-  all(...params: unknown[]): unknown[];
-  run(...params: unknown[]): { changes: number | bigint };
+  get(...params: SqliteParam[]): unknown;
+  all(...params: SqliteParam[]): unknown[];
+  run(...params: SqliteParam[]): { changes: number | bigint };
 }
 
 export interface NodeSqliteDatabaseLike {
   prepare(sql: string): NodeSqliteStatementLike;
 }
 
+function toSqliteParams(values: unknown[]): SqliteParam[] {
+  return values.map((value) => {
+    if (
+      value === null ||
+      typeof value === "number" ||
+      typeof value === "bigint" ||
+      typeof value === "string" ||
+      value instanceof Uint8Array
+    ) {
+      return value;
+    }
+    throw new TypeError(`Unsupported SQLite bind parameter type: ${typeof value}`);
+  });
+}
+
 export function createSqliteD1Adapter(sqliteDb: NodeSqliteDatabaseLike): D1DatabaseLike {
   return {
     prepare(query: string): D1PreparedStatementLike {
-      let boundParams: unknown[] = [];
+      let boundParams: SqliteParam[] = [];
       const stmt: D1PreparedStatementLike = {
         bind(...values: unknown[]): D1PreparedStatementLike {
-          boundParams = values;
+          boundParams = toSqliteParams(values);
           return stmt;
         },
         async first<T = Record<string, unknown>>(): Promise<T | null> {
