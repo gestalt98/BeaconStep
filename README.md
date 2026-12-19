@@ -1,4 +1,4 @@
-# LegalAI — Hybrid Civic Compute Mesh
+# LegalAI - Hybrid Civic Compute Mesh
 
 A zero-trust, dual-sided civic-tech architecture combining **grant-funded frontier cloud AI** (Google Vertex AI, AWS Bedrock, Hugging Face, Twilio.org) with **federated idle compute from air-gapped on-premises law firm appliances** to deliver free, persistent-memory voice reentry and legal navigation support for indigent and justice-involved individuals.
 
