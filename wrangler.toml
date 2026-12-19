@@ -1,14 +1,19 @@
-# BeaconStep Cloudflare Workers Free + D1 Configuration (S1-DEVOPS-01)
+# BeaconStep Cloudflare Workers Free + D1 Configuration (S1-DEVOPS-01, S2-ARCH-01)
 # Keep runtime strictly within Workers Free limits (128 MB RAM, 10 ms CPU).
-# Presidio NER redaction MUST run in its dedicated container (services/redactor), never here.
+# Presidio NER redaction MUST run in its dedicated Cloud Run container (services/redactor), never here.
 
 name = "beaconstep-pilot"
 main = "src/index.ts"
 compatibility_date = "2026-03-01"
+compatibility_flags = ["nodejs_compat"]
 workers_dev = false
 
 [observability]
 enabled = false
+
+[assets]
+directory = "./web"
+binding = "ASSETS"
 
 [[d1_databases]]
 binding = "DB"
@@ -19,34 +24,84 @@ migrations_dir = "migrations"
 
 # Production custom-domain routes on Cloudflare DNS (Full Strict TLS + HSTS)
 routes = [
+  { pattern = "beaconstep.org/", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/steps", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/steps/*", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/notes", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/notes/*", zone_name = "beaconstep.org" },
-  { pattern = "beaconstep.org/api/notes/delete", zone_name = "beaconstep.org" },
+  { pattern = "beaconstep.org/privacy", zone_name = "beaconstep.org" },
+  { pattern = "beaconstep.org/privacy/*", zone_name = "beaconstep.org" },
+  { pattern = "beaconstep.org/styles/*", zone_name = "beaconstep.org" },
+  { pattern = "beaconstep.org/scripts/*", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/assets/brand/*", zone_name = "beaconstep.org" },
-  # Launch confirmation placeholder: enable once privacy policy page is live:
-  # { pattern = "beaconstep.org/privacy", zone_name = "beaconstep.org" },
+  { pattern = "beaconstep.org/api/notes/delete", zone_name = "beaconstep.org" },
+  { pattern = "beaconstep.org/webhooks/*", zone_name = "beaconstep.org" },
+  { pattern = "beaconstep.org/ivr/static", zone_name = "beaconstep.org" },
+  { pattern = "beaconstep.org/ivr/static/*", zone_name = "beaconstep.org" },
 ]
 
 [vars]
 PUBLIC_ORIGIN = "https://beaconstep.org"
-# Launch confirmation placeholder: replace before pilot onboarding:
-VERIFIED_INTAKE_NUMBER = "[insert verified intake number]"
-# Immutable cache policy for /assets/brand/* responses:
+# External human legal aid intake numbers (Ruling S2-2: strictly separate from PILOT_INBOUND_DID)
+VERIFIED_INTAKE_MAIN = "(707) 542-1290"
+VERIFIED_INTAKE_HOUSING = "(707) 843-4432"
+VERIFIED_INTAKE_ELDER = "(707) 340-5610"
+# BeaconStep controlled pilot inbound number (set when Issue #7 provisions pilot DID)
+PILOT_INBOUND_DID = "TBD_PILOT_DID"
+# Immutable cache policy for /assets/brand/* responses
 BRAND_ASSET_CACHE_CONTROL = "public, max-age=31536000, immutable"
 REDACTOR_TIMEOUT_MS = "400"
-QUOTA_POLICY_VERSION = "1.3.0"
+QUOTA_POLICY_VERSION = "2.0.0"
+LLM_PROVIDER = "gemini_free"
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+GEMINI_MODEL = "gemini-2.0-flash"
+GROQ_BASE_URL = "https://api.groq.com/openai/v1"
+GROQ_MODEL = "llama-3.3-70b-versatile"
+
+# ==============================================================================
+# ISOLATED STAGING ENVIRONMENT (Ruling S2-1)
+# Deployed strictly via CI/CD: wrangler deploy --env staging
+# ==============================================================================
+[env.staging]
+name = "beaconstep-pilot-staging"
+workers_dev = true
+
+[env.staging.observability]
+enabled = false
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "beaconstep-milestones-staging"
+# Set during one-time staging bootstrap: wrangler d1 create beaconstep-milestones-staging
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[env.staging.vars]
+PUBLIC_ORIGIN = "https://staging.beaconstep.org"
+VERIFIED_INTAKE_MAIN = "(707) 542-1290"
+VERIFIED_INTAKE_HOUSING = "(707) 843-4432"
+VERIFIED_INTAKE_ELDER = "(707) 340-5610"
+PILOT_INBOUND_DID = "TBD_STAGING_DID"
+BRAND_ASSET_CACHE_CONTROL = "public, max-age=31536000, immutable"
+REDACTOR_TIMEOUT_MS = "400"
+QUOTA_POLICY_VERSION = "2.0.0"
+LLM_PROVIDER = "gemini_free"
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+GEMINI_MODEL = "gemini-2.0-flash"
+GROQ_BASE_URL = "https://api.groq.com/openai/v1"
+GROQ_MODEL = "llama-3.3-70b-versatile"
 
 # ==============================================================================
 # SECRETS (ZERO PLAINTEXT SECRETS IN THIS FILE)
-# Provision each secret per environment using `wrangler secret put <NAME>`:
-#   wrangler secret put REDACTOR_BASE_URL
-#   wrangler secret put REDACTOR_AUTH_TOKEN
-#   wrangler secret put DELETE_TOKEN_HMAC_KEY
-#   wrangler secret put ANON_ID_HMAC_KEY
-#   wrangler secret put TWILIO_AUTH_TOKEN
-#   wrangler secret put DEEPGRAM_API_KEY
-#   wrangler secret put GEMINI_API_KEY
-#   wrangler secret put GROQ_API_KEY
+# Provision each secret per environment using `wrangler secret put <NAME> --env staging`:
+#   REDACTOR_BASE_URL
+#   REDACTOR_AUTH_TOKEN
+#   DELETE_TOKEN_HMAC_KEY
+#   ANON_ID_HMAC_KEY
+#   TWILIO_ACCOUNT_SID
+#   TWILIO_AUTH_TOKEN
+#   TWILIO_FROM_NUMBER
+#   DEEPGRAM_API_KEY
+#   GEMINI_API_KEY
+#   GROQ_API_KEY
 # ==============================================================================
