@@ -58,10 +58,12 @@ class PresidioSpacyBackend:
         self,
         en_model: str = "en_core_web_sm",
         es_model: Optional[str] = "es_core_news_sm",
+        score_threshold: float = 0.5,
     ) -> None:
         self._analyzer: Any = None
         self._loaded_langs: set[str] = set()
         self._required_langs: set[str] = {"en", "es"} if es_model else {"en"}
+        self._score_threshold = score_threshold
         self._load_models(en_model=en_model, es_model=es_model)
 
     def _load_models(self, en_model: str, es_model: Optional[str]) -> None:
@@ -98,7 +100,10 @@ class PresidioSpacyBackend:
         lang = "es" if (locale == "es-US" and "es" in self._loaded_langs) else "en"
         try:
             results = self._analyzer.analyze(
-                text=text, language=lang, entities=list(self._NER_ENTITIES)
+                text=text,
+                language=lang,
+                entities=list(self._NER_ENTITIES),
+                score_threshold=self._score_threshold,
             )
         except Exception as exc:
             raise RedactionProcessingError("presidio_analysis_failed") from exc
@@ -119,7 +124,9 @@ class PresidioSpacyEngine:
         es_model: Optional[str] = "es_core_news_sm",
     ) -> None:
         self._ner: NerBackend = (
-            ner_backend if ner_backend is not None else PresidioSpacyBackend(en_model=en_model, es_model=es_model)
+            ner_backend
+            if ner_backend is not None
+            else PresidioSpacyBackend(en_model=en_model, es_model=es_model, score_threshold=min_score)
         )
         self._min_score = min_score
 
