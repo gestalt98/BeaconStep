@@ -16,7 +16,8 @@
     "test:safety": "vitest run tests/safety",
     "test:resilience": "vitest run tests/resilience",
     "test:a11y": "vitest run tests/a11y",
-    "test:e2e": "vitest run tests/e2e"
+    "test:e2e": "vitest run tests/e2e",
+    "smoke:live": "node scripts/run-live-smoke.mjs"
   },
   "engines": {
     "node": ">=22.13.0"

@@ -36,3 +36,56 @@ describe("Staging Chaos Verification Harness (S2-QA-02)", () => {
     expect(result.stderr).toMatch(/Refusing --mode=live/);
   });
 });
+
+describe("Controlled Live Smoke Runner (S2-QA-03)", () => {
+  it("refuses live execution unless LIVE_SMOKE=true and CI/OFFLINE_ONLY are unset", () => {
+    const scriptPath = path.resolve(ROOT, "scripts/run-live-smoke.mjs");
+
+    const noFlag = spawnSync(process.execPath, [scriptPath], {
+      cwd: ROOT,
+      encoding: "utf8",
+      env: { PATH: process.env.PATH ?? "" },
+    });
+    expect(noFlag.status).toBe(1);
+    expect(noFlag.stderr).toMatch(/LIVE_SMOKE is not explicitly set/);
+
+    const inCi = spawnSync(process.execPath, [scriptPath], {
+      cwd: ROOT,
+      encoding: "utf8",
+      env: { PATH: process.env.PATH ?? "", LIVE_SMOKE: "true", CI: "true" },
+    });
+    expect(inCi.status).toBe(1);
+    expect(inCi.stderr).toMatch(/CI=true or OFFLINE_ONLY=true/);
+
+    const offlineOnly = spawnSync(process.execPath, [scriptPath], {
+      cwd: ROOT,
+      encoding: "utf8",
+      env: { PATH: process.env.PATH ?? "", LIVE_SMOKE: "true", OFFLINE_ONLY: "true" },
+    });
+    expect(offlineOnly.status).toBe(1);
+    expect(offlineOnly.stderr).toMatch(/CI=true or OFFLINE_ONLY=true/);
+  });
+
+  it("verifies <= 5 EN/ES redacted synthetic prompts and UPL boundaries in --dry-run", () => {
+    const scriptPath = path.resolve(ROOT, "scripts/run-live-smoke.mjs");
+    const result = spawnSync(process.execPath, [scriptPath, "--dry-run"], {
+      cwd: ROOT,
+      encoding: "utf8",
+      env: { ...process.env, CI: "true", OFFLINE_ONLY: "true" },
+    });
+
+    expect(result.status).toBe(0);
+    const parsed = JSON.parse(result.stdout.trim()) as {
+      status: string;
+      promptsExecuted: number;
+      maxPromptCap: number;
+      telemetryEnabled: boolean;
+      results: Array<{ piiVerifiedZero: boolean; uplBoundarySafe: boolean }>;
+    };
+    expect(parsed.status).toBe("PASS");
+    expect(parsed.promptsExecuted).toBeLessThanOrEqual(5);
+    expect(parsed.maxPromptCap).toBe(5);
+    expect(parsed.telemetryEnabled).toBe(false);
+    expect(parsed.results.every((r) => r.piiVerifiedZero && r.uplBoundarySafe)).toBe(true);
+  });
+});
