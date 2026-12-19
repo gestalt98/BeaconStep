@@ -188,20 +188,32 @@ describe("Semantic Landmarks, Accessibility, & Option 5 Brand Assets", () => {
     }
   });
 
-  it("includes dynamic <html lang> toggle, Back/Help/Phone-Handoff exits, non-advisory disclaimer, and /privacy link", () => {
+  it("includes dynamic <html lang> toggle via companion.js, Back/Help/Legal Aid tel: exits, non-advisory disclaimer, and /privacy link", () => {
     for (const [name, html] of [
       ["steps.html", stepsHtml],
       ["notes.html", notesHtml],
+      ["privacy.html", privacyHtml],
     ] as const) {
       expect(html, `${name} html lang="en"`).toMatch(/<html\s+lang="en">/i);
-      expect(html, `${name} dynamic lang update`).toContain("document.documentElement.lang");
+      expect(html, `${name} external CSP-safe script`).toContain(
+        '<script src="/scripts/companion.js" defer></script>',
+      );
+      expect(extractInlineHandlerScript(html).trim(), `${name} zero inline JS`).toBe("");
+      expect(html, `${name} root-absolute tokens CSS`).toContain(
+        'href="/styles/beaconstep-tokens-v1.1.css"',
+      );
+      expect(html, `${name} root-absolute base CSS`).toContain('href="/styles/base.css"');
       expect(html, `${name} Back exit`).toContain('data-i18n="navBack"');
       expect(html, `${name} Help exit`).toContain('data-i18n="navHelp"');
-      expect(html, `${name} Phone handoff placeholder`).toContain("[insert verified intake number]");
+      expect(html, `${name} zero bracketed placeholder`).not.toContain(
+        "[insert verified intake number]",
+      );
+      expect(html, `${name} Legal Aid main tel:`).toContain('href="tel:+17075421290"');
+      expect(html, `${name} Legal Aid housing tel:`).toContain('href="tel:+17078434432"');
+      expect(html, `${name} Legal Aid elder tel:`).toContain('href="tel:+17073405610"');
       expect(html, `${name} non-advisory disclaimer`).toMatch(/not a law firm/i);
       expect(html, `${name} attorney-client disclaimer`).toMatch(/attorney-client relationship/i);
       expect(html, `${name} /privacy link`).toContain('href="/privacy"');
-      expect(html, `${name} privacy route comment`).toContain("beaconstep.org/privacy");
     }
   });
 });
@@ -210,7 +222,7 @@ describe("Notes Privacy Guardrails, Delete Capability Flow, Payload & Dash Hygie
   it("submits notes deletion to /api/notes/delete with opaque token only and zero anonId/storage exposure", () => {
     expect(notesHtml).toContain("/api/notes/delete");
     expect(notesHtml).toContain('name="token"');
-    expect(notesHtml).toContain("JSON.stringify({ token: token })");
+    expect(companionJs).toContain("JSON.stringify({ token: token })");
     expect(notesHtml).toMatch(/role="status"[^>]*aria-live="polite"/i);
 
     // Minimized milestone checklist items present
@@ -218,22 +230,24 @@ describe("Notes Privacy Guardrails, Delete Capability Flow, Payload & Dash Hygie
     expect(notesHtml).toContain("Doc step");
     expect(notesHtml).toContain("Referral status");
 
-    // Ruling 8: never expose raw anonId anywhere in notes page or i18n
+    // Ruling 8: never expose raw anonId anywhere in notes page, i18n, or runtime JS
     expect(notesHtml).not.toMatch(/anonId/i);
     expect(notesI18nRaw).not.toMatch(/anonId/i);
+    expect(companionJs).not.toMatch(/anonId/i);
 
     // Zero browser storage for caller data
     for (const [name, html] of [
       ["steps.html", stepsHtml],
       ["notes.html", notesHtml],
+      ["privacy.html", privacyHtml],
+      ["companion.js", companionJs],
     ] as const) {
       expect(html, `${name} zero localStorage`).not.toMatch(/localStorage/i);
       expect(html, `${name} zero sessionStorage`).not.toMatch(/sessionStorage/i);
     }
 
     // Tiny vanilla JS handler (< 4 KB)
-    const notesHandlerBytes = Buffer.byteLength(extractInlineHandlerScript(notesHtml), "utf8");
-    expect(notesHandlerBytes).toBeLessThan(4096);
+    expect(Buffer.byteLength(companionJs, "utf8")).toBeLessThan(4096);
   });
 
   it("keeps gzipped HTML payloads under 25 KB and enforces zero em/en-dashes", () => {
