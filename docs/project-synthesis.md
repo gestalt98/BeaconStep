@@ -1,19 +1,17 @@
-# LegalAI — Project Synthesis & Strategic Blueprint
+# LegalAI - Project Synthesis & Strategic Blueprint
 
-> Synthesized from the active planning, architecture, partnership, and commercial documents in `projects/Legal AI` (Google Drive).
+> Synthesized from the project's private planning, architecture, partnership, and commercial documents (internal links omitted from the public repository per GitOps public/private boundary policy).
 
 ## Source Documents
 
-| Document | Focus | Google Doc |
+| Document | Focus | Availability |
 | --- | --- | --- |
-| **Fiscal Sponsorship & Grant Concept Note** | Problem statement, hybrid mesh overview, founder background, Phase 1 pilot, donor asks | [Open Doc](https://docs.google.com/document/d/1Mw07v8Ggc8olkux7DNXMNme0yfUUh6plyLhNdbmK0vc/edit) |
-| **Unified Nonprofit Architecture & Hybrid Civic Compute Mesh** | Technical architecture, workload routing policy, dual-partition hardware isolation, sustainability flywheel | [Open Doc](https://docs.google.com/document/d/1cMHPq3_XUNy6U_lddLMxX88g7M3stcH5Kn_grYE9c6U/edit) |
-| **Project Blueprint & Roadmap** | Vision, 4 architectural pillars, Sonoma County ecosystem strategy, 30-day action plan | [Open Doc](https://docs.google.com/document/d/1TYbDG425AUdtxXFYWYlQfNRR-ihHrSfXhodmV8zACBQ/edit) |
-| **Operational Parameters & Partnership Framework** | Zero-capital rules, multi-cloud grant strategy, 3-tier partner matrix, 12-week phased roadmap | [Open Doc](https://docs.google.com/document/d/1QGqdXNaFSHUpecHEI0BB0A6EfEnR7bbAVfJ_s_u3Wn8/edit) |
-| **Customer One-Page (Hybrid Civic Mesh Edition)** | 10-attorney firm TCO vs. Co:Counsel/Harvey AI, billable ROI, ABA Rule 1.6 compliance | [Open Doc](https://docs.google.com/document/d/1TxWMuaXyF07cSZmAPxben6f7Q3uO-hMvQnglWaQXsmI/edit) |
-| **Step 1 - Fiscal Sponsorship & Cloud Credit Launch** | Immediate sponsor shortlist, outreach template, post-EIN grant queue, zero-cost repo quick win | [Open Doc](https://docs.google.com/document/d/1MRDmjVaYLwnz9RxyAdcvX_O7GP---498MOSIQXITVdQ/edit) |
-
-*(Sibling artifacts in Drive—the `obs/` archive of superseded drafts and the `Sonoma County Civil and Criminal Attorneys - Prospect List` spreadsheet—were excluded from this synthesis.)*
+| **Fiscal Sponsorship & Grant Concept Note** | Problem statement, hybrid mesh overview, founder background, Phase 1 pilot, donor asks | Private workspace doc |
+| **Unified Nonprofit Architecture & Hybrid Civic Compute Mesh** | Technical architecture, workload routing policy, dual-partition hardware isolation, sustainability flywheel | Private workspace doc |
+| **Project Blueprint & Roadmap** | Vision, 4 architectural pillars, Sonoma County ecosystem strategy, 30-day action plan | Private workspace doc |
+| **Operational Parameters & Partnership Framework** | Zero-capital rules, multi-cloud grant strategy, 3-tier partner matrix, 12-week phased roadmap | Private workspace doc |
+| **Customer One-Page (Hybrid Civic Mesh Edition)** | 10-attorney firm TCO vs. Co:Counsel/Harvey AI, billable ROI, ABA Rule 1.6 compliance | Private workspace doc |
+| **Step 1 - Fiscal Sponsorship & Cloud Credit Launch** | Immediate sponsor shortlist, outreach template, post-EIN grant queue, zero-cost repo quick win | Private workspace doc |
 
 ---
 
