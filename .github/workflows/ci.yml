@@ -41,6 +41,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
+      - name: Run public repository hygiene gate
+        run: bash scripts/check-public-hygiene.sh --tracked
+
       - name: Enforce public/private repository separation
         run: |
           if git ls-files | grep -E '(^|/)agents/private/|private-context\.md$|--private\.md$'; then
@@ -51,7 +54,7 @@ jobs:
       - name: Block internal Google Drive and Docs URLs
         run: |
           DRIVE_PATTERN='(drive[.]google[.]com|docs[.]google[.]com)'
-          if git grep -En "$DRIVE_PATTERN" -- . ':!.github/workflows/ci.yml'; then
+          if git grep -En "$DRIVE_PATTERN" -- . ':!.github/workflows/ci.yml' ':!scripts/check-public-hygiene.sh'; then
             echo "ERROR: Internal Google Drive or Docs URLs must not appear in public repository."
             exit 1
           fi
@@ -59,7 +62,7 @@ jobs:
       - name: Scan tracked files for plaintext secrets
         run: |
           PATTERN='(sk[-][A-Za-z0-9_-]{8,}|ghp[_][A-Za-z0-9]{8,}|AIz[a][0-9A-Za-z_-]{8,}|AKI[A][0-9A-Z]{12,}|BEGIN[ ]PRIVATE[ ]KEY)'
-          if git grep -En "$PATTERN" -- .; then
+          if git grep -En "$PATTERN" -- . ':!scripts/check-public-hygiene.sh'; then
             echo "ERROR: Potential plaintext secret detected in tracked files."
             exit 1
           fi
@@ -84,3 +87,79 @@ jobs:
 
       - name: Verify quota health baseline
         run: node scripts/check-quota-health.mjs --fixture tests/fixtures/quota-ok.json
+
+      - name: Publish job step summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          {
+            echo "## BeaconStep CI Quality & Security Gates"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Commit | \`${SHORT_SHA}\` |"
+            echo "| Mode | Offline-only (\`$0\` live API spend) |"
+            echo "| Result | \`${JOB_STATUS}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  pr-summary:
+    needs: [test, quality-security-gates]
+    if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Post or update sticky PR status comment
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          TEST_RESULT: ${{ needs.test.result }}
+          QUALITY_RESULT: ${{ needs.quality-security-gates.result }}
+        with:
+          script: |
+            const marker = "<!-- beaconstep-ci-summary -->";
+            const testResult = process.env.TEST_RESULT || "unknown";
+            const qualityResult = process.env.QUALITY_RESULT || "unknown";
+            const allPassed = testResult === "success" && qualityResult === "success";
+            const overall = allPassed ? "PASS" : "FAIL";
+            const shortSha = context.payload.pull_request.head.sha.slice(0, 7);
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const body = [
+              marker,
+              `### BeaconStep CI Summary: ${overall}`,
+              "",
+              "| Gate | Status |",
+              "| --- | --- |",
+              `| Python Matrix (3.11 / 3.12 / 3.13) | \`${testResult}\` |`,
+              `| Quality, Hygiene & Offline Tests | \`${qualityResult}\` |`,
+              "",
+              `Commit: \`${shortSha}\` | Offline-only (\`$0\` API spend) | [Workflow Run](${runUrl})`,
+            ].join("\n");
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              per_page: 100,
+            });
+            const existing = comments.find(
+              (c) => c.user && c.user.type === "Bot" && typeof c.body === "string" && c.body.includes(marker)
+            );
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
