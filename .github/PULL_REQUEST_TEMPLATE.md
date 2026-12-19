@@ -13,7 +13,7 @@ Paste reproducible verification results tied to the latest commit SHA (never bar
 - [ ] `npm run check:static` (typecheck + lint + zero-dash): PASS
 - [ ] `npm test` (Vitest offline suite, 0 skipped): PASS
 - [ ] `PYTHONPATH=.:src python3 -m unittest discover -s tests -v`: PASS
-- [ ] Additional task-specific proof (if applicable):
+- [ ] Additional verification proof (if applicable):
 
 ## Card-Completeness DoD (Covenants v1.2) & GitOps Checklist
 
