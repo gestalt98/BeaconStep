@@ -41,7 +41,7 @@ export type RedactionResult =
   | { readonly ok: false; readonly reason: "timeout" | "error" };
 
 export interface RedactionGate {
-  redact(raw: string, timeoutMs: number): Promise<RedactionResult>;
+  redact(raw: string, timeoutMs: number, locale?: CallLocale): Promise<RedactionResult>;
 }
 
 export interface LlmAdapter {

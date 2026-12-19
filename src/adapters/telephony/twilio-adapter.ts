@@ -2,8 +2,8 @@
 // Zero vendor SDK imports (uses standard Fetch API and node:crypto only).
 // Recording is strictly forced OFF; carrierMode is manual config swap ONLY.
 
-import { createHmac, timingSafeEqual } from "node:crypto";
 import type { CallLocale, TelephonyAdapter } from "../../ports/index.js";
+import { verifyTwilioSignature } from "../../security/webhook-auth.js";
 import { DTMF_MIRRORS, type DtmfAction } from "../../voice/persona.js";
 
 export type CarrierMode = "local_did" | "sip_trunk" | "twilio_trial";
@@ -60,31 +60,7 @@ function escapeXml(value: string): string {
     .replaceAll("'", "&apos;");
 }
 
-function defaultVerifyTwilioSignature(params: {
-  authToken: string;
-  signatureHeader: string | null;
-  url: string;
-  formParams: Record<string, string>;
-}): boolean {
-  const { authToken, signatureHeader, url, formParams } = params;
-  if (!authToken || !signatureHeader) {
-    return false;
-  }
-
-  const sortedKeys = Object.keys(formParams).sort();
-  let payload = url;
-  for (const key of sortedKeys) {
-    payload += key + (formParams[key] ?? "");
-  }
-
-  const expected = createHmac("sha1", authToken).update(payload, "utf8").digest("base64");
-  const expectedBuf = Buffer.from(expected, "utf8");
-  const providedBuf = Buffer.from(signatureHeader, "utf8");
-  if (expectedBuf.length !== providedBuf.length) {
-    return false;
-  }
-  return timingSafeEqual(expectedBuf, providedBuf);
-}
+const defaultVerifyTwilioSignature: WebhookSignatureVerifier = verifyTwilioSignature;
 
 export function routeDtmfInput(
   digit: string | undefined | null,

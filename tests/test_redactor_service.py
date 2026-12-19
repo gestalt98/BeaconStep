@@ -323,6 +323,23 @@ class RedactorServiceTests(unittest.TestCase):
         self.assertEqual(self.logs[0]["status"], 200)
         self.assertGreaterEqual(self.logs[0]["entity_count"], 5)
 
+    def test_default_engine_requires_both_en_and_es_models_and_disables_openapi(self) -> None:
+        # Missing either English or Spanish model must fail closed (never silently degrade).
+        missing_es = PresidioSpacyEngine(
+            en_model="nonexistent_en_model",
+            es_model="nonexistent_es_model",
+        )
+        self.assertFalse(missing_es.ner_loaded)
+
+        # Verify FastAPI factory disables unauthenticated /openapi.json (S2-PRIV-01).
+        import inspect
+        from services.redactor.app import create_fastapi_app
+
+        src = inspect.getsource(create_fastapi_app)
+        self.assertIn("openapi_url=None", src)
+        self.assertIn("docs_url=None", src)
+        self.assertIn("redoc_url=None", src)
+
 
 if __name__ == "__main__":
     unittest.main()

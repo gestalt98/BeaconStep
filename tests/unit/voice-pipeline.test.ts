@@ -363,6 +363,7 @@ describe("Turn Handler (S1-VOICE-02)", () => {
     expect(redactSpy).toHaveBeenCalledWith(
       "My SSN is 123-45-6789 and I need general courthouse steps",
       400,
+      "en-US",
     );
     expect(llmSpy).toHaveBeenCalledWith(
       "My SSN is [SSN] and I need general courthouse steps",

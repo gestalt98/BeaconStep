@@ -235,7 +235,7 @@ export function createTurnHandler(deps: TurnHandlerDeps): TurnHandler {
 
     let cleanText: string | null = null;
     try {
-      const clean = await deps.redactor.redact(input.text, redactionTimeoutMs);
+      const clean = await deps.redactor.redact(input.text, redactionTimeoutMs, input.locale);
       if (clean.ok && !deps.breakerOpen()) {
         cleanText = clean.text;
       }
