@@ -1,0 +1,128 @@
+// D1 / SQLite Minimized Milestone Store Adapter (S1-ARCH-04, ADR-001)
+// Parameterized SQL queries only; zero raw transcript or PII columns.
+
+import type { MilestoneStore } from "../../ports/index.js";
+
+export interface D1PreparedStatementLike {
+  bind(...values: unknown[]): D1PreparedStatementLike;
+  first<T = Record<string, unknown>>(): Promise<T | null>;
+  run(): Promise<{ success?: boolean; meta?: { changes?: number } }>;
+  all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
+}
+
+export interface D1DatabaseLike {
+  prepare(query: string): D1PreparedStatementLike;
+}
+
+export interface MilestoneRow {
+  readonly anon_id: string;
+  readonly step: string;
+  readonly due_iso: string | null;
+  readonly updated_at: string;
+}
+
+export class D1MilestoneStore implements MilestoneStore {
+  private readonly db: D1DatabaseLike;
+  private readonly nowSec: () => number;
+
+  constructor(db: D1DatabaseLike, nowSec: () => number = () => Math.floor(Date.now() / 1000)) {
+    this.db = db;
+    this.nowSec = nowSec;
+  }
+
+  async getIdemResult(key: string): Promise<{ status: number } | null> {
+    const now = this.nowSec();
+    const row = await this.db
+      .prepare("SELECT status FROM idempotency_keys WHERE idem_key = ? AND expires_at > ?")
+      .bind(key, now)
+      .first<{ status: number }>();
+    if (!row || typeof row.status !== "number") {
+      return null;
+    }
+    return { status: row.status };
+  }
+
+  async saveIdemResult(key: string, status: number, ttlSec: number): Promise<void> {
+    const expiresAt = this.nowSec() + Math.max(1, Math.floor(ttlSec));
+    await this.db
+      .prepare(
+        "INSERT INTO idempotency_keys (idem_key, status, expires_at) VALUES (?, ?, ?) " +
+          "ON CONFLICT(idem_key) DO UPDATE SET status = excluded.status, expires_at = excluded.expires_at",
+      )
+      .bind(key, status, expiresAt)
+      .run();
+  }
+
+  async upsertMilestone(anonId: string, step: string, dueIso?: string): Promise<void> {
+    const updatedAt = new Date(this.nowSec() * 1000).toISOString();
+    await this.db
+      .prepare(
+        "INSERT INTO milestones (anon_id, step, due_iso, updated_at) VALUES (?, ?, ?, ?) " +
+          "ON CONFLICT(anon_id, step) DO UPDATE SET due_iso = excluded.due_iso, updated_at = excluded.updated_at",
+      )
+      .bind(anonId, step, dueIso ?? null, updatedAt)
+      .run();
+  }
+
+  async listMilestones(anonId: string): Promise<MilestoneRow[]> {
+    const res = await this.db
+      .prepare(
+        "SELECT anon_id, step, due_iso, updated_at FROM milestones WHERE anon_id = ? ORDER BY updated_at ASC",
+      )
+      .bind(anonId)
+      .all<MilestoneRow>();
+    return res.results;
+  }
+
+  async deleteCallerData(anonId: string): Promise<void> {
+    await this.db.prepare("DELETE FROM milestones WHERE anon_id = ?").bind(anonId).run();
+  }
+
+  async consumeDeleteToken(jti: string, expiresAtIso: string): Promise<boolean> {
+    const consumedAt = new Date(this.nowSec() * 1000).toISOString();
+    const result = await this.db
+      .prepare(
+        "INSERT OR IGNORE INTO delete_tokens (jti, consumed_at, expires_at) VALUES (?, ?, ?)",
+      )
+      .bind(jti, consumedAt, expiresAtIso)
+      .run();
+    return (result.meta?.changes ?? 0) === 1;
+  }
+}
+
+export interface NodeSqliteStatementLike {
+  get(...params: unknown[]): unknown;
+  all(...params: unknown[]): unknown[];
+  run(...params: unknown[]): { changes: number | bigint };
+}
+
+export interface NodeSqliteDatabaseLike {
+  prepare(sql: string): NodeSqliteStatementLike;
+}
+
+export function createSqliteD1Adapter(sqliteDb: NodeSqliteDatabaseLike): D1DatabaseLike {
+  return {
+    prepare(query: string): D1PreparedStatementLike {
+      let boundParams: unknown[] = [];
+      const stmt: D1PreparedStatementLike = {
+        bind(...values: unknown[]): D1PreparedStatementLike {
+          boundParams = values;
+          return stmt;
+        },
+        async first<T = Record<string, unknown>>(): Promise<T | null> {
+          const row = sqliteDb.prepare(query).get(...boundParams);
+          return (row as T | undefined) ?? null;
+        },
+        async run(): Promise<{ success?: boolean; meta?: { changes?: number } }> {
+          const info = sqliteDb.prepare(query).run(...boundParams);
+          return { success: true, meta: { changes: Number(info.changes) } };
+        },
+        async all<T = Record<string, unknown>>(): Promise<{ results: T[] }> {
+          const rows = sqliteDb.prepare(query).all(...boundParams);
+          return { results: rows as T[] };
+        },
+      };
+      return stmt;
+    },
+  };
+}

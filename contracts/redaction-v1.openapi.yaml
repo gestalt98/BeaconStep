@@ -1,0 +1,131 @@
+openapi: 3.1.0
+info:
+  title: BeaconStep RedactionGate Service
+  version: 1.0.0
+  description: >-
+    Dedicated 512 MB+ RAM Microsoft Presidio + spaCy NER redaction service
+    behind RedactionGate. Fails closed on missing model, timeout (>400 ms),
+    or internal error. Never echoes raw caller text in error responses.
+paths:
+  /healthz:
+    get:
+      summary: PII-free readiness and call-connect pre-warm probe
+      operationId: getHealthz
+      security:
+        - RedactorTokenAuth: []
+      responses:
+        "200":
+          description: Service ready and spaCy NER model loaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          description: Service unavailable or spaCy NER model not loaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /v1/redact:
+    post:
+      summary: Redact caller text into ephemeral [TOKEN_n] placeholders (400 ms SLA)
+      operationId: redactText
+      security:
+        - RedactorTokenAuth: []
+      parameters:
+        - name: X-Correlation-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RedactRequest"
+      responses:
+        "200":
+          description: Text redacted cleanly (JSON entity_count maps to TS entityCount)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RedactResponse"
+        "400":
+          description: Malformed request body (never echoes raw input)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Missing or invalid X-Redactor-Token header
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Fail-closed error (missing spaCy model or low-confidence/internal failure)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  securitySchemes:
+    RedactorTokenAuth:
+      type: apiKey
+      in: header
+      name: X-Redactor-Token
+  schemas:
+    RedactRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - text
+      properties:
+        text:
+          type: string
+          maxLength: 8192
+        locale:
+          type: string
+          enum:
+            - en-US
+            - es-US
+          default: en-US
+    RedactResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - text
+        - entity_count
+      properties:
+        text:
+          type: string
+          description: Tokenized text with PII replaced by ephemeral [TOKEN_n] placeholders.
+        entity_count:
+          type: integer
+          minimum: 0
+          description: Maps explicitly to TypeScript RedactionGate entityCount.
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+        - ner_loaded
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+            - degraded
+        ner_loaded:
+          type: boolean
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Fixed machine-readable error code; never contains raw caller text.

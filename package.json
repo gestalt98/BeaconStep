@@ -1,0 +1,28 @@
+{
+  "name": "beaconstep-pilot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "BeaconStep voice-first legal navigation pilot foundation ($0 free-tier adapter architecture)",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint --no-error-on-unmatched-pattern src scripts tests",
+    "check:dashes": "node scripts/check-no-dashes.mjs",
+    "check:static": "npm run typecheck && npm run lint && npm run check:dashes",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:privacy": "vitest run tests/privacy",
+    "test:safety": "vitest run tests/safety",
+    "test:resilience": "vitest run tests/resilience",
+    "test:a11y": "vitest run tests/a11y",
+    "test:e2e": "vitest run tests/e2e"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.16.0",
+    "@types/node": "^22.10.0",
+    "eslint": "^9.16.0",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.0",
+    "vitest": "^2.1.8"
+  }
+}

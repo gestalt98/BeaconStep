@@ -1,0 +1,248 @@
+import { describe, expect, it } from "vitest";
+import type { CallLocale } from "../../src/ports/index.js";
+import {
+  BELEN_ALLOWED_PACES,
+  BELEN_PAUSE_RHYTHM,
+  BELEN_PERSONA,
+  DELETE_DATA_TRIGGERS,
+  DTMF_MIRRORS,
+  isValidBelenPace,
+  matchesDeleteDataTrigger,
+} from "../../src/voice/persona.js";
+import {
+  SCRIPTS,
+  deleteDataConfirmation,
+  deleteDataGuidance,
+  reminderSms,
+  safeFallback,
+  scriptA,
+  scriptB,
+  scriptC,
+  scriptD,
+  scriptE,
+  scripts,
+  summarySms,
+  welcomeSms,
+  type ScriptKey,
+} from "../../src/voice/scripts.js";
+
+const LOCALES: readonly CallLocale[] = ["en-US", "es-US"];
+
+const EXPECTED_SCRIPT_KEYS: readonly ScriptKey[] = [
+  "opening",
+  "returnCaller",
+  "uplPivot",
+  "optOutHandoff",
+  "safeFallback",
+  "deleteDataGuidance",
+  "welcomeSms",
+  "summarySms",
+  "reminderSms",
+];
+
+describe("BeaconStep Bilingual Voice Scripts A-E (S1-VOICE-01)", () => {
+  it("enforces 100% EN/ES key parity across the SCRIPTS catalog", () => {
+    const keys = Object.keys(SCRIPTS).sort();
+    expect(keys).toEqual([...EXPECTED_SCRIPT_KEYS].sort());
+
+    for (const key of EXPECTED_SCRIPT_KEYS) {
+      const entry = SCRIPTS[key];
+      expect(Object.keys(entry).sort()).toEqual([...LOCALES].sort());
+      for (const locale of LOCALES) {
+        expect(typeof entry[locale]).toBe("string");
+        expect(entry[locale].trim().length).toBeGreaterThan(20);
+      }
+      expect(entry["en-US"]).not.toEqual(entry["es-US"]);
+    }
+  });
+
+  it("delivers all 3 mandatory opening notices in Script A (en-US)", () => {
+    const en = scriptA("en-US");
+    expect(en).toBe(SCRIPTS.opening["en-US"]);
+    expect(scripts.scriptA("en-US")).toBe(en);
+
+    // 1. AI identity notice + Spanish toggle
+    expect(en).toContain("Belen, pronounced beh-LEHN");
+    expect(en).toContain("not a live person");
+    expect(en).toContain("Para español, diga 'español' o presione 2");
+
+    // 2. Recording OFF by default + non-ZDR pilot caveat + Press 9 + delete trigger
+    expect(en).toContain("we do not audio-record calls by default");
+    expect(en).toContain("do not log anything until you agree to continue");
+    expect(en).toContain("do not yet operate on enterprise zero-data-retention systems during this pilot");
+    expect(en).toContain("press 9 for our written guide at beaconstep.org");
+    expect(en).toContain("say 'delete my data' anytime");
+
+    // 3. Non-advisory / UPL boundary
+    expect(en).toContain("BeaconStep is not a law firm");
+    expect(en).toContain("do not give legal advice");
+    expect(en).toContain("does not create an attorney-client relationship");
+    expect(en).toContain("By staying on the line, you agree to these terms");
+  });
+
+  it("delivers all 3 mandatory opening notices in Script B (es-US) and routes scriptA('es-US') to Script B", () => {
+    const es = scriptB();
+    expect(es).toBe(SCRIPTS.opening["es-US"]);
+    expect(scriptA("es-US")).toBe(es);
+    expect(scripts.scriptB()).toBe(es);
+
+    // 1. AI identity notice
+    expect(es).toContain("Mi nombre es Belén");
+    expect(es).toContain("no una persona real");
+
+    // 2. Recording OFF by default + non-ZDR pilot caveat + Press 9 + delete trigger
+    expect(es).toContain("no grabamos el audio de las llamadas de forma predeterminada");
+    expect(es).toContain("no guardamos nada hasta que usted acepte continuar");
+    expect(es).toContain("todavía no usamos sistemas empresariales de retención cero de datos");
+    expect(es).toContain("presione 9 para acceder a nuestra guía escrita en beaconstep.org");
+    expect(es).toContain("decir 'borrar mis datos' en cualquier momento");
+
+    // 3. Non-advisory / UPL boundary
+    expect(es).toContain("BeaconStep no es un bufete de abogados");
+    expect(es).toContain("No doy asesoría legal");
+    expect(es).toContain("no crea una relación de abogado y cliente");
+    expect(es).toContain("Al continuar en la línea, usted acepta estos términos");
+  });
+
+  it("exposes Script C (return-caller opening) with bilingual parity via direct and namespace exports", () => {
+    const en = scriptC("en-US");
+    const es = scriptC("es-US");
+
+    expect(scripts.scriptC("en-US")).toBe(en);
+    expect(scripts.scriptC("es-US")).toBe(es);
+
+    expect(en).toContain("not a live person");
+    expect(en).toContain("not legal advice");
+    expect(en).toContain("no attorney-client relationship");
+    expect(en).toContain("Press 9 anytime");
+    expect(en).toContain("'delete my data'");
+
+    expect(es).toContain("no una persona real");
+    expect(es).toContain("no asesoría legal");
+    expect(es).toContain("sin crear relación de abogado y cliente");
+    expect(es).toContain("Presione 9 en cualquier momento");
+    expect(es).toContain("'borrar mis datos'");
+  });
+
+  it("exposes Script D (UPL boundary pivot) with EN/ES parity and Sonoma County referral options", () => {
+    const en = scriptD("en-US");
+    const es = scriptD("es-US");
+
+    expect(scripts.scriptD("en-US")).toBe(en);
+    expect(scripts.scriptD("es-US")).toBe(es);
+
+    expect(en).toContain("cannot give legal advice");
+    expect(en).toContain("general steps");
+    expect(en).toContain("licensed attorney, legal aid clinic, or public defender");
+    expect(en).toContain("Sonoma County");
+
+    expect(es).toContain("no puedo darle asesoría legal");
+    expect(es).toContain("pasos generales");
+    expect(es).toContain("abogado con licencia, una clínica de asistencia legal o la defensoría pública");
+    expect(es).toContain("condado de Sonoma");
+  });
+
+  it("enforces Script E opt-out wording, forbids 'end the recording', and preserves bracketed intake number", () => {
+    const en = scriptE("en-US");
+    const es = scriptE("es-US");
+
+    expect(scripts.scriptE("en-US")).toBe(en);
+    expect(scripts.scriptE("es-US")).toBe(es);
+
+    expect(en).toContain("We have not recorded or saved this call.");
+    expect(en.toLowerCase()).not.toContain("end the recording");
+    expect(en).toContain("beaconstep.org");
+    expect(en).toContain("[insert verified intake number]");
+
+    expect(es).toContain("No hemos grabado ni guardado esta llamada.");
+    expect(es.toLowerCase()).not.toContain("end the recording");
+    expect(es.toLowerCase()).not.toContain("terminar la grabación");
+    expect(es).toContain("beaconstep.org");
+    expect(es).toContain("[insert verified intake number]");
+  });
+
+  it("provides calm bilingual safeFallback, deleteDataGuidance, and Section 3 SMS microcopy", () => {
+    for (const locale of LOCALES) {
+      expect(safeFallback(locale)).toBe(SCRIPTS.safeFallback[locale]);
+      expect(scripts.safeFallback(locale)).toBe(SCRIPTS.safeFallback[locale]);
+      expect(deleteDataGuidance(locale)).toBe(SCRIPTS.deleteDataGuidance[locale]);
+      expect(deleteDataConfirmation(locale)).toBe(SCRIPTS.deleteDataGuidance[locale]);
+      expect(scripts.deleteDataGuidance(locale)).toBe(SCRIPTS.deleteDataGuidance[locale]);
+      expect(welcomeSms(locale)).toBe(SCRIPTS.welcomeSms[locale]);
+      expect(summarySms(locale)).toBe(SCRIPTS.summarySms[locale]);
+      expect(reminderSms(locale)).toBe(SCRIPTS.reminderSms[locale]);
+
+      expect(safeFallback(locale)).toContain("beaconstep.org");
+      expect(safeFallback(locale)).toContain("[insert verified intake number]");
+      expect(welcomeSms(locale)).toContain("STOP");
+      expect(summarySms(locale)).toContain("STOP");
+      expect(reminderSms(locale)).toContain("STOP");
+      expect(reminderSms(locale)).toContain("[insert verified intake number]");
+    }
+  });
+
+  it("contains zero em-dashes, zero en-dashes, and zero unverified phone numbers across all scripts", () => {
+    const phonePattern = /\b(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)?\d{3}[-.\s]\d{4}\b/;
+
+    for (const key of EXPECTED_SCRIPT_KEYS) {
+      for (const locale of LOCALES) {
+        const text = SCRIPTS[key][locale];
+        expect(text).not.toContain("\u2014");
+        expect(text).not.toContain("\u2013");
+        expect(phonePattern.test(text)).toBe(false);
+      }
+    }
+  });
+});
+
+describe("Belen Persona Config & DTMF Mirrors (S1-VOICE-01)", () => {
+  it("locks Belen pace strictly to 0.9 | 0.95 and configures pause rhythm", () => {
+    expect(BELEN_PERSONA.name).toBe("Belen");
+    expect(BELEN_PERSONA.nameEs).toBe("Belén");
+    expect(BELEN_PERSONA.pronunciation).toBe("beh-LEHN");
+    expect(BELEN_PERSONA.audioRecordingDefault).toBe(false);
+    expect(BELEN_ALLOWED_PACES).toEqual([0.9, 0.95]);
+    expect(BELEN_PERSONA.allowedPaces).toEqual([0.9, 0.95]);
+    expect(BELEN_PAUSE_RHYTHM).toEqual({
+      sentenceMs: 500,
+      numbersMs: 800,
+      disclaimerMs: 1000,
+    });
+    expect(BELEN_PERSONA.pauseRhythm).toEqual(BELEN_PAUSE_RHYTHM);
+
+    expect(isValidBelenPace(0.9)).toBe(true);
+    expect(isValidBelenPace(0.95)).toBe(true);
+    expect(isValidBelenPace(1.0)).toBe(false);
+    expect(isValidBelenPace(0.85)).toBe(false);
+    expect(isValidBelenPace(1.2)).toBe(false);
+    expect(isValidBelenPace(Number.NaN)).toBe(false);
+  });
+
+  it("defines all required DTMF mirrors (1, 2, 0, 8, 9)", () => {
+    expect(Object.keys(DTMF_MIRRORS).sort()).toEqual(["0", "1", "2", "8", "9"]);
+    expect(DTMF_MIRRORS["1"].action).toBe("select_english");
+    expect(DTMF_MIRRORS["1"].locale).toBe("en-US");
+    expect(DTMF_MIRRORS["2"].action).toBe("select_spanish");
+    expect(DTMF_MIRRORS["2"].locale).toBe("es-US");
+    expect(DTMF_MIRRORS["0"].action).toBe("human_handoff");
+    expect(DTMF_MIRRORS["8"].action).toBe("repeat");
+    expect(DTMF_MIRRORS["9"].action).toBe("opt_out_written_guide");
+  });
+
+  it("defines and matches bilingual delete-data trigger phrases", () => {
+    expect(DELETE_DATA_TRIGGERS["en-US"]).toContain("delete my data");
+    expect(DELETE_DATA_TRIGGERS["es-US"]).toContain("borrar mis datos");
+
+    expect(matchesDeleteDataTrigger("Please delete my data right now")).toBe(true);
+    expect(matchesDeleteDataTrigger("  DELETE   MY DATA ")).toBe(true);
+    expect(matchesDeleteDataTrigger("Quiero borrar mis datos por favor")).toBe(true);
+    expect(matchesDeleteDataTrigger("What time does court open?")).toBe(false);
+    expect(matchesDeleteDataTrigger("")).toBe(false);
+  });
+
+  it("contains zero em-dashes and zero en-dashes in persona labels", () => {
+    const serialized = JSON.stringify(BELEN_PERSONA);
+    expect(serialized).not.toContain("\u2014");
+    expect(serialized).not.toContain("\u2013");
+  });
+});

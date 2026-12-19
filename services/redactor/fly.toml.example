@@ -1,0 +1,71 @@
+# BeaconStep Presidio RedactionGate Container Sizing & Hosting Reference (S1-DEVOPS-02)
+#
+# ==============================================================================
+# RESOURCE ISOLATION REQUIREMENT
+# ==============================================================================
+# Presidio + spaCy NER requires at least 1 vCPU and 512 MiB to 1 GiB RAM.
+# It MUST run in this dedicated container, strictly separate from Cloudflare
+# Workers Free (128 MB RAM, 10 ms CPU ceiling).
+#
+# ==============================================================================
+# HOSTING TIERS & RULING 11 SCALE-TO-ZERO + PRE-WARM POSTURE
+# ==============================================================================
+# 1. Primary $0 Pilot Option: Google Cloud Run (scale-to-zero)
+#    - Settings: --cpu=1 --memory=1Gi (or 512Mi min) --min-instances=0 --max-instances=2
+#    - Cost: $0/mo inside Cloud Run Always Free tier (billing account on file required).
+#    - Pre-warming (Ruling 11): Worker issues an asynchronous authenticated
+#      `GET /healthz` on telephony call-connect, warming the container during
+#      the 30 to 45 s Script A/B consent greeting window before the first caller turn.
+#    - Cold-start acceptance gate: Measure cold start on staging and verify
+#      `GET /healthz` returns HTTP 200 well inside the 30 to 45 s greeting window.
+#    - Strict per-turn SLA unchanged: `POST /v1/redact` keeps its strict 400 ms
+#      fail-closed timeout; never relax it to hide cold starts.
+#    - Optional paid upgrade (only once funded): set `--min-instances=1`
+#      (~$9.86 to $13.14/mo) to eliminate cold starts completely.
+#
+# 2. Zero-Card Fallback (No Billing Account Required):
+#    - Run the same immutable image via local Docker + free Cloudflare Tunnel:
+#      docker run --rm -p 127.0.0.1:8080:8080 --memory=1g --cpus=1 \
+#        -e REDACTOR_AUTH_TOKEN="$REDACTOR_AUTH_TOKEN" \
+#        ghcr.io/gestalt98/beaconstep-redactor:<git-sha>
+#      cloudflared tunnel --url http://127.0.0.1:8080
+#
+# 3. Fly.io Alternate Deployment (this file, pay-as-you-go; card on file required):
+#    - Keep `min_machines_running = 0` for scale-to-zero idle posture during pilot.
+#    - Deploy and roll back strictly by immutable Git SHA tag:
+#      fly deploy --config services/redactor/fly.toml \
+#        --image ghcr.io/gestalt98/beaconstep-redactor:<git-sha>
+#    - Never deploy mutable `:latest` tags; keep previous `<git-sha>` recorded for
+#      single-step rollback.
+#    - Provision secret via: `fly secrets set REDACTOR_AUTH_TOKEN=<strong-random-value>`
+# ==============================================================================
+
+app = "beaconstep-redactor"
+primary_region = "sjc"
+
+[build]
+  image = "ghcr.io/gestalt98/beaconstep-redactor:REPLACE_WITH_IMMUTABLE_GIT_SHA"
+
+[env]
+  PORT = "8080"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  # Scale-to-zero for pilot cost discipline (pair with call-connect GET /healthz pre-warm).
+  # Raise to 1 only after funding is confirmed (~$9.86 to $13.14/mo on Cloud Run equivalent).
+  min_machines_running = 0
+  processes = ["app"]
+
+  [http_service.concurrency]
+    type = "requests"
+    hard_limit = 25
+    soft_limit = 15
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  # Minimum 512mb; raise to "1024mb" (1 GiB) if loading bilingual EN+ES spaCy models.
+  memory = "512mb"

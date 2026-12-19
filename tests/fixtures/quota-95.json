@@ -1,0 +1,14 @@
+{
+  "snapshot": "synthetic-quota-95-hard-stop",
+  "capturedAt": "2026-03-15T21:00:00Z",
+  "services": {
+    "gemini_free": { "dailyRequests": 240, "rpm": 14 },
+    "groq_free": { "dailyRequests": 820, "rpm": 22 },
+    "twilio_voice": { "minutesUsed": 60 },
+    "livekit_build": { "minutesUsed": 25 },
+    "deepgram": { "creditUsedUsd": 120 },
+    "cloudflare_workers_free": { "dailyRequests": 85000 },
+    "cloudflare_d1_free": { "dailyRowReads": 2000000, "dailyRowWrites": 50000, "storageGb": 2.0 },
+    "presidio_container": { "memoryMb": 800, "failClosedPct": 2.3 }
+  }
+}

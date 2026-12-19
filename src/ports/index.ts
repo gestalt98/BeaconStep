@@ -1,0 +1,64 @@
+// BeaconStep Core Adapter Ports & Shared Types (ADR-001, S1-ARCH-01)
+// Zero vendor SDK imports permitted in this module.
+
+export type RetentionTier = "local" | "zdr" | "redacted_non_zdr";
+
+export type CallLocale = "en-US" | "es-US";
+
+export type TurnStage = "consent" | "upl_gate" | "redaction" | "llm";
+
+export type TurnStatus = "opt_out" | "handoff" | "fail_closed" | "ok" | "timeout";
+
+export interface TurnLog {
+  readonly cid: string;
+  readonly stage: TurnStage;
+  readonly status: TurnStatus;
+  readonly ms: number;
+}
+
+export interface TelephonyAdapter {
+  verifyWebhook(req: Request): Promise<boolean>;
+  sendSms(to: string, body: string, idemKey: string): Promise<void>;
+  transferWarm(callSid: string, target: string, brief: string): Promise<void>;
+}
+
+export interface SttAdapter {
+  readonly retention: RetentionTier;
+  transcribe(pcm: Uint8Array, locale: CallLocale, timeoutMs: number): Promise<string>;
+}
+
+export interface TtsAdapter {
+  synthesize(
+    text: string,
+    locale: CallLocale,
+    pace: 0.9 | 0.95,
+    signal?: AbortSignal,
+  ): Promise<Uint8Array>;
+}
+
+export type RedactionResult =
+  | { readonly ok: true; readonly text: string; readonly entityCount: number }
+  | { readonly ok: false; readonly reason: "timeout" | "error" };
+
+export interface RedactionGate {
+  redact(raw: string, timeoutMs: number): Promise<RedactionResult>;
+}
+
+export interface LlmAdapter {
+  readonly retention: RetentionTier;
+  generate(redactedPrompt: string, locale: CallLocale, timeoutMs: number): Promise<string>;
+}
+
+export interface DeleteCapabilityPayload {
+  readonly anonId: string;
+  readonly exp: number;
+  readonly jti: string;
+}
+
+export interface MilestoneStore {
+  getIdemResult(key: string): Promise<{ status: number } | null>;
+  saveIdemResult(key: string, status: number, ttlSec: number): Promise<void>;
+  upsertMilestone(anonId: string, step: string, dueIso?: string): Promise<void>;
+  deleteCallerData(anonId: string): Promise<void>;
+  consumeDeleteToken?(jti: string, expiresAtIso: string): Promise<boolean>;
+}

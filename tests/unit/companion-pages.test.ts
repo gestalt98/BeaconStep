@@ -1,0 +1,248 @@
+import fs from "node:fs";
+import path from "node:path";
+import zlib from "node:zlib";
+import { describe, expect, it } from "vitest";
+
+const ROOT = process.cwd();
+const STEPS_HTML_PATH = path.join(ROOT, "web/pages/steps.html");
+const NOTES_HTML_PATH = path.join(ROOT, "web/pages/notes.html");
+const STEPS_I18N_PATH = path.join(ROOT, "web/content/steps-i18n.json");
+const NOTES_I18N_PATH = path.join(ROOT, "web/content/notes-i18n.json");
+
+const stepsHtml = fs.readFileSync(STEPS_HTML_PATH, "utf8");
+const notesHtml = fs.readFileSync(NOTES_HTML_PATH, "utf8");
+const stepsI18nRaw = fs.readFileSync(STEPS_I18N_PATH, "utf8");
+const notesI18nRaw = fs.readFileSync(NOTES_I18N_PATH, "utf8");
+
+interface BilingualBundle {
+  en: Record<string, string>;
+  es: Record<string, string>;
+}
+
+const stepsI18n = JSON.parse(stepsI18nRaw) as BilingualBundle;
+const notesI18n = JSON.parse(notesI18nRaw) as BilingualBundle;
+
+function extractEmbeddedJson(html: string, scriptId: string): BilingualBundle {
+  const regex = new RegExp(
+    `<script\\s+id="${scriptId}"\\s+type="application/json">([\\s\\S]*?)</script>`,
+    "i",
+  );
+  const match = html.match(regex);
+  if (!match || !match[1]) {
+    throw new Error(`Missing embedded JSON script #${scriptId}`);
+  }
+  return JSON.parse(match[1]) as BilingualBundle;
+}
+
+function extractInlineHandlerScript(html: string): string {
+  const scripts = [...html.matchAll(/<script(?:\s+[^>]*)?>([\s\S]*?)<\/script>/gi)];
+  const executable = scripts.filter((m) => !/type="application\/json"/i.test(m[0]));
+  return executable.map((m) => m[1] ?? "").join("\n");
+}
+
+function extractDataI18nKeys(html: string): string[] {
+  return [...html.matchAll(/data-i18n="([^"]+)"/g)]
+    .map((m) => m[1])
+    .filter((k): k is string => Boolean(k));
+}
+
+function extractHeadingLevels(html: string): number[] {
+  return [...html.matchAll(/<h([1-6])\b/gi)]
+    .map((m) => Number.parseInt(m[1] ?? "0", 10))
+    .filter((n) => n >= 1 && n <= 6);
+}
+
+describe("Bilingual i18n Parity & Authoritative Section 3 Microcopy", () => {
+  it("maintains 100% EN/ES key parity in steps-i18n.json and notes-i18n.json and 1:1 HTML sync", () => {
+    for (const [label, bundle, html, scriptId] of [
+      ["steps", stepsI18n, stepsHtml, "steps-i18n-data"],
+      ["notes", notesI18n, notesHtml, "notes-i18n-data"],
+    ] as const) {
+      const enKeys = Object.keys(bundle.en).sort();
+      const esKeys = Object.keys(bundle.es).sort();
+      expect(esKeys, `${label} EN/ES key parity`).toEqual(enKeys);
+
+      for (const key of enKeys) {
+        expect(bundle.en[key]?.trim().length, `${label} en.${key} non-empty`).toBeGreaterThan(0);
+        expect(bundle.es[key]?.trim().length, `${label} es.${key} non-empty`).toBeGreaterThan(0);
+      }
+
+      const embedded = extractEmbeddedJson(html, scriptId);
+      expect(embedded, `${label} embedded JSON matches file 1:1`).toEqual(bundle);
+
+      const htmlKeys = extractDataI18nKeys(html);
+      expect(htmlKeys.length).toBeGreaterThan(0);
+      for (const key of htmlKeys) {
+        expect(bundle.en[key], `${label} HTML key "${key}" exists in en`).toBeDefined();
+        expect(bundle.es[key], `${label} HTML key "${key}" exists in es`).toBeDefined();
+      }
+    }
+  });
+
+  it("matches authoritative Section 3 (Ruling 10) EN/ES microcopy verbatim", () => {
+    const privacyEn =
+      "Share only what helps right now. We remove personal identifiers before AI processing, and you should not enter SSNs or privileged defense details. You can skip any question or delete your saved BeaconStep notes anytime (carrier call logs are separate).";
+    const privacyEs =
+      "Comparta solo lo que ayude ahora. Eliminamos datos personales antes del procesamiento de IA; no ingrese su Seguro Social ni detalles confidenciales de defensa. Puede omitir cualquier pregunta o borrar sus notas guardadas en BeaconStep cuando quiera (los registros de su operador telefónico son aparte).";
+
+    expect(stepsI18n.en.privacyCard).toBe(privacyEn);
+    expect(stepsI18n.es.privacyCard).toBe(privacyEs);
+    expect(notesI18n.en.privacyCard).toBe(privacyEn);
+    expect(notesI18n.es.privacyCard).toBe(privacyEs);
+
+    expect(stepsI18n.en.primaryButton).toBe("Call Belen");
+    expect(stepsI18n.es.primaryButton).toBe("Llamar a Belén");
+    expect(stepsI18n.en.secondaryButton).toBe("Read steps online");
+    expect(stepsI18n.es.secondaryButton).toBe("Ver pasos en línea");
+    expect(stepsI18n.en.loadingState).toBe("One moment while we pull together your steps.");
+    expect(stepsI18n.es.loadingState).toBe("Un momento mientras organizamos sus pasos.");
+    expect(stepsI18n.en.errorState).toBe(
+      "That did not go through. Nothing was lost. Please try once more, or call us directly.",
+    );
+    expect(stepsI18n.es.errorState).toBe(
+      "Eso no funcionó. No se perdió nada. Intente una vez más o llámenos directamente.",
+    );
+    expect(stepsI18n.en.completedChip).toBe("Step completed");
+    expect(stepsI18n.es.completedChip).toBe("Paso completado");
+    expect(stepsI18n.en.handoffBanner).toBe(
+      "Want to talk with a real person? See free and low-cost local offices near you.",
+    );
+    expect(stepsI18n.es.handoffBanner).toBe(
+      "¿Prefiere hablar con una persona real? Vea oficinas locales gratuitas o de bajo costo cerca de usted.",
+    );
+
+    expect(notesI18n.en.deleteStartButton).toBe("Delete my data");
+    expect(notesI18n.es.deleteStartButton).toBe("Borrar mis datos");
+    expect(notesI18n.en.deleteError).toBe(stepsI18n.en.errorState);
+    expect(notesI18n.es.deleteError).toBe(stepsI18n.es.errorState);
+  });
+});
+
+describe("Semantic Landmarks, Accessibility, & Option 5 Brand Assets", () => {
+  it("enforces semantic landmarks, skip-link, single h1, logical headings, and zero div click handlers", () => {
+    for (const [name, html] of [
+      ["steps.html", stepsHtml],
+      ["notes.html", notesHtml],
+    ] as const) {
+      expect(html, `${name} <header>`).toMatch(/<header\b/i);
+      expect(html, `${name} <nav>`).toMatch(/<nav\b/i);
+      expect(html, `${name} <main>`).toMatch(/<main\b[^>]*id="main-content"/i);
+      expect(html, `${name} <footer>`).toMatch(/<footer\b/i);
+      expect(html, `${name} skip-link`).toMatch(/class="skip-link"[^>]*href="#main-content"/i);
+
+      const h1Matches = html.match(/<h1\b/gi) ?? [];
+      expect(h1Matches.length, `${name} exactly one <h1>`).toBe(1);
+
+      // Verify no skipped heading levels (e.g. h1 -> h3 without h2)
+      const levels = extractHeadingLevels(html);
+      for (let i = 1; i < levels.length; i += 1) {
+        const prev = levels[i - 1] ?? 1;
+        const curr = levels[i] ?? 1;
+        expect(curr - prev, `${name} heading order h${prev} -> h${curr}`).toBeLessThanOrEqual(1);
+      }
+
+      // Zero div click handlers
+      expect(html, `${name} no div onclick`).not.toMatch(/<div[^>]*onclick/i);
+      expect(html, `${name} no div role=button`).not.toMatch(/<div[^>]*role="button"/i);
+    }
+  });
+
+  it("verifies Option 5 /assets/brand/ assets exist on disk and every <img> has explicit width, height, and alt", () => {
+    for (const [name, html] of [
+      ["steps.html", stepsHtml],
+      ["notes.html", notesHtml],
+    ] as const) {
+      const imgTags = [...html.matchAll(/<img\b[^>]*>/gi)].map((m) => m[0]);
+      expect(imgTags.length, `${name} has brand <img> tags`).toBeGreaterThanOrEqual(2);
+
+      for (const tag of imgTags) {
+        expect(tag, `${name} <img> width`).toMatch(/\bwidth="\d+"/i);
+        expect(tag, `${name} <img> height`).toMatch(/\bheight="\d+"/i);
+        expect(tag, `${name} <img> alt`).toMatch(/\balt="[^"]+"/i);
+        const srcMatch = tag.match(/\bsrc="(\/assets\/brand\/[^"]+)"/i);
+        expect(srcMatch?.[1], `${name} uses /assets/brand/ path`).toBeDefined();
+        if (srcMatch?.[1]) {
+          const diskPath = path.join(ROOT, "web", srcMatch[1]);
+          expect(fs.existsSync(diskPath), `${name} asset exists: ${diskPath}`).toBe(true);
+        }
+      }
+
+      // Check favicon links resolve on disk
+      const iconPaths = [...html.matchAll(/href="(\/assets\/brand\/[^"]+)"/gi)]
+        .map((m) => m[1])
+        .filter((p): p is string => Boolean(p));
+      expect(iconPaths.length).toBeGreaterThanOrEqual(3);
+      for (const rel of iconPaths) {
+        expect(fs.existsSync(path.join(ROOT, "web", rel)), `${name} icon exists: ${rel}`).toBe(
+          true,
+        );
+      }
+    }
+  });
+
+  it("includes dynamic <html lang> toggle, Back/Help/Phone-Handoff exits, non-advisory disclaimer, and /privacy link", () => {
+    for (const [name, html] of [
+      ["steps.html", stepsHtml],
+      ["notes.html", notesHtml],
+    ] as const) {
+      expect(html, `${name} html lang="en"`).toMatch(/<html\s+lang="en">/i);
+      expect(html, `${name} dynamic lang update`).toContain("document.documentElement.lang");
+      expect(html, `${name} Back exit`).toContain('data-i18n="navBack"');
+      expect(html, `${name} Help exit`).toContain('data-i18n="navHelp"');
+      expect(html, `${name} Phone handoff placeholder`).toContain("[insert verified intake number]");
+      expect(html, `${name} non-advisory disclaimer`).toMatch(/not a law firm/i);
+      expect(html, `${name} attorney-client disclaimer`).toMatch(/attorney-client relationship/i);
+      expect(html, `${name} /privacy link`).toContain('href="/privacy"');
+      expect(html, `${name} privacy route comment`).toContain("beaconstep.org/privacy");
+    }
+  });
+});
+
+describe("Notes Privacy Guardrails, Delete Capability Flow, Payload & Dash Hygiene", () => {
+  it("submits notes deletion to /api/notes/delete with opaque token only and zero anonId/storage exposure", () => {
+    expect(notesHtml).toContain("/api/notes/delete");
+    expect(notesHtml).toContain('name="token"');
+    expect(notesHtml).toContain("JSON.stringify({ token: token })");
+    expect(notesHtml).toMatch(/role="status"[^>]*aria-live="polite"/i);
+
+    // Minimized milestone checklist items present
+    expect(notesHtml).toContain("Court date");
+    expect(notesHtml).toContain("Doc step");
+    expect(notesHtml).toContain("Referral status");
+
+    // Ruling 8: never expose raw anonId anywhere in notes page or i18n
+    expect(notesHtml).not.toMatch(/anonId/i);
+    expect(notesI18nRaw).not.toMatch(/anonId/i);
+
+    // Zero browser storage for caller data
+    for (const [name, html] of [
+      ["steps.html", stepsHtml],
+      ["notes.html", notesHtml],
+    ] as const) {
+      expect(html, `${name} zero localStorage`).not.toMatch(/localStorage/i);
+      expect(html, `${name} zero sessionStorage`).not.toMatch(/sessionStorage/i);
+    }
+
+    // Tiny vanilla JS handler (< 4 KB)
+    const notesHandlerBytes = Buffer.byteLength(extractInlineHandlerScript(notesHtml), "utf8");
+    expect(notesHandlerBytes).toBeLessThan(4096);
+  });
+
+  it("keeps gzipped HTML payloads under 25 KB and enforces zero em/en-dashes", () => {
+    const stepsGzip = zlib.gzipSync(Buffer.from(stepsHtml, "utf8")).byteLength;
+    const notesGzip = zlib.gzipSync(Buffer.from(notesHtml, "utf8")).byteLength;
+
+    expect(stepsGzip).toBeLessThan(25 * 1024);
+    expect(notesGzip).toBeLessThan(25 * 1024);
+
+    for (const [name, content] of [
+      ["steps.html", stepsHtml],
+      ["notes.html", notesHtml],
+      ["steps-i18n.json", stepsI18nRaw],
+      ["notes-i18n.json", notesI18nRaw],
+    ] as const) {
+      expect(content, `${name} zero em-dash`).not.toContain("\u2014");
+      expect(content, `${name} zero en-dash`).not.toContain("\u2013");
+    }
+  });
+});
