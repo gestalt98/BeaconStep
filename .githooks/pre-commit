@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# BeaconStep GitOps Pre-Commit Hook (S2-DEVOPS-01)
+# Activate once per clone: git config core.hooksPath .githooks
+
+set -euo pipefail
+
+BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+
+if [[ "$BRANCH" == "main" ]]; then
+  echo "ERROR: Direct commits to 'main' are blocked by BeaconStep GitOps Policy." >&2
+  echo "Create a vertical-slice branch: <type>/s<sprint>-<task-id>-<short-slug>" >&2
+  exit 1
+fi
+
+BRANCH_REGEX='^(feat|fix|chore|ci|docs|refactor|test|perf|build)/s[0-9]+-[a-z]+-[0-9]+[a-z]?-[a-z0-9-]+$'
+if [[ "$BRANCH" != "HEAD" && ! "$BRANCH" =~ $BRANCH_REGEX ]]; then
+  echo "ERROR: Branch name '$BRANCH' does not match GitOps convention:" >&2
+  echo "  <type>/s<sprint>-<task-id>-<short-slug> (for example feat/s2-arch-02-worker-entrypoint)" >&2
+  exit 1
+fi
+
+exec scripts/check-public-hygiene.sh --staged
