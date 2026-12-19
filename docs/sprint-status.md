@@ -14,8 +14,8 @@
 | Gate | Scope | Status |
 | --- | --- | --- |
 | `CP-S2-0` | Wave 0: Templates, `docs/sprint-status.md`, `.githooks` hygiene, CI sticky summary | `CLEARED` |
-| `CP-S2-1` | Wave 1: Full `npm audit` = 0, empty `LEGACY_ALLOWLIST`, `#5` code + offline QA 100% green | `IN PROGRESS` |
-| `CP-S2-2` | Wave 2: `src/index.ts`, CI staging Workers+D1 & Cloud Run EN/ES cold start, 5-min rollback | `PENDING` |
+| `CP-S2-1` | Wave 1: Full `npm audit` = 0, empty `LEGACY_ALLOWLIST`, `#5` code + offline QA 100% green | `CLEARED` |
+| `CP-S2-2` | Wave 2: `src/index.ts`, CI staging Workers+D1 & Cloud Run EN/ES cold start, 5-min rollback | `IN PROGRESS` |
 | `CP-S2-3` | Wave 3: Staging fail-closed chaos + controlled `LIVE_SMOKE=true` (<= 5 prompts) | `PENDING` |
 | `CP-S2-4` | Wave 4: 5-axis release sign-off (`GO FOR SPRINT 3 LIVE CALL QA` / `NO-GO`) | `PENDING` |
 
@@ -35,8 +35,8 @@
 | 1 | `S2-VOICE-02` | `#18` | `beaconstep-voice-telephony` | `local` | `Done` |
 | 1 | `S2-FE-01A` | `#19` | `beaconstep-frontend-a11y` | `local` | `Done` |
 | 1 | `S2-FE-01B` | `#20` | `beaconstep-frontend-a11y` | `local` | `Done` |
-| 1 | `S2-QA-01` | `#21` | `beaconstep-qa-evals` | `local` | `In progress` |
-| 2 | `S2-ARCH-01` | `#22` | `beaconstep-architect` | `local` | `Backlog` |
+| 1 | `S2-QA-01` | `#21` | `beaconstep-qa-evals` | `local` | `Done` |
+| 2 | `S2-ARCH-01` | `#22` | `beaconstep-architect` | `local` | `In progress` |
 | 2 | `S2-ARCH-02` | `#23` | `beaconstep-architect` | `local` | `Backlog` |
 | 2 | `S2-DEVOPS-04` | `#24` | `beaconstep-devops-deploy` | `local` | `Backlog` |
 | 2 | `S2-DEVOPS-05` | `#25` | `beaconstep-devops-deploy` | `local` | `Backlog` |
