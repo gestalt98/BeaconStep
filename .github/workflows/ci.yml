@@ -48,6 +48,14 @@ jobs:
             exit 1
           fi
 
+      - name: Block internal Google Drive and Docs URLs
+        run: |
+          DRIVE_PATTERN='(drive[.]google[.]com|docs[.]google[.]com)'
+          if git grep -En "$DRIVE_PATTERN" -- . ':!.github/workflows/ci.yml'; then
+            echo "ERROR: Internal Google Drive or Docs URLs must not appear in public repository."
+            exit 1
+          fi
+
       - name: Scan tracked files for plaintext secrets
         run: |
           PATTERN='(sk[-][A-Za-z0-9_-]{8,}|ghp[_][A-Za-z0-9]{8,}|AIz[a][0-9A-Za-z_-]{8,}|AKI[A][0-9A-Z]{12,}|BEGIN[ ]PRIVATE[ ]KEY)'
