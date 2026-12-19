@@ -6,13 +6,17 @@ import {
   BELEN_PERSONA,
   DELETE_DATA_TRIGGERS,
   DTMF_MIRRORS,
+  formatSpokenPhoneNumber,
   isValidBelenPace,
   matchesDeleteDataTrigger,
 } from "../../src/voice/persona.js";
 import {
+  LEGAL_AID_INTAKE_NUMBERS,
   SCRIPTS,
+  VERIFIED_INTAKE_ALLOWLIST,
   deleteDataConfirmation,
   deleteDataGuidance,
+  intakeDirectory,
   reminderSms,
   safeFallback,
   scriptA,
@@ -142,7 +146,7 @@ describe("BeaconStep Bilingual Voice Scripts A-E (S1-VOICE-01)", () => {
     expect(es).toContain("condado de Sonoma");
   });
 
-  it("enforces Script E opt-out wording, forbids 'end the recording', and preserves bracketed intake number", () => {
+  it("enforces Script E opt-out wording, forbids 'end the recording', and uses verified Legal Aid numbers", () => {
     const en = scriptE("en-US");
     const es = scriptE("es-US");
 
@@ -151,17 +155,23 @@ describe("BeaconStep Bilingual Voice Scripts A-E (S1-VOICE-01)", () => {
 
     expect(en).toContain("We have not recorded or saved this call.");
     expect(en.toLowerCase()).not.toContain("end the recording");
-    expect(en).toContain("beaconstep.org");
-    expect(en).toContain("[insert verified intake number]");
+    expect(en).toContain("beaconstep.org/steps");
+    expect(en).not.toContain("[insert verified intake number]");
+    expect(en).toContain("(707) 542-1290");
+    expect(en).toContain("(707) 843-4432");
+    expect(en).toContain("(707) 340-5610");
 
     expect(es).toContain("No hemos grabado ni guardado esta llamada.");
     expect(es.toLowerCase()).not.toContain("end the recording");
     expect(es.toLowerCase()).not.toContain("terminar la grabación");
-    expect(es).toContain("beaconstep.org");
-    expect(es).toContain("[insert verified intake number]");
+    expect(es).toContain("beaconstep.org/steps");
+    expect(es).not.toContain("[insert verified intake number]");
+    expect(es).toContain("(707) 542-1290");
+    expect(es).toContain("(707) 843-4432");
+    expect(es).toContain("(707) 340-5610");
   });
 
-  it("provides calm bilingual safeFallback, deleteDataGuidance, and Section 3 SMS microcopy", () => {
+  it("provides calm bilingual safeFallback, deleteDataGuidance, intakeDirectory, and Section 3 SMS microcopy", () => {
     for (const locale of LOCALES) {
       expect(safeFallback(locale)).toBe(SCRIPTS.safeFallback[locale]);
       expect(scripts.safeFallback(locale)).toBe(SCRIPTS.safeFallback[locale]);
@@ -172,24 +182,42 @@ describe("BeaconStep Bilingual Voice Scripts A-E (S1-VOICE-01)", () => {
       expect(summarySms(locale)).toBe(SCRIPTS.summarySms[locale]);
       expect(reminderSms(locale)).toBe(SCRIPTS.reminderSms[locale]);
 
-      expect(safeFallback(locale)).toContain("beaconstep.org");
-      expect(safeFallback(locale)).toContain("[insert verified intake number]");
+      expect(safeFallback(locale)).toContain("beaconstep.org/steps");
+      expect(safeFallback(locale)).toContain(LEGAL_AID_INTAKE_NUMBERS.main.display);
+      expect(safeFallback(locale)).not.toContain("[insert verified intake number]");
+      expect(welcomeSms(locale)).toContain("https://beaconstep.org/steps");
       expect(welcomeSms(locale)).toContain("STOP");
+      expect(summarySms(locale)).toContain("https://beaconstep.org/steps");
       expect(summarySms(locale)).toContain("STOP");
+      expect(reminderSms(locale)).toContain("https://beaconstep.org/steps");
       expect(reminderSms(locale)).toContain("STOP");
-      expect(reminderSms(locale)).toContain("[insert verified intake number]");
+      expect(reminderSms(locale)).toContain(LEGAL_AID_INTAKE_NUMBERS.main.display);
+      expect(reminderSms(locale)).not.toContain("[insert verified intake number]");
+
+      const dir = intakeDirectory(locale);
+      expect(dir).toContain("7 0 7... 5 4 2... 1 2 9 0");
+      expect(dir).toContain("7 0 7... 8 4 3... 4 4 3 2");
+      expect(dir).toContain("7 0 7... 3 4 0... 5 6 1 0");
+      expect(dir).not.toContain("\u2014");
+      expect(dir).not.toContain("\u2013");
     }
+
+    expect(formatSpokenPhoneNumber("(707) 542-1290", "es-US")).toBe("7 0 7... 5 4 2... 1 2 9 0");
   });
 
-  it("contains zero em-dashes, zero en-dashes, and zero unverified phone numbers across all scripts", () => {
-    const phonePattern = /\b(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)?\d{3}[-.\s]\d{4}\b/;
+  it("contains zero em-dashes, zero en-dashes, zero placeholders, and only allowlisted Legal Aid numbers", () => {
+    const phonePattern = /\(?\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}/g;
 
     for (const key of EXPECTED_SCRIPT_KEYS) {
       for (const locale of LOCALES) {
         const text = SCRIPTS[key][locale];
         expect(text).not.toContain("\u2014");
         expect(text).not.toContain("\u2013");
-        expect(phonePattern.test(text)).toBe(false);
+        expect(text).not.toContain("[insert verified intake number]");
+        const matches = text.match(phonePattern) ?? [];
+        for (const found of matches) {
+          expect(VERIFIED_INTAKE_ALLOWLIST).toContain(found);
+        }
       }
     }
   });

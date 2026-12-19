@@ -124,3 +124,20 @@ export function matchesDeleteDataTrigger(utterance: string): boolean {
   }
   return false;
 }
+
+/**
+ * Format a 10-digit US phone number for calm EN/ES TTS readout honoring
+ * BELEN_PAUSE_RHYTHM.numbersMs (800 ms) so Spanish TTS never reads area codes
+ * or exchanges as hundreds/thousands.
+ */
+export function formatSpokenPhoneNumber(display: string, _locale: CallLocale = "en-US"): string {
+  const digits = display.replace(/\D/g, "");
+  const ten = digits.length === 11 && digits.startsWith("1") ? digits.slice(1) : digits;
+  if (ten.length !== 10) {
+    return display;
+  }
+  const area = ten.slice(0, 3).split("").join(" ");
+  const prefix = ten.slice(3, 6).split("").join(" ");
+  const line = ten.slice(6, 10).split("").join(" ");
+  return `${area}... ${prefix}... ${line}`;
+}

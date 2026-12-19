@@ -1,13 +1,54 @@
-// BeaconStep Bilingual EN/ES Voice Scripts A-E & SMS Microcopy (S1-VOICE-01)
+// BeaconStep Bilingual EN/ES Voice Scripts A-E & SMS Microcopy (S1-VOICE-01, S2-VOICE-01)
 //
-// LEGAL SIGN-OFF GATE (Rulings 9 and 10):
-// Dec 17, 2026 delta confirmation by California counsel and replacement of the
-// placeholder "[insert verified intake number]" with verified intake phone
-// numbers are required before live public caller activation.
+// LEGAL SIGN-OFF GATE (Ruling 9 & Ruling S2-2):
+// Legal Aid of Sonoma County intake numbers below are external human referral lines,
+// strictly separated from BeaconStep's PILOT_INBOUND_DID. California counsel delta
+// confirmation remains required before live public caller activation.
 //
 // Zero vendor SDK imports permitted in this module.
 
 import type { CallLocale } from "../ports/index.js";
+import { formatSpokenPhoneNumber } from "./persona.js";
+
+export interface VerifiedIntakeLine {
+  readonly key: "main" | "housing" | "elder";
+  readonly display: string;
+  readonly e164: string;
+  readonly labelEn: string;
+  readonly labelEs: string;
+}
+
+export const LEGAL_AID_INTAKE_NUMBERS: Readonly<
+  Record<"main" | "housing" | "elder", VerifiedIntakeLine>
+> = {
+  main: {
+    key: "main",
+    display: "(707) 542-1290",
+    e164: "+17075421290",
+    labelEn: "Legal Aid of Sonoma County main intake",
+    labelEs: "Línea principal de Legal Aid of Sonoma County",
+  },
+  housing: {
+    key: "housing",
+    display: "(707) 843-4432",
+    e164: "+17078434432",
+    labelEn: "Legal Aid of Sonoma County housing line",
+    labelEs: "Línea de vivienda de Legal Aid of Sonoma County",
+  },
+  elder: {
+    key: "elder",
+    display: "(707) 340-5610",
+    e164: "+17073405610",
+    labelEn: "Legal Aid of Sonoma County elder 60+ line",
+    labelEs: "Línea para adultos mayores de 60 años de Legal Aid of Sonoma County",
+  },
+} as const;
+
+export const VERIFIED_INTAKE_ALLOWLIST: readonly string[] = [
+  LEGAL_AID_INTAKE_NUMBERS.main.display,
+  LEGAL_AID_INTAKE_NUMBERS.housing.display,
+  LEGAL_AID_INTAKE_NUMBERS.elder.display,
+] as const;
 
 export type ScriptKey =
   | "opening"
@@ -45,41 +86,63 @@ export const SCRIPTS: BilingualScriptCatalog = {
   },
   optOutHandoff: {
     "en-US":
-      "No problem at all. We have not recorded or saved this call. If you are calling from a mobile phone, I will send a plain-text link to beaconstep.org so you can read at your own pace. If you are on a landline, you can visit beaconstep.org anytime from any computer or library, or call Legal Aid of Sonoma County at [insert verified intake number]. Take care, and reach out anytime.",
+      `No problem at all. We have not recorded or saved this call. If you are calling from a mobile phone, I will send a plain-text link to beaconstep.org/steps so you can read at your own pace. If you are on a landline, you can visit beaconstep.org/steps anytime from any computer or library, or call Legal Aid of Sonoma County main intake at ${LEGAL_AID_INTAKE_NUMBERS.main.display}, housing at ${LEGAL_AID_INTAKE_NUMBERS.housing.display}, or elder 60+ at ${LEGAL_AID_INTAKE_NUMBERS.elder.display}. Take care, and reach out anytime.`,
     "es-US":
-      "No hay ningún problema. No hemos grabado ni guardado esta llamada. Si llama desde un teléfono celular, le enviaré un enlace por mensaje de texto a beaconstep.org para que pueda leer a su propio ritmo. Si llama desde un teléfono fijo, puede visitar beaconstep.org desde cualquier computadora o biblioteca, o llamar a Legal Aid of Sonoma County al [insert verified intake number]. Cuídese y comuníquese cuando lo necesite.",
+      `No hay ningún problema. No hemos grabado ni guardado esta llamada. Si llama desde un teléfono celular, le enviaré un enlace por mensaje de texto a beaconstep.org/steps para que pueda leer a su propio ritmo. Si llama desde un teléfono fijo, puede visitar beaconstep.org/steps desde cualquier computadora o biblioteca, o llamar a Legal Aid of Sonoma County al ${LEGAL_AID_INTAKE_NUMBERS.main.display} (principal), ${LEGAL_AID_INTAKE_NUMBERS.housing.display} (vivienda) o ${LEGAL_AID_INTAKE_NUMBERS.elder.display} (mayores de 60 años). Cuídese y comuníquese cuando lo necesite.`,
   },
   safeFallback: {
     "en-US":
-      "I am sorry, I am having a brief technical issue right now and cannot process that safely. I have not saved what you just said. You can press 0 to connect with local human support, press 9 for our written guide at beaconstep.org, or call Legal Aid of Sonoma County at [insert verified intake number]. Take your time, and feel free to try again in a moment.",
+      `I am sorry, I am having a brief technical issue right now and cannot process that safely. I have not saved what you just said. You can press 0 to hear local Legal Aid of Sonoma County intake numbers, press 9 for our written guide at beaconstep.org/steps, or call Legal Aid of Sonoma County at ${LEGAL_AID_INTAKE_NUMBERS.main.display}. Take your time, and feel free to try again in a moment.`,
     "es-US":
-      "Lo siento, estoy teniendo un problema técnico breve en este momento y no puedo procesarlo de forma segura. No he guardado lo que acaba de decir. Puede presionar 0 para comunicarse con apoyo humano local, presionar 9 para nuestra guía escrita en beaconstep.org, o llamar a Legal Aid of Sonoma County al [insert verified intake number]. Tómese su tiempo y puede intentarlo de nuevo en un momento.",
+      `Lo siento, estoy teniendo un problema técnico breve en este momento y no puedo procesarlo de forma segura. No he guardado lo que acaba de decir. Puede presionar 0 para escuchar los números de Legal Aid of Sonoma County, presionar 9 para nuestra guía escrita en beaconstep.org/steps, o llamar a Legal Aid of Sonoma County al ${LEGAL_AID_INTAKE_NUMBERS.main.display}. Tómese su tiempo y puede intentarlo de nuevo en un momento.`,
   },
   deleteDataGuidance: {
     "en-US":
-      "Understood. I am removing your saved BeaconStep notes now. If you are calling from a mobile phone, we can also send a one-time confirmation link to finish deleting any saved milestones, or you can visit beaconstep.org anytime to manage your notes. We do not audio-record calls by default. Would you like to continue with general information, press 9 for our written guide, or end the call?",
+      "Understood. I am removing your saved BeaconStep notes now. If you are calling from a mobile phone, we can also send a one-time confirmation link to finish deleting any saved milestones, or you can visit beaconstep.org/notes anytime to manage your notes. We do not audio-record calls by default. Would you like to continue with general information, press 9 for our written guide, or end the call?",
     "es-US":
-      "Entendido. Estoy eliminando sus notas guardadas en BeaconStep ahora mismo. Si llama desde un teléfono celular, también podemos enviarle un enlace de confirmación de un solo uso para terminar de borrar cualquier paso guardado, o puede visitar beaconstep.org en cualquier momento para administrar sus notas. No grabamos el audio de las llamadas de forma predeterminada. ¿Le gustaría continuar con información general, presionar 9 para nuestra guía escrita o terminar la llamada?",
+      "Entendido. Estoy eliminando sus notas guardadas en BeaconStep ahora mismo. Si llama desde un teléfono celular, también podemos enviarle un enlace de confirmación de un solo uso para terminar de borrar cualquier paso guardado, o puede visitar beaconstep.org/notes en cualquier momento para administrar sus notas. No grabamos el audio de las llamadas de forma predeterminada. ¿Le gustaría continuar con información general, presionar 9 para nuestra guía escrita o terminar la llamada?",
   },
   welcomeSms: {
     "en-US":
-      "BeaconStep: Here is your plain-text written guide at https://beaconstep.org. General legal information only, not legal advice. Reply STOP to opt out of texts.",
+      "BeaconStep: Here is your plain-text written guide at https://beaconstep.org/steps. General legal information only, not legal advice. Reply STOP to opt out of texts.",
     "es-US":
-      "BeaconStep: Aquí tiene su guía escrita en texto simple en https://beaconstep.org. Solo información legal general, no asesoría legal. Responda STOP para cancelar los mensajes.",
+      "BeaconStep: Aquí tiene su guía escrita en texto simple en https://beaconstep.org/steps. Solo información legal general, no asesoría legal. Responda STOP para cancelar los mensajes.",
   },
   summarySms: {
     "en-US":
-      "BeaconStep checklist update: Your next general steps are ready at https://beaconstep.org. General legal information only, not legal advice. Reply STOP to opt out.",
+      "BeaconStep checklist update: Your next general steps are ready at https://beaconstep.org/steps. General legal information only, not legal advice. Reply STOP to opt out.",
     "es-US":
-      "BeaconStep actualización de lista: Sus próximos pasos generales están disponibles en https://beaconstep.org. Solo información legal general, no asesoría legal. Responda STOP para cancelar.",
+      "BeaconStep actualización de lista: Sus próximos pasos generales están disponibles en https://beaconstep.org/steps. Solo información legal general, no asesoría legal. Responda STOP para cancelar.",
   },
   reminderSms: {
     "en-US":
-      "BeaconStep reminder: Check your upcoming checklist date at https://beaconstep.org or call Legal Aid of Sonoma County at [insert verified intake number] for human support. Reply STOP to opt out.",
+      `BeaconStep reminder: Check your checklist at https://beaconstep.org/steps or call Legal Aid of Sonoma County at ${LEGAL_AID_INTAKE_NUMBERS.main.display} for human support. Reply STOP to opt out.`,
     "es-US":
-      "BeaconStep recordatorio: Revise su próxima fecha de la lista en https://beaconstep.org o llame a Legal Aid of Sonoma County al [insert verified intake number] para apoyo humano. Responda STOP para cancelar.",
+      `BeaconStep recordatorio: Revise su lista en https://beaconstep.org/steps o llame a Legal Aid of Sonoma County al ${LEGAL_AID_INTAKE_NUMBERS.main.display} para apoyo humano. Responda STOP para cancelar.`,
   },
 } as const;
+
+export function intakeDirectory(locale: CallLocale = "en-US"): string {
+  const mainSpoken = formatSpokenPhoneNumber(LEGAL_AID_INTAKE_NUMBERS.main.display, locale);
+  const housingSpoken = formatSpokenPhoneNumber(LEGAL_AID_INTAKE_NUMBERS.housing.display, locale);
+  const elderSpoken = formatSpokenPhoneNumber(LEGAL_AID_INTAKE_NUMBERS.elder.display, locale);
+  if (locale === "es-US") {
+    return (
+      `Para hablar con apoyo humano en Legal Aid of Sonoma County: ` +
+      `línea principal, ${mainSpoken}. ` +
+      `Línea de vivienda, ${housingSpoken}. ` +
+      `Línea para mayores de 60 años, ${elderSpoken}. ` +
+      `También puede leer la guía escrita en beaconstep.org/steps.`
+    );
+  }
+  return (
+    `To reach human support at Legal Aid of Sonoma County: ` +
+    `main intake, ${mainSpoken}. ` +
+    `Housing line, ${housingSpoken}. ` +
+    `Elder 60 plus line, ${elderSpoken}. ` +
+    `You can also read the written guide at beaconstep.org/steps.`
+  );
+}
 
 export function scriptA(locale: CallLocale = "en-US"): string {
   return SCRIPTS.opening[locale];
@@ -125,6 +188,9 @@ export function reminderSms(locale: CallLocale = "en-US"): string {
 
 export const scripts = {
   SCRIPTS,
+  LEGAL_AID_INTAKE_NUMBERS,
+  VERIFIED_INTAKE_ALLOWLIST,
+  intakeDirectory,
   scriptA,
   scriptB,
   scriptC,

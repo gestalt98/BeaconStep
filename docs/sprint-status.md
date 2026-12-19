@@ -30,8 +30,8 @@
 | 0 | `S2-DEVOPS-02` | `#13` | `beaconstep-devops-deploy` | `local` | `Done` |
 | 1 | `S2-DEVOPS-03` | `#14` | `beaconstep-devops-deploy` | `local` | `Done` |
 | 1 | `S2-LEAD-02` | `#15` | `lead-swe` | `local` | `Done` |
-| 1 | `S2-PRIV-01` | `#16` | `beaconstep-privacy-security` | `redacted_non_zdr` | `In progress` |
-| 1 | `S2-VOICE-01` | `#17` | `beaconstep-voice-telephony` | `local` | `Backlog` |
+| 1 | `S2-PRIV-01` | `#16` | `beaconstep-privacy-security` | `redacted_non_zdr` | `Done` |
+| 1 | `S2-VOICE-01` | `#17` | `beaconstep-voice-telephony` | `local` | `In progress` |
 | 1 | `S2-VOICE-02` | `#18` | `beaconstep-voice-telephony` | `local` | `Backlog` |
 | 1 | `S2-FE-01A` | `#19` | `beaconstep-frontend-a11y` | `local` | `Backlog` |
 | 1 | `S2-FE-01B` | `#20` | `beaconstep-frontend-a11y` | `local` | `Backlog` |
@@ -52,7 +52,7 @@
 | Issue | Scope | Mapped Tasks | Status |
 | --- | --- | --- | --- |
 | `#4` | Phone-accessible sprint visibility | `S2-LEAD-01`, `S2-DEVOPS-01`, `S2-DEVOPS-02` | `Done` |
-| `#5` | CA counsel delta, verified intake numbers, `/privacy` | `S2-VOICE-01/02`, `S2-FE-01A/B`, `S2-QA-01/03`, `S2-ARCH-01/02` | `Ready` |
+| `#5` | CA counsel delta, verified intake numbers, `/privacy` | `S2-VOICE-01/02`, `S2-FE-01A/B`, `S2-QA-01/03`, `S2-ARCH-01/02` | `In progress` |
 | `#6` | Cloud Run EN+ES Presidio, TCP 8080 probe, 5-min rollback | `S2-PRIV-01`, `S2-ARCH-01/02`, `S2-DEVOPS-04/05/06`, `S2-QA-02` | `In progress` |
 | `#8` | GitOps vertical-slice PRs, `.githooks`, Wave 0 policy | `S2-LEAD-01`, `S2-DEVOPS-01`, `S2-DEVOPS-04/05` | `Done` |
 | `#9` | DevDependency upgrades, `node:sqlite`, CI audit gate | `S2-DEVOPS-03` | `Done` |
