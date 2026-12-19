@@ -1,6 +1,8 @@
 # BeaconStep 5-Minute Rollback Runbook: Static IVR + Immutable Releases
 
-Goal: Recover caller service within 5 minutes during an AI, redactor, quota, or deployment incident **without dropping the pilot phone number (`[insert verified intake number]`)** and **without logging caller PII**.
+Goal: Recover caller service within 5 minutes during an AI, redactor, quota, or deployment incident **without dropping the BeaconStep pilot inbound number (`[PILOT_INBOUND_DID]`)** and **without logging caller PII**.
+
+> **Operational Safety Rule (Ruling S2-2):** `[PILOT_INBOUND_DID]` is the BeaconStep-controlled voice line. NEVER place rollback or synthetic test calls to Legal Aid of Sonoma County human intake numbers (`(707) 542-1290`, `(707) 843-4432`, or `(707) 340-5610`).
 
 ## 1. Alert Thresholds (Trigger Criteria)
 
@@ -14,42 +16,60 @@ Goal: Recover caller service within 5 minutes during an AI, redactor, quota, or 
 
 ## 2. Five-Minute Single-Step Rollback to Static IVR (Keep Phone Number Active)
 
-Execute these steps in order. The inbound phone number stays active throughout; callers hear bilingual EN/ES static guidance and receive the written guide link (`https://beaconstep.org/steps`).
+Execute these steps in order. The BeaconStep inbound line stays active throughout; callers hear bilingual EN/ES static guidance and receive the written guide link (`https://beaconstep.org/steps`).
+
+> **Sprint 2 Scope Boundary (Issue `#7` Held):** In Sprint 2 staging, steps 1 to 3 are rehearsed via immutable Cloudflare Worker and GCP Cloud Run SHA rollback plus live HTTP/TwiML verification of staging `/ivr/static`, `/ivr/static/dtmf`, `/steps`, `/notes`, and `/privacy`. Live PSTN carrier webhook cutover and US A2P 10DLC / Toll-Free SMS verification (5 to 15 business day carrier lead time) execute under Issue `#7` once carrier credits are unlocked.
 
 1. **Minute 0-1 (Flip Call Routing to Static IVR):**
-   - In Twilio Console -> Phone Numbers -> `[insert verified intake number]` -> Voice Configuration, switch the primary webhook URL from the live voice-AI endpoint to the pre-deployed static TwiML IVR endpoint (`https://beaconstep.org/ivr/static`), or swap to the standby telephony config per manual config-swap policy.
+   - In Twilio Console -> Phone Numbers -> `[PILOT_INBOUND_DID]` -> Voice Configuration, switch the primary webhook URL from the live voice-AI endpoint (`/webhooks/inbound`) to the pre-deployed zero-AI static TwiML IVR endpoint (`https://beaconstep.org/ivr/static`), or swap to the standby telephony config per manual config-swap policy.
    - Keep the Fallback URL pointing to the static TwiML bin so active calls never disconnect.
-2. **Minute 1-2 (Confirm Static IVR + SMS Written Guide):**
-   - Place one test call to `[insert verified intake number]` and verify:
-     - Bilingual EN/ES menu plays cleanly with DTMF (`1` English, `2` Espanol, `0` warm handoff / verified intake callback info).
-     - SMS follow-up delivers `https://beaconstep.org/steps` (zero AI/LLM dependency).
-3. **Minute 2-3 (Verify Companion Web Route):**
-   - Run `curl -fsSI https://beaconstep.org/steps` and confirm HTTP `200` and `beaconstep.org/notes` remains accessible.
+2. **Minute 1-2 (Confirm Static IVR TwiML + Written Guide Route):**
+   - On staging (Sprint 2), verify `/ivr/static` and `/ivr/static/dtmf` over HTTPS (confirm HTTP `200`, valid EN/ES `<Gather>` DTMF branches `1` English, `2` Espanol, `0` Legal Aid intake info, and zero `<Record>` tags):
+     ```bash
+     curl -fsS "${STAGING_WORKER_URL}/ivr/static"
+     curl -fsS -X POST -d "Digits=1" "${STAGING_WORKER_URL}/ivr/static/dtmf"
+     curl -fsS -X POST -d "Digits=2" "${STAGING_WORKER_URL}/ivr/static/dtmf"
+     ```
+   - Once Issue `#7` provisions `[PILOT_INBOUND_DID]`, place one test call to `[PILOT_INBOUND_DID]` (never to Legal Aid of Sonoma County) and verify bilingual DTMF + SMS delivery of `https://beaconstep.org/steps`.
+3. **Minute 2-3 (Verify Companion Web Routes & Security Headers):**
+   - Confirm HTTP `200` and strict `script-src 'self'` CSP on `/steps`, `/notes`, `/privacy`, and immutable caching on `/assets/brand/beaconstep-mark-180.png`:
+     ```bash
+     curl -fsSI "${STAGING_WORKER_URL}/steps"
+     curl -fsSI "${STAGING_WORKER_URL}/notes"
+     curl -fsSI "${STAGING_WORKER_URL}/privacy"
+     ```
 4. **Minute 3-4 (Record Incident Correlation Window):**
-   - Capture UTC start time, failing service name, and status counts from PII-free logs (`cid`, `status`, `ms`, `entity_count` only; never copy transcripts or caller numbers).
+   - Capture UTC start time, failing service name, and status counts from PII-free logs (`{cid, stage, status, ms}` on Worker and `{cid, status, entity_count, ms}` on redactor; never copy transcripts or caller numbers).
 5. **Minute 4-5 (Notify Pilot Coordinator):**
-   - Post status update confirming phone number `[insert verified intake number]` is live on static IVR + written guide (`beaconstep.org/steps`) while root cause is fixed.
+   - Post status update confirming `[PILOT_INBOUND_DID]` (or staging `/ivr/static`) is serving bilingual static IVR + written guide (`beaconstep.org/steps`) while root cause is fixed.
 
 ## 3. Immutable Image and Worker Rollback by Git SHA
 
 Never roll back using mutable `:latest` tags. Always target the last verified immutable `<prev-git-sha>`.
 
 ```bash
-# 1. Cloudflare Worker rollback to previous deployment version
-npx wrangler deployments list
-npx wrangler rollback --message "Rollback to verified release <prev-git-sha>"
+# 1. Cloudflare Worker staging rollback to previous deployment version
+npx wrangler deployments list --env staging
+npx wrangler rollback --env staging --message "Rollback to verified release <prev-git-sha>"
 
-# 2. Cloud Run Presidio redactor rollback by immutable Git SHA image
-gcloud run deploy beaconstep-redactor \
-  --image "ghcr.io/gestalt98/beaconstep-redactor:<prev-git-sha>" \
-  --region us-west1 --min-instances=0 --cpu=1 --memory=1Gi
-
-# 3. Fly.io alternate rollback by immutable Git SHA image
-fly deploy --config services/redactor/fly.toml \
-  --image "ghcr.io/gestalt98/beaconstep-redactor:<prev-git-sha>"
+# 2. GCP Cloud Run Presidio redactor rollback by immutable Artifact Registry Git SHA image
+gcloud run deploy beaconstep-redactor-staging \
+  --project="${GCP_PROJECT_ID}" \
+  --region=us-west1 \
+  --image="us-west1-docker.pkg.dev/${GCP_PROJECT_ID}/${GCP_ARTIFACT_REPO}/beaconstep-redactor:<prev-git-sha>" \
+  --platform=managed \
+  --port=8080 \
+  --cpu=1 \
+  --memory=1Gi \
+  --min-instances=0 \
+  --max-instances=2 \
+  --concurrency=25 \
+  --allow-unauthenticated \
+  --set-secrets="REDACTOR_AUTH_TOKEN=redactor-auth-token:latest"
 ```
 
 Verify recovery before restoring live AI call routing:
+- Cloud Run TCP `8080` startup/liveness probe passes; unauthenticated `GET /healthz` and `POST /v1/redact` return `401`; `GET /openapi.json` returns `404`.
 - Authenticated `GET /healthz` on redactor returns HTTP `200` with `{"status":"ok","ner_loaded":true}`.
 - `node scripts/check-quota-health.mjs --fixture <current-snapshot.json>` exits `0`.
 
@@ -67,11 +87,27 @@ All D1 schema changes in `migrations/` MUST follow expand-and-contract so a code
 
 ## 5. Pre-Pilot Staging Rollback Rehearsal Gate
 
-Pilot onboarding is blocked until all checks pass on staging and are logged with date and Git SHA:
+Pilot onboarding is blocked until all checks pass on staging and are logged with UTC timestamps and immutable Git SHAs:
 
-- [ ] Rehearsed static IVR cutover in under 5 minutes without dropping the staging phone number.
-- [ ] Confirmed caller receives EN/ES DTMF menu and SMS link to `beaconstep.org/steps`.
-- [ ] Rehearsed Worker `wrangler rollback` and redactor rollback to a prior immutable `<git-sha>` image.
-- [ ] Verified staging cold-start `GET /healthz` completes inside the 30 to 45 s greeting window while `/v1/redact` maintains its strict 400 ms fail-closed timeout.
+- [ ] Rehearsed Worker `wrangler rollback --env staging` and Cloud Run Artifact Registry rollback to `<prev-git-sha>` in `<= 5 minutes`.
+- [ ] Verified live staging `/ivr/static` and `/ivr/static/dtmf` return bilingual EN/ES TwiML with zero `<Record>` tags and `/steps`, `/notes`, `/privacy` return HTTP `200`.
+- [ ] Verified roll-forward to `<curr-git-sha>` restores normal staging routing cleanly.
+- [ ] Verified live Cloud Run staging cold-start `GET /healthz` (with `en_core_web_sm` + `es_core_news_sm`) completes inside the 30 to 45 s greeting window while `/v1/redact` maintains its strict 400 ms fail-closed timeout.
 - [ ] Verified `node scripts/check-quota-health.mjs` exits `0` on `quota-ok.json`, warns and exits `0` on `quota-80.json`, and exits `1` on `quota-95.json`.
-- [ ] Audited rollback logs to confirm zero phone numbers, names, transcripts, or secrets appeared.
+- [ ] Audited rehearsal logs to confirm zero phone numbers, names, transcripts, or secrets appeared.
+- [ ] (Tracked under held Issue `#7`) Live PSTN carrier cutover on `[PILOT_INBOUND_DID]` and US A2P 10DLC / Toll-Free SMS delivery verified once carrier credits unlock.
+
+## 6. Recorded Staging Rehearsal Log
+
+| Field | Value |
+| --- | --- |
+| Status | `PENDING LIVE STAGING BOOTSTRAP (Issues #24, #25)` |
+| Previous Verified Git SHA (`<prev-git-sha>`) | `TBD` |
+| Target Release Git SHA (`<curr-git-sha>`) | `TBD` |
+| Rollback Start (UTC) | `TBD` |
+| Rollback Verified (UTC) | `TBD` |
+| Total Elapsed Time | `TBD (must be <= 5 minutes)` |
+| Roll-Forward Verified (UTC) | `TBD` |
+| Offline Container Cold-Init Baseline (PR `#44`) | `1792.7 ms` (`en_redact_ms=20.7`, `es_redact_ms=74.4`, `--network=none`) |
+| Live Cloud Run Staging Cold-Start (`GET /healthz`) | `TBD (must fit 30 to 45 s greeting window)` |
+| Log Hygiene Audit | `TBD (zero PII/secrets)` |

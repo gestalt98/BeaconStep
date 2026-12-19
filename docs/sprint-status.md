@@ -40,7 +40,7 @@
 | 2 | `S2-ARCH-02` | `#23` | `beaconstep-architect` | `local` | `Done` |
 | 2 | `S2-DEVOPS-04` | `#24` | `beaconstep-devops-deploy` | `local` | `In progress` |
 | 2 | `S2-DEVOPS-05` | `#25` | `beaconstep-devops-deploy` | `local` | `In progress` |
-| 2 | `S2-DEVOPS-06` | `#26` | `beaconstep-devops-deploy` | `local` | `Backlog` |
+| 2 | `S2-DEVOPS-06` | `#26` | `beaconstep-devops-deploy` | `local` | `In progress` |
 | 3 | `S2-QA-02` | `#27` | `beaconstep-qa-evals` | `local` | `Backlog` |
 | 3 | `S2-QA-03` | `#28` | `beaconstep-qa-evals` | `redacted_non_zdr` | `Backlog` |
 | 4 | `S2-LEAD-03` | `#29` | `lead-swe` | `local` | `Backlog` |
