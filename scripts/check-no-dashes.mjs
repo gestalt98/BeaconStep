@@ -38,17 +38,8 @@ const SKIP_DIRS = new Set([
   "src/legalai_mesh",
 ]);
 
-// Legacy pre-Sprint-1 repository files untouched in Sprint 1
-const LEGACY_ALLOWLIST = new Set([
-  "README.md",
-  "docs/architecture.md",
-  "docs/project-synthesis.md",
-  "docs/punchlist.md",
-  "tests/test_router.py",
-  "tests/test_pii_gateway.py",
-  "tests/test_upl_and_memory.py",
-  "package-lock.json",
-]);
+// Generated lockfiles excluded from prose dash scans
+const GENERATED_EXCLUDES = new Set(["package-lock.json"]);
 
 function walk(dir, root, results) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -61,7 +52,7 @@ function walk(dir, root, results) {
       walk(fullPath, root, results);
       continue;
     }
-    if (LEGACY_ALLOWLIST.has(relPath)) {
+    if (GENERATED_EXCLUDES.has(relPath)) {
       continue;
     }
     if (EXTENSIONS.has(path.extname(entry.name).toLowerCase())) {

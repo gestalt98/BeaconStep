@@ -69,16 +69,7 @@ TEXT_EXTS = {
     ".json", ".yaml", ".yml", ".sql", ".toml", ".sh", ".txt",
 }
 
-LEGACY_DASH_ALLOWLIST = {
-    "README.md",
-    "docs/architecture.md",
-    "docs/project-synthesis.md",
-    "docs/punchlist.md",
-    "tests/test_router.py",
-    "tests/test_pii_gateway.py",
-    "tests/test_upl_and_memory.py",
-    "package-lock.json",
-}
+GENERATED_DASH_EXCLUDES = {"package-lock.json"}
 
 SELF_SCAN_EXEMPT_URL = {
     ".github/workflows/ci.yml",
@@ -114,7 +105,7 @@ for raw_path in paths:
             violations.append(f"{norm}:{lineno}: forbidden internal Google Drive/Docs URL")
         if norm not in SELF_SCAN_EXEMPT_URL and SECRET_RE.search(line):
             violations.append(f"{norm}:{lineno}: potential plaintext secret pattern")
-        skip_dash = (mode == "tracked" and norm in LEGACY_DASH_ALLOWLIST) or base == "package-lock.json"
+        skip_dash = base in GENERATED_DASH_EXCLUDES
         if not skip_dash:
             if "\u2014" in line:
                 violations.append(f"{norm}:{lineno}: contains em-dash (U+2014)")
