@@ -5,6 +5,9 @@
 import type { CallLocale, TelephonyAdapter } from "../../ports/index.js";
 import { verifyTwilioSignature } from "../../security/webhook-auth.js";
 import { DTMF_MIRRORS, type DtmfAction } from "../../voice/persona.js";
+import { intakeDirectory, scriptE } from "../../voice/scripts.js";
+
+export const DEFAULT_PREWARM_TIMEOUT_MS = 30_000;
 
 export type CarrierMode = "local_did" | "sip_trunk" | "twilio_trial";
 
@@ -34,6 +37,12 @@ export interface InboundTwimlOptions {
   readonly actionUrl: string;
   readonly numDigits?: number;
   readonly timeoutSec?: number;
+}
+
+export interface StaticIvrTwimlOptions {
+  readonly actionUrl: string;
+  readonly digit?: string | null;
+  readonly locale?: CallLocale;
 }
 
 export interface DtmfRouteResult {
@@ -93,25 +102,91 @@ export function routeDtmfInput(
 
 export function buildInboundTwiml(options: InboundTwimlOptions): string {
   const sayLang = options.locale === "es-US" ? "es-US" : "en-US";
+  const voice = sayLang === "es-US" ? "Polly.Lupe-Neural" : "Polly.Joanna-Neural";
   const timeoutSec = options.timeoutSec ?? 6;
   const numDigits = options.numDigits ?? 1;
   const actionUrl = escapeXml(options.actionUrl);
   const greeting = escapeXml(options.greeting);
 
   // Audio recording is explicitly forced OFF: zero <Record> verb and zero record attribute.
+  // Trailing <Redirect> ensures silence re-enters TurnHandler's bounded 2-retry loop.
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     "<Response>",
-    `  <Gather input="dtmf speech" action="${actionUrl}" method="POST" numDigits="${numDigits}" timeout="${timeoutSec}" language="${sayLang}">`,
-    `    <Say language="${sayLang}">${greeting}</Say>`,
+    `  <Gather input="dtmf speech" action="${actionUrl}" method="POST" numDigits="${numDigits}" timeout="${timeoutSec}" speechTimeout="auto" bargeIn="true" language="${sayLang}">`,
+    `    <Say voice="${voice}" language="${sayLang}">${greeting}</Say>`,
     "  </Gather>",
+    `  <Redirect method="POST">${actionUrl}</Redirect>`,
+    "</Response>",
+  ].join("\n");
+}
+
+export function buildStaticIvrTwiml(options: StaticIvrTwimlOptions): string {
+  const actionUrl = escapeXml(options.actionUrl);
+  const digit = (options.digit ?? "").trim();
+  const locale: CallLocale =
+    digit === "2" ? "es-US" : digit === "1" ? "en-US" : (options.locale ?? "en-US");
+  const voice = locale === "es-US" ? "Polly.Lupe-Neural" : "Polly.Joanna-Neural";
+
+  // Zero AI/LLM dependency and audio recording strictly OFF (zero <Record> tags).
+  if (digit === "0") {
+    const dir = escapeXml(intakeDirectory(locale));
+    return [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      "<Response>",
+      `  <Say voice="${voice}" language="${locale}">${dir}</Say>`,
+      "  <Hangup/>",
+      "</Response>",
+    ].join("\n");
+  }
+
+  if (digit === "9") {
+    const handoff = escapeXml(scriptE(locale));
+    return [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      "<Response>",
+      `  <Say voice="${voice}" language="${locale}">${handoff}</Say>`,
+      "  <Hangup/>",
+      "</Response>",
+    ].join("\n");
+  }
+
+  if (digit === "1" || digit === "2") {
+    const guidance =
+      locale === "es-US"
+        ? "BeaconStep comparte información legal general y listas de trámites, no asesoría legal. No grabamos esta llamada. Presione 0 para escuchar los números de Legal Aid of Sonoma County, o presione 9 para el enlace a nuestra guía escrita en beaconstep.org/steps."
+        : "BeaconStep shares general legal information and paperwork checklists, not legal advice. We are not recording this call. Press 0 to hear Legal Aid of Sonoma County intake numbers, or press 9 for our written guide at beaconstep.org/steps.";
+    return [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      "<Response>",
+      `  <Gather input="dtmf" action="${actionUrl}" method="POST" numDigits="1" timeout="8">`,
+      `    <Say voice="${voice}" language="${locale}">${escapeXml(guidance)}</Say>`,
+      "  </Gather>",
+      `  <Redirect method="POST">${actionUrl}</Redirect>`,
+      "</Response>",
+    ].join("\n");
+  }
+
+  const enMenu =
+    "Welcome to BeaconStep. We are not recording this call, and we do not give legal advice. Press 1 for English, press 0 for Legal Aid of Sonoma County intake numbers, or press 9 for our written guide at beaconstep.org/steps.";
+  const esMenu =
+    "Bienvenido a BeaconStep. No grabamos esta llamada y no damos asesoría legal. Presione 2 para español, presione 0 para los números de Legal Aid of Sonoma County, o presione 9 para la guía escrita en beaconstep.org/steps.";
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    "<Response>",
+    `  <Gather input="dtmf" action="${actionUrl}" method="POST" numDigits="1" timeout="8">`,
+    `    <Say voice="Polly.Joanna-Neural" language="en-US">${escapeXml(enMenu)}</Say>`,
+    `    <Say voice="Polly.Lupe-Neural" language="es-US">${escapeXml(esMenu)}</Say>`,
+    "  </Gather>",
+    `  <Redirect method="POST">${actionUrl}</Redirect>`,
     "</Response>",
   ].join("\n");
 }
 
 export function prewarmRedactor(options: PrewarmRedactorOptions): Promise<boolean> {
   const fetchFn = options.fetchImpl ?? globalThis.fetch;
-  const timeoutMs = options.timeoutMs ?? 1500;
+  const timeoutMs = options.timeoutMs ?? DEFAULT_PREWARM_TIMEOUT_MS;
 
   const pingPromise = (async (): Promise<boolean> => {
     try {

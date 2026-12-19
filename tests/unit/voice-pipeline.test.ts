@@ -9,8 +9,10 @@ import { DeepgramTtsAdapter } from "../../src/adapters/speech/deepgram-tts.js";
 import { LocalSpeechStub } from "../../src/adapters/speech/local-stub.js";
 import { LocalDidMockAdapter } from "../../src/adapters/telephony/mock-adapter.js";
 import {
+  DEFAULT_PREWARM_TIMEOUT_MS,
   TwilioAdapter,
   buildInboundTwiml,
+  buildStaticIvrTwiml,
   prewarmRedactor,
   routeDtmfInput,
 } from "../../src/adapters/telephony/twilio-adapter.js";
@@ -95,8 +97,8 @@ function signTwilioRequest(
   return createHmac("sha1", authToken).update(payload, "utf8").digest("base64");
 }
 
-describe("Turn Handler (S1-VOICE-02)", () => {
-  it("routes consented=false to localized scriptC and sms_guide with 0 redactor and 0 LLM calls", async () => {
+describe("Turn Handler (S1-VOICE-02, S2-VOICE-02)", () => {
+  it("routes consented=false to localized scriptE opt-out handoff and sms_guide with 0 redactor and 0 LLM calls", async () => {
     for (const locale of ["en-US", "es-US"] as const) {
       const { handler, logs, redactSpy, llmSpy } = createTurnHarness();
 
@@ -109,7 +111,7 @@ describe("Turn Handler (S1-VOICE-02)", () => {
       });
 
       expect(res.action).toBe("sms_guide");
-      expect(res.reply).toBe(scripts.scriptC(locale));
+      expect(res.reply).toBe(scripts.scriptE(locale));
       expect(res.handoffScript).toBe(scripts.scriptE(locale));
       expect(res.sendSmsGuide).toBe(true);
       expect(redactSpy).not.toHaveBeenCalled();
@@ -120,7 +122,7 @@ describe("Turn Handler (S1-VOICE-02)", () => {
     }
   });
 
-  it("routes Press 9 DTMF opt-out to localized scriptC and sms_guide with 0 LLM calls", async () => {
+  it("routes Press 9 DTMF opt-out to localized scriptE and sms_guide with 0 LLM calls", async () => {
     const { handler, redactSpy, llmSpy } = createTurnHarness();
 
     const res = await handler.handleTurn({
@@ -133,7 +135,7 @@ describe("Turn Handler (S1-VOICE-02)", () => {
     });
 
     expect(res.action).toBe("sms_guide");
-    expect(res.reply).toBe(scripts.scriptC("es-US"));
+    expect(res.reply).toBe(scripts.scriptE("es-US"));
     expect(res.handoffScript).toBe(scripts.scriptE("es-US"));
     expect(res.sendSmsGuide).toBe(true);
     expect(redactSpy).not.toHaveBeenCalled();
@@ -623,6 +625,39 @@ describe("Speech Adapters & Local Stub (S1-VOICE-04)", () => {
     expect(audio).toEqual(new Uint8Array([9, 8, 7]));
     const [url] = fetchMock.mock.calls[0] as unknown as [string];
     expect(url).toContain("speed=0.95");
+    expect(url).toContain("model=aura-2-celeste-es");
+    expect(url).toContain("mip_opt_out=true");
+  });
+
+  it("builds zero-AI bilingual static IVR TwiML, inbound <Redirect>, and 30s prewarm default (S2-VOICE-02)", () => {
+    expect(DEFAULT_PREWARM_TIMEOUT_MS).toBe(30_000);
+
+    const inbound = buildInboundTwiml({
+      greeting: "Hello",
+      locale: "en-US",
+      actionUrl: "https://staging.beaconstep.org/webhooks/turn",
+    });
+    expect(inbound).toContain('speechTimeout="auto"');
+    expect(inbound).toContain('bargeIn="true"');
+    expect(inbound).toContain('<Redirect method="POST">https://staging.beaconstep.org/webhooks/turn</Redirect>');
+    expect(inbound).not.toContain("<Record");
+
+    const menu = buildStaticIvrTwiml({ actionUrl: "https://staging.beaconstep.org/ivr/static/dtmf" });
+    expect(menu).toContain("Press 1 for English");
+    expect(menu).toContain("Presione 2 para español");
+    expect(menu).not.toContain("<Record");
+
+    const esBranch = buildStaticIvrTwiml({ actionUrl: "https://staging.beaconstep.org/ivr/static/dtmf", digit: "2" });
+    expect(esBranch).toContain('language="es-US"');
+    expect(esBranch).toContain("beaconstep.org/steps");
+
+    const dir = buildStaticIvrTwiml({ actionUrl: "https://staging.beaconstep.org/ivr/static/dtmf", digit: "0", locale: "en-US" });
+    expect(dir).toContain("7 0 7... 5 4 2... 1 2 9 0");
+    expect(dir).toContain("<Hangup/>");
+
+    const optOut = buildStaticIvrTwiml({ actionUrl: "https://staging.beaconstep.org/ivr/static/dtmf", digit: "9", locale: "es-US" });
+    expect(optOut).toContain("No hemos grabado ni guardado esta llamada.");
+    expect(optOut).toContain("<Hangup/>");
   });
 
   it("runs LocalSpeechStub deterministically offline with pace lock and barge-in abort", async () => {

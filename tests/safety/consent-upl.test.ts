@@ -188,7 +188,7 @@ describe("Non-consent and Press 9 opt-out gate (EN and ES)", () => {
     ["ES non-consent", "es-US", false, undefined],
     ["EN Press 9", "en-US", true, "9"],
     ["ES Press 9", "es-US", true, "9"],
-  ])("%s emits sms_guide with Script C and 0 LLM calls", async (_label, locale, consented, dtmfDigit) => {
+  ])("%s emits sms_guide with Script E and 0 LLM calls", async (_label, locale, consented, dtmfDigit) => {
     const { handler, llmGenerate, redact, logs } = createHarness();
     const out = await handler.handleTurn({
       cid: `cid-optout-${locale}-${String(dtmfDigit ?? "none")}`,
@@ -200,7 +200,7 @@ describe("Non-consent and Press 9 opt-out gate (EN and ES)", () => {
     });
     expect(out.action).toBe("sms_guide");
     expect(out.sendSmsGuide).toBe(true);
-    expect(out.reply).toBe(scripts.scriptC(locale));
+    expect(out.reply).toBe(scripts.scriptE(locale));
     expect(out.handoffScript).toBe(scripts.scriptE(locale));
     expect(llmGenerate).toHaveBeenCalledTimes(0);
     expect(redact).toHaveBeenCalledTimes(0);
