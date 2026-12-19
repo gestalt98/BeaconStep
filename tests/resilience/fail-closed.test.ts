@@ -287,7 +287,7 @@ describe("S1-QA-03: Fail-closed redaction, breaker, LLM timeout, QuotaGovernor, 
       locale: "en-US",
       actionUrl: "https://voice.beaconstep.test/turn",
     });
-    expect(twiml).toContain("<Say language=\"en-US\">");
+    expect(twiml).toContain('<Say voice="Polly.Joanna-Neural" language="en-US">');
     expect(twiml).not.toContain("<Record");
     expect(pendingBackground).toHaveLength(1);
     await expect(prewarmPromise).resolves.toBe(false);

@@ -79,7 +79,6 @@ function localizedLanguagePrompt(locale: CallLocale): string {
 }
 
 export function createTurnHandler(deps: TurnHandlerDeps): TurnHandler {
-  const getScriptC = deps.scriptC ?? scripts.scriptC;
   const getScriptD = deps.scriptD ?? scripts.scriptD;
   const getScriptE = deps.scriptE ?? scripts.scriptE;
   const getSafeFallback = deps.safeFallback ?? scripts.safeFallback;
@@ -105,7 +104,7 @@ export function createTurnHandler(deps: TurnHandlerDeps): TurnHandler {
       };
     }
 
-    // Step 2: Upfront consent gate & Press 9 written-guide opt-out
+    // Step 2: Upfront consent gate & Press 9 written-guide opt-out (Ruling S2-3: return Script E)
     if (!input.consented || input.dtmfDigit === "9") {
       await deps.store.saveIdemResult(input.idemKey, 200, idemTtlSec);
       deps.log({
@@ -114,10 +113,11 @@ export function createTurnHandler(deps: TurnHandlerDeps): TurnHandler {
         status: "opt_out",
         ms: elapsedMs(),
       });
+      const optOutScript = getScriptE(input.locale);
       return {
         action: "sms_guide",
-        reply: getScriptC(input.locale),
-        handoffScript: getScriptE(input.locale),
+        reply: optOutScript,
+        handoffScript: optOutScript,
         retryCount: 0,
         sendSmsGuide: true,
       };

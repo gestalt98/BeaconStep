@@ -31,8 +31,8 @@
 | 1 | `S2-DEVOPS-03` | `#14` | `beaconstep-devops-deploy` | `local` | `Done` |
 | 1 | `S2-LEAD-02` | `#15` | `lead-swe` | `local` | `Done` |
 | 1 | `S2-PRIV-01` | `#16` | `beaconstep-privacy-security` | `redacted_non_zdr` | `Done` |
-| 1 | `S2-VOICE-01` | `#17` | `beaconstep-voice-telephony` | `local` | `In progress` |
-| 1 | `S2-VOICE-02` | `#18` | `beaconstep-voice-telephony` | `local` | `Backlog` |
+| 1 | `S2-VOICE-01` | `#17` | `beaconstep-voice-telephony` | `local` | `Done` |
+| 1 | `S2-VOICE-02` | `#18` | `beaconstep-voice-telephony` | `local` | `In progress` |
 | 1 | `S2-FE-01A` | `#19` | `beaconstep-frontend-a11y` | `local` | `Backlog` |
 | 1 | `S2-FE-01B` | `#20` | `beaconstep-frontend-a11y` | `local` | `Backlog` |
 | 1 | `S2-QA-01` | `#21` | `beaconstep-qa-evals` | `local` | `Backlog` |

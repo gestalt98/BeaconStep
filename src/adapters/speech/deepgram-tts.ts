@@ -43,7 +43,7 @@ export class DeepgramTtsAdapter implements TtsAdapter {
     }
     this.apiKey = options.apiKey;
     this.voiceEn = options.voiceEn ?? "aura-asteria-en";
-    this.voiceEs = options.voiceEs ?? "aura-celeste-es";
+    this.voiceEs = options.voiceEs ?? "aura-2-celeste-es";
     this.baseUrl = options.baseUrl ?? "https://api.deepgram.com/v1/speak";
     this.bargeInDebounceMs = options.bargeInDebounceMs ?? SPEECH_TUNING.bargeInDebounceMs;
     this.fetchImpl = options.fetchImpl ?? globalThis.fetch;
