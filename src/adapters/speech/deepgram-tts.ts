@@ -9,6 +9,8 @@ export { LOOKUP_ACKNOWLEDGMENTS, SPEECH_TUNING };
 
 export interface DeepgramTtsOptions {
   readonly apiKey: string;
+  readonly mipOptOut?: boolean;
+  readonly telemetryEnabled?: boolean;
   readonly voiceEn?: string;
   readonly voiceEs?: string;
   readonly baseUrl?: string;
@@ -18,6 +20,8 @@ export interface DeepgramTtsOptions {
 
 export class DeepgramTtsAdapter implements TtsAdapter {
   public readonly bargeInDebounceMs: number;
+  public readonly mipOptOut = true as const;
+  public readonly telemetryEnabled = false as const;
 
   private readonly apiKey: string;
   private readonly voiceEn: string;
@@ -28,6 +32,14 @@ export class DeepgramTtsAdapter implements TtsAdapter {
   constructor(options: DeepgramTtsOptions) {
     if (!options.apiKey || options.apiKey.trim().length === 0) {
       throw new Error("DeepgramTtsAdapter requires a non-empty apiKey.");
+    }
+    if (options.mipOptOut === false) {
+      throw new Error(
+        "DeepgramTtsAdapter requires mipOptOut=true (Deepgram Model Improvement Program opt-out).",
+      );
+    }
+    if (options.telemetryEnabled === true) {
+      throw new Error("DeepgramTtsAdapter requires telemetryEnabled=false.");
     }
     this.apiKey = options.apiKey;
     this.voiceEn = options.voiceEn ?? "aura-asteria-en";
@@ -59,6 +71,7 @@ export class DeepgramTtsAdapter implements TtsAdapter {
     url.searchParams.set("encoding", "linear16");
     url.searchParams.set("sample_rate", "8000");
     url.searchParams.set("speed", String(pace));
+    url.searchParams.set("mip_opt_out", "true");
 
     const response = await this.fetchImpl(url.toString(), {
       method: "POST",

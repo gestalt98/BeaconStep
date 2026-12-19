@@ -12,8 +12,24 @@ export interface OpenAiCompatLlmOptions {
   readonly retention: RetentionTier;
   readonly quotaGovernor: QuotaGovernor;
   readonly invokedPostRedactionGate: boolean;
-  readonly telemetryEnabled?: false;
+  readonly telemetryEnabled?: boolean;
   readonly fetchImpl?: typeof fetch;
+}
+
+function isAllowedLlmBaseUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol === "https:") {
+      return true;
+    }
+    if (parsed.protocol === "http:") {
+      const host = parsed.hostname.toLowerCase();
+      return host === "localhost" || host === "127.0.0.1" || host.endsWith(".local");
+    }
+    return false;
+  } catch {
+    return false;
+  }
 }
 
 const SYSTEM_PROMPTS: Record<CallLocale, string> = {
@@ -42,8 +58,14 @@ export class OpenAiCompatLlmAdapter implements LlmAdapter {
     if (options.retention === "zdr") {
       throw new Error("Enterprise ZDR endpoints are disabled in Phase 1 $0 pilot");
     }
+    if (options.telemetryEnabled === true) {
+      throw new Error("OpenAiCompatLlmAdapter requires telemetryEnabled=false");
+    }
     if (!options.baseUrl || !options.apiKey || !options.model) {
       throw new Error("OpenAiCompatLlmAdapter requires baseUrl, apiKey, and model");
+    }
+    if (!isAllowedLlmBaseUrl(options.baseUrl)) {
+      throw new Error("OpenAiCompatLlmAdapter requires an https:// baseUrl for non-local hosts");
     }
 
     this.retention = options.retention;

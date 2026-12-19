@@ -54,9 +54,14 @@ class PresidioSpacyBackend:
         "US_DRIVER_LICENSE",
     )
 
-    def __init__(self, en_model: str = "en_core_web_sm", es_model: Optional[str] = None) -> None:
+    def __init__(
+        self,
+        en_model: str = "en_core_web_sm",
+        es_model: Optional[str] = "es_core_news_sm",
+    ) -> None:
         self._analyzer: Any = None
         self._loaded_langs: set[str] = set()
+        self._required_langs: set[str] = {"en", "es"} if es_model else {"en"}
         self._load_models(en_model=en_model, es_model=es_model)
 
     def _load_models(self, en_model: str, es_model: Optional[str]) -> None:
@@ -85,7 +90,7 @@ class PresidioSpacyBackend:
 
     @property
     def is_loaded(self) -> bool:
-        return self._analyzer is not None and "en" in self._loaded_langs
+        return self._analyzer is not None and self._required_langs.issubset(self._loaded_langs)
 
     def detect(self, text: str, locale: Literal["en-US", "es-US"] = "en-US") -> Sequence[EntitySpan]:
         if not self.is_loaded:
@@ -111,7 +116,7 @@ class PresidioSpacyEngine:
         ner_backend: Optional[NerBackend] = None,
         min_score: float = 0.5,
         en_model: str = "en_core_web_sm",
-        es_model: Optional[str] = None,
+        es_model: Optional[str] = "es_core_news_sm",
     ) -> None:
         self._ner: NerBackend = (
             ner_backend if ner_backend is not None else PresidioSpacyBackend(en_model=en_model, es_model=es_model)
@@ -294,7 +299,13 @@ def create_fastapi_app(
     resolved_engine: RedactionEngine = engine if engine is not None else PresidioSpacyEngine()
     resolved_token = auth_token if auth_token is not None else os.environ.get("REDACTOR_AUTH_TOKEN", "")
     handler = RedactionServiceHandler(engine=resolved_engine, auth_token=resolved_token, logger=logger)
-    app = FastAPI(title="BeaconStep RedactionGate Service", version="1.0.0", docs_url=None, redoc_url=None)
+    app = FastAPI(
+        title="BeaconStep RedactionGate Service",
+        version="1.1.0",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+    )
 
     @app.get("/healthz")
     async def healthz(request: Request) -> JSONResponse:

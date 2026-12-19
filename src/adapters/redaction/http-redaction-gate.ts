@@ -1,6 +1,6 @@
 // Fail-closed HTTP RedactionGate adapter for the dedicated Presidio + spaCy service (S1-PRIV-02)
 
-import type { RedactionGate, RedactionResult } from "../../ports/index.js";
+import type { CallLocale, RedactionGate, RedactionResult } from "../../ports/index.js";
 
 export const MAX_REDACTION_SLA_MS = 400;
 const DEFAULT_FAILURE_THRESHOLD = 3;
@@ -106,7 +106,11 @@ export function createHttpRedactionGate(options: HttpRedactionGateOptions): Http
     openedAtMs = null;
   }
 
-  async function redact(raw: string, timeoutMs: number): Promise<RedactionResult> {
+  async function redact(
+    raw: string,
+    timeoutMs: number,
+    locale: CallLocale = "en-US",
+  ): Promise<RedactionResult> {
     if (!resolvedUrl || !authToken || typeof fetchFn !== "function") {
       return { ok: false, reason: "error" };
     }
@@ -129,7 +133,7 @@ export function createHttpRedactionGate(options: HttpRedactionGateOptions): Http
           Accept: "application/json",
           "X-Redactor-Token": authToken,
         },
-        body: JSON.stringify({ text: raw, locale: "en-US" }),
+        body: JSON.stringify({ text: raw, locale }),
         signal,
       });
 

@@ -3,6 +3,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { createHttpRedactionGate } from "../../src/adapters/redaction/http-redaction-gate.js";
+import { OpenAiCompatLlmAdapter } from "../../src/adapters/llm/openai-compat-llm.js";
+import { DeepgramTtsAdapter } from "../../src/adapters/speech/deepgram-tts.js";
+import { createQuotaGovernor } from "../../src/core/quota-governor.js";
 import { createPiiFreeLogger, sanitizeTurnLog } from "../../src/observability/logger.js";
 import type { TurnLog } from "../../src/ports/index.js";
 import {
@@ -413,5 +416,70 @@ describe("PII-free logger & ZDR provider config (S1-PRIV-04)", () => {
 
     expect(parsed.sdkTelemetryAudit.deepgramModelImprovementOptOut).toBe(true);
     expect(parsed.sdkTelemetryAudit.thirdPartyTelemetryDisabled).toBe(true);
+  });
+});
+
+describe("Sprint 2 privacy hardening & telemetry guards (S2-PRIV-01)", () => {
+  it("forwards caller locale (es-US) through HttpRedactionGate", async () => {
+    let capturedBody = "";
+    const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
+      capturedBody = String(init?.body ?? "");
+      return new Response(JSON.stringify({ text: "Hola [TOKEN_1]", entity_count: 1 }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+
+    const gate = createHttpRedactionGate({
+      endpointUrl: "https://redactor.internal",
+      authToken: "synthetic-token",
+      fetchImpl: fetchMock,
+    });
+    const res = await gate.redact("Hola Camila Reyes", 400, "es-US");
+    expect(res).toEqual({ ok: true, text: "Hola [TOKEN_1]", entityCount: 1 });
+    expect(JSON.parse(capturedBody)).toEqual({ text: "Hola Camila Reyes", locale: "es-US" });
+  });
+
+  it("enforces mipOptOut=true and telemetryEnabled=false on DeepgramTtsAdapter", async () => {
+    expect(
+      () => new DeepgramTtsAdapter({ apiKey: "dg-key", mipOptOut: false }),
+    ).toThrow(/mipOptOut/i);
+    expect(
+      () => new DeepgramTtsAdapter({ apiKey: "dg-key", telemetryEnabled: true }),
+    ).toThrow(/telemetryEnabled/i);
+
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(new Uint8Array([1, 2]), { status: 200 }));
+    const tts = new DeepgramTtsAdapter({ apiKey: "dg-key", fetchImpl: fetchMock });
+    await tts.synthesize("Hola", "es-US", 0.9);
+    const [calledUrl] = fetchMock.mock.calls[0] as unknown as [string];
+    expect(calledUrl).toContain("mip_opt_out=true");
+  });
+
+  it("enforces runtime telemetryEnabled=false and https baseUrl on OpenAiCompatLlmAdapter", () => {
+    const quotaGovernor = createQuotaGovernor({ service: "gemini_free", dailyLimit: 100 });
+    expect(
+      () =>
+        new OpenAiCompatLlmAdapter({
+          baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+          apiKey: "test-key",
+          model: "gemini-2.0-flash",
+          retention: "redacted_non_zdr",
+          quotaGovernor,
+          invokedPostRedactionGate: true,
+          telemetryEnabled: true,
+        }),
+    ).toThrow(/telemetryEnabled/i);
+
+    expect(
+      () =>
+        new OpenAiCompatLlmAdapter({
+          baseUrl: "http://insecure.example.com/v1",
+          apiKey: "test-key",
+          model: "gemini-2.0-flash",
+          retention: "redacted_non_zdr",
+          quotaGovernor,
+          invokedPostRedactionGate: true,
+        }),
+    ).toThrow(/https/i);
   });
 });
