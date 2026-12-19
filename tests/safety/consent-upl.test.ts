@@ -109,7 +109,11 @@ describe("Dec 17 Script A-E compliance and data deletion (Rulings 9 and 10)", ()
     expect(enE.toLowerCase()).not.toContain("end the recording");
     expect(esE).toContain("No hemos grabado ni guardado esta llamada");
     expect(esE.toLowerCase()).not.toContain("terminar la grabación");
-    expect(esE).toContain("beaconstep.org");
+    expect(esE).toContain("beaconstep.org/steps");
+    expect(enE).not.toContain("[insert verified intake number]");
+    expect(esE).not.toContain("[insert verified intake number]");
+    expect(enE).toContain("(707) 542-1290");
+    expect(esE).toContain("(707) 542-1290");
   });
 
   it.each<[CallLocale, string]>([

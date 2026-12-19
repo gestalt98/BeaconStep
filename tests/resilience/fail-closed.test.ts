@@ -8,15 +8,7 @@ import { createQuotaGovernor, QuotaExceededError, type QuotaAlertEvent } from ".
 import { createTurnHandler } from "../../src/core/turn-handler.js";
 import { createPiiFreeLogger } from "../../src/observability/logger.js";
 import type { CallLocale, LlmAdapter, MilestoneStore, TurnLog } from "../../src/ports/index.js";
-
-const SAFE_FALLBACK_EN =
-  "I am having a quick technical issue right now. Please reach Sonoma County Legal Aid at (707) 542-1290 or press 0 for human support.";
-const SAFE_FALLBACK_ES =
-  "Tengo un problema tecnico en este momento. Puede llamar a Asistencia Legal del Condado de Sonoma o presionar 0 para apoyo humano.";
-
-function safeFallback(locale: CallLocale): string {
-  return locale === "es-US" ? SAFE_FALLBACK_ES : SAFE_FALLBACK_EN;
-}
+import { safeFallback } from "../../src/voice/scripts.js";
 
 function createMemoryStore(): MilestoneStore {
   const idem = new Map<string, number>();
@@ -107,7 +99,7 @@ describe("S1-QA-03: Fail-closed redaction, breaker, LLM timeout, QuotaGovernor, 
 
     expect(elapsedMs).toBeLessThan(500);
     expect(out.action).toBe("handoff");
-    expect(out.reply).toBe(SAFE_FALLBACK_EN);
+    expect(out.reply).toBe(safeFallback("en-US"));
     expect(llm.calls).toHaveLength(0);
     expect(logs).toHaveLength(1);
     expect(logs[0]?.stage).toBe("redaction");
@@ -154,7 +146,7 @@ describe("S1-QA-03: Fail-closed redaction, breaker, LLM timeout, QuotaGovernor, 
     expect(fetchCalls).toBe(2);
     expect(llm.calls).toHaveLength(0);
     expect(out.action).toBe("handoff");
-    expect(out.reply).toBe(SAFE_FALLBACK_ES);
+    expect(out.reply).toBe(safeFallback("es-US"));
   });
 
   it("records failure and returns calm safeFallback on LLM 2500ms timeout or error", async () => {
@@ -190,7 +182,7 @@ describe("S1-QA-03: Fail-closed redaction, breaker, LLM timeout, QuotaGovernor, 
     expect(seenTimeouts).toEqual([2500]);
     expect(failureCount).toBe(1);
     expect(out.action).toBe("handoff");
-    expect(out.reply).toBe(SAFE_FALLBACK_EN);
+    expect(out.reply).toBe(safeFallback("en-US"));
     expect(logs[0]?.stage).toBe("llm");
     expect(logs[0]?.status).toBe("timeout");
   });
@@ -246,7 +238,7 @@ describe("S1-QA-03: Fail-closed redaction, breaker, LLM timeout, QuotaGovernor, 
       text: "What are general self-help hours?",
     });
     expect(hardStopTurn.action).toBe("handoff");
-    expect(hardStopTurn.reply).toBe(SAFE_FALLBACK_EN);
+    expect(hardStopTurn.reply).toBe(safeFallback("en-US"));
     expect(llm.calls).toHaveLength(18);
     expect(failureCount).toBe(1);
     expect(alerts.map((a) => a.level)).toEqual(["warning_50", "compact_80", "hard_stop_95"]);
@@ -335,7 +327,7 @@ describe("S1-QA-03: Fail-closed redaction, breaker, LLM timeout, QuotaGovernor, 
     });
     expect(performance.now() - t0).toBeLessThan(500);
     expect(out.action).toBe("handoff");
-    expect(out.reply).toBe(SAFE_FALLBACK_ES);
+    expect(out.reply).toBe(safeFallback("es-US"));
     expect(llm.calls).toHaveLength(0);
   });
 });
