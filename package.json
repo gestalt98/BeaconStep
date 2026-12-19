@@ -9,6 +9,7 @@
     "lint": "eslint --no-error-on-unmatched-pattern src scripts tests",
     "check:dashes": "node scripts/check-no-dashes.mjs",
     "check:static": "npm run typecheck && npm run lint && npm run check:dashes",
+    "build:worker:dry-run": "WRANGLER_SEND_METRICS=false WRANGLER_HIDE_BANNER=true wrangler deploy --env staging --dry-run",
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
     "test:privacy": "vitest run tests/privacy",
@@ -26,6 +27,7 @@
     "eslint": "^10.0.0",
     "typescript": "^5.9.0",
     "typescript-eslint": "^8.76.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "4.176.0"
   }
 }

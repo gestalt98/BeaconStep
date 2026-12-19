@@ -8,20 +8,6 @@ compatibility_date = "2026-03-01"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = false
 
-[observability]
-enabled = false
-
-[assets]
-directory = "./web"
-binding = "ASSETS"
-
-[[d1_databases]]
-binding = "DB"
-database_name = "beaconstep-milestones"
-# Replace with output of: wrangler d1 create beaconstep-milestones
-database_id = "00000000-0000-0000-0000-000000000000"
-migrations_dir = "migrations"
-
 # Production custom-domain routes on Cloudflare DNS (Full Strict TLS + HSTS)
 routes = [
   { pattern = "beaconstep.org/", zone_name = "beaconstep.org" },
@@ -39,6 +25,21 @@ routes = [
   { pattern = "beaconstep.org/ivr/static", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/ivr/static/*", zone_name = "beaconstep.org" },
 ]
+
+[observability]
+enabled = false
+
+[assets]
+directory = "./web"
+binding = "ASSETS"
+run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "beaconstep-milestones"
+# Replace with output of: wrangler d1 create beaconstep-milestones
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
 
 [vars]
 PUBLIC_ORIGIN = "https://beaconstep.org"
@@ -65,6 +66,7 @@ GROQ_MODEL = "llama-3.3-70b-versatile"
 [env.staging]
 name = "beaconstep-pilot-staging"
 workers_dev = true
+routes = []
 
 [env.staging.observability]
 enabled = false

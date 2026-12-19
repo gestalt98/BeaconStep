@@ -37,9 +37,9 @@
 | 1 | `S2-FE-01B` | `#20` | `beaconstep-frontend-a11y` | `local` | `Done` |
 | 1 | `S2-QA-01` | `#21` | `beaconstep-qa-evals` | `local` | `Done` |
 | 2 | `S2-ARCH-01` | `#22` | `beaconstep-architect` | `local` | `Done` |
-| 2 | `S2-ARCH-02` | `#23` | `beaconstep-architect` | `local` | `In progress` |
-| 2 | `S2-DEVOPS-04` | `#24` | `beaconstep-devops-deploy` | `local` | `Backlog` |
-| 2 | `S2-DEVOPS-05` | `#25` | `beaconstep-devops-deploy` | `local` | `Backlog` |
+| 2 | `S2-ARCH-02` | `#23` | `beaconstep-architect` | `local` | `Done` |
+| 2 | `S2-DEVOPS-04` | `#24` | `beaconstep-devops-deploy` | `local` | `In progress` |
+| 2 | `S2-DEVOPS-05` | `#25` | `beaconstep-devops-deploy` | `local` | `Ready` |
 | 2 | `S2-DEVOPS-06` | `#26` | `beaconstep-devops-deploy` | `local` | `Backlog` |
 | 3 | `S2-QA-02` | `#27` | `beaconstep-qa-evals` | `local` | `Backlog` |
 | 3 | `S2-QA-03` | `#28` | `beaconstep-qa-evals` | `redacted_non_zdr` | `Backlog` |
