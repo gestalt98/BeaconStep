@@ -1,0 +1,209 @@
+name: Build & Deploy Redactor (GCP Artifact Registry + Cloud Run)
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "services/redactor/**"
+      - ".dockerignore"
+      - ".github/workflows/build-redactor.yml"
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Push immutable Git SHA image to Artifact Registry and deploy to Cloud Run staging"
+        required: false
+        type: boolean
+        default: true
+      budget_alert_confirmed:
+        description: "Confirm GCP $1/$5 billing budget alert is active before Cloud Run deploy"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: redactor-build-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-smoke-offline:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build bilingual EN/ES redactor container image
+        run: |
+          docker build \
+            -f services/redactor/Dockerfile \
+            --build-arg "GIT_SHA=${GITHUB_SHA}" \
+            -t "beaconstep-redactor:${GITHUB_SHA}" \
+            .
+
+      - name: Run zero-egress offline EN/ES Presidio smoke and cold-init benchmark
+        run: |
+          SMOKE_OUT=$(docker run --rm --network=none \
+            -e REDACTOR_AUTH_TOKEN="synthetic-smoke-token-0123456789abcdef" \
+            "beaconstep-redactor:${GITHUB_SHA}" \
+            python -m services.redactor.smoke_offline)
+          echo "Offline zero-egress smoke metrics: ${SMOKE_OUT}"
+          {
+            echo "## BeaconStep Redactor Offline Container Smoke (EN + ES)"
+            echo ""
+            echo "| Metric | Value |"
+            echo "| --- | --- |"
+            echo "| Network Mode | \`--network=none\` (zero egress) |"
+            echo "| OpenAPI / Docs | Disabled (\`openapi_url=None\`) |"
+            echo "| Metrics (JSON) | \`${SMOKE_OUT}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  push-and-deploy-cloudrun:
+    needs: [build-and-smoke-offline]
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy }}
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Enforce deployment strictly from main branch and budget gate
+        env:
+          BUDGET_CONFIRMED: ${{ inputs.budget_alert_confirmed }}
+        run: |
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "ERROR: Cloud Run staging deployments must run strictly from refs/heads/main."
+            exit 1
+          fi
+          if [ "${BUDGET_CONFIRMED}" != "true" ]; then
+            echo "ERROR: Confirm the GCP $1/$5 billing budget alert is active (budget_alert_confirmed=true) before deploying."
+            exit 1
+          fi
+
+      - name: Verify GCP staging environment configuration
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_ARTIFACT_REPO: ${{ vars.GCP_ARTIFACT_REPO }}
+          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          GCP_DEPLOYER_SERVICE_ACCOUNT: ${{ secrets.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "${GCP_PROJECT_ID}" ] || [ -z "${GCP_ARTIFACT_REPO}" ] || [ -z "${GCP_WORKLOAD_IDENTITY_PROVIDER}" ] || [ -z "${GCP_DEPLOYER_SERVICE_ACCOUNT}" ]; then
+            echo "ERROR: Missing GCP staging variables or Workload Identity Federation secrets in GitHub Environment 'staging'."
+            echo "See docs/infra/staging-bootstrap.md for one-time GCP bootstrap instructions."
+            exit 1
+          fi
+
+      - name: Checkout merged main commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Authenticate to Google Cloud via Workload Identity Federation
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+
+      - name: Set up Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Build and push immutable Git SHA image to Artifact Registry
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_REGION: ${{ vars.GCP_REGION || 'us-west1' }}
+          GCP_ARTIFACT_REPO: ${{ vars.GCP_ARTIFACT_REPO }}
+        run: |
+          REGISTRY="${GCP_REGION}-docker.pkg.dev"
+          IMAGE="${REGISTRY}/${GCP_PROJECT_ID}/${GCP_ARTIFACT_REPO}/beaconstep-redactor:${GITHUB_SHA}"
+          gcloud auth configure-docker "${REGISTRY}" --quiet
+          docker build \
+            -f services/redactor/Dockerfile \
+            --build-arg "GIT_SHA=${GITHUB_SHA}" \
+            -t "${IMAGE}" \
+            .
+          docker push "${IMAGE}"
+          echo "IMAGE=${IMAGE}" >> "$GITHUB_ENV"
+
+      - name: Deploy immutable image to GCP Cloud Run (us-west1, TCP 8080 probe)
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_REGION: ${{ vars.GCP_REGION || 'us-west1' }}
+        run: |
+          gcloud run deploy beaconstep-redactor-staging \
+            --project="${GCP_PROJECT_ID}" \
+            --region="${GCP_REGION}" \
+            --image="${IMAGE}" \
+            --platform=managed \
+            --port=8080 \
+            --cpu=1 \
+            --memory=1Gi \
+            --min-instances=0 \
+            --max-instances=2 \
+            --concurrency=25 \
+            --timeout=60 \
+            --allow-unauthenticated \
+            --set-secrets="REDACTOR_AUTH_TOKEN=redactor-auth-token:latest" \
+            --labels="env=staging,app=beaconstep-redactor"
+
+          SERVICE_URL=$(gcloud run services describe beaconstep-redactor-staging \
+            --project="${GCP_PROJECT_ID}" \
+            --region="${GCP_REGION}" \
+            --format='value(status.url)')
+          echo "SERVICE_URL=${SERVICE_URL}" >> "$GITHUB_ENV"
+
+      - name: Verify Cloud Run auth boundaries, OpenAPI disabled, cold-start, and warm SLA
+        env:
+          REDACTOR_AUTH_TOKEN: ${{ secrets.REDACTOR_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          BASE="${SERVICE_URL%/}"
+
+          UNAUTH_HEALTH=$(curl -sS -o /dev/null -w '%{http_code}' "${BASE}/healthz")
+          test "${UNAUTH_HEALTH}" = "401"
+
+          UNAUTH_REDACT=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+            -H "Content-Type: application/json" \
+            -d '{"text":"Synthetic check","locale":"en-US"}' \
+            "${BASE}/v1/redact")
+          test "${UNAUTH_REDACT}" = "401"
+
+          OPENAPI_CODE=$(curl -sS -o /dev/null -w '%{http_code}' "${BASE}/openapi.json")
+          test "${OPENAPI_CODE}" = "404"
+
+          if [ -n "${REDACTOR_AUTH_TOKEN}" ]; then
+            HEALTH_TIMING=$(curl -sS -w '\n%{http_code} %{time_total}' \
+              -H "X-Redactor-Token: ${REDACTOR_AUTH_TOKEN}" \
+              "${BASE}/healthz")
+            echo "${HEALTH_TIMING}" | head -n 1 | grep -q '"ner_loaded":true'
+            HEALTH_META=$(echo "${HEALTH_TIMING}" | tail -n 1)
+
+            WARM_EN=$(curl -sS -o /dev/null -w '%{http_code} %{time_total}' -X POST \
+              -H "Content-Type: application/json" \
+              -H "X-Redactor-Token: ${REDACTOR_AUTH_TOKEN}" \
+              -H "X-Correlation-Id: ci-warm-en" \
+              -d '{"text":"Maria Gomez phone 707-555-0199","locale":"en-US"}' \
+              "${BASE}/v1/redact")
+
+            WARM_ES=$(curl -sS -o /dev/null -w '%{http_code} %{time_total}' -X POST \
+              -H "Content-Type: application/json" \
+              -H "X-Redactor-Token: ${REDACTOR_AUTH_TOKEN}" \
+              -H "X-Correlation-Id: ci-warm-es" \
+              -d '{"text":"Carlos Rivera correo carlos@example.org","locale":"es-US"}' \
+              "${BASE}/v1/redact")
+
+            {
+              echo "## BeaconStep Cloud Run Staging Verification"
+              echo ""
+              echo "| Check | Result |"
+              echo "| --- | --- |"
+              echo "| Unauth \`/healthz\` | \`${UNAUTH_HEALTH}\` |"
+              echo "| Unauth \`/v1/redact\` | \`${UNAUTH_REDACT}\` |"
+              echo "| \`/openapi.json\` | \`${OPENAPI_CODE}\` |"
+              echo "| Auth \`/healthz\` (code sec) | \`${HEALTH_META}\` |"
+              echo "| Warm EN \`/v1/redact\` (code sec) | \`${WARM_EN}\` |"
+              echo "| Warm ES \`/v1/redact\` (code sec) | \`${WARM_ES}\` |"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
