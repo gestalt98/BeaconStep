@@ -1,17 +1,11 @@
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
 import {
   D1MilestoneStore,
   createSqliteD1Adapter,
-  type NodeSqliteDatabaseLike,
 } from "../../src/adapters/store/d1-milestone-store.js";
-
-const require = createRequire(import.meta.url);
-const { DatabaseSync } = require("node:sqlite") as {
-  DatabaseSync: new (location: string) => NodeSqliteDatabaseLike & { exec(sql: string): void };
-};
 import {
   createNotesDeleteHandler,
   signDeleteCapabilityToken,
