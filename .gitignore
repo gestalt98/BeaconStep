@@ -30,6 +30,11 @@ data/private/
 logs/
 tmp/
 
+# Private agent skill context overlays (never commit private context to GitHub)
+.agents/skills/*/references/private-context.md
+**/*--private.md
+agents/private/
+
 # Audio & test artifacts
 *.wav
 *.mp3
