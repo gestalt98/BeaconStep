@@ -1,0 +1,82 @@
+name: Sprint Vertical-Slice Task
+description: Create a sanitized vertical-slice task issue aligned with BeaconStep Covenants v1.2 and GitOps Policy v1.1.
+title: "[S2-ROLE-00] Short imperative task title"
+labels: ["sprint-2"]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Keep this public issue strictly free of caller PII, secrets, private context files,
+        internal workspace URLs, em-dashes, and en-dashes.
+  - type: input
+    id: task_id
+    attributes:
+      label: Task ID / Source ID
+      description: Sprint task identifier (for example S2-LEAD-01) and any parent issue reference.
+      placeholder: S2-LEAD-01 (Refs #4)
+    validations:
+      required: true
+  - type: dropdown
+    id: owner_skill
+    attributes:
+      label: Owner Skill
+      options:
+        - lead-swe
+        - beaconstep-architect
+        - beaconstep-privacy-security
+        - beaconstep-voice-telephony
+        - beaconstep-frontend-a11y
+        - beaconstep-qa-evals
+        - beaconstep-devops-deploy
+    validations:
+      required: true
+  - type: dropdown
+    id: wave
+    attributes:
+      label: Sprint Wave
+      options:
+        - Wave 0
+        - Wave 1
+        - Wave 2
+        - Wave 3
+        - Wave 4
+    validations:
+      required: true
+  - type: dropdown
+    id: retention_tier
+    attributes:
+      label: Retention Tier
+      options:
+        - local
+        - redacted_non_zdr
+        - zdr
+    validations:
+      required: true
+  - type: input
+    id: branch_name
+    attributes:
+      label: Target Branch Name
+      description: Format <type>/s<sprint>-<task-id>-<short-slug>
+      placeholder: feat/s2-arch-02-worker-entrypoint
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance Criteria & Deliverables
+      description: List scoped deliverables (~100 to 250 lines) and DoD v1.2 criteria.
+      placeholder: |
+        - [ ] Deliverable 1
+        - [ ] Deliverable 2
+    validations:
+      required: true
+  - type: textarea
+    id: verification_proof
+    attributes:
+      label: Verification Proof Required
+      description: Exact offline/staging commands and pass criteria required before moving to Done.
+      placeholder: |
+        - [ ] npm run check:static exits 0
+        - [ ] Offline unit/safety/a11y tests pass with 0 skipped checks
+    validations:
+      required: true
