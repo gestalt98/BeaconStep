@@ -72,10 +72,11 @@ describe("Bilingual EN/ES key parity and mandatory microcopy", () => {
     expect(SCRIPTS.reminderSms["es-US"]).toContain("apoyo humano");
   });
 
-  it("enforces EN/ES key parity and Web Privacy Card carrier-log caveat in steps and notes JSON", () => {
+  it("enforces EN/ES key parity and Web Privacy Card carrier-log caveat in steps, notes, and privacy JSON", () => {
     const pairs = [
       ["web/content/steps-i18n.json", "web/pages/steps.html", "steps-i18n-data"],
       ["web/content/notes-i18n.json", "web/pages/notes.html", "notes-i18n-data"],
+      ["web/content/privacy-i18n.json", "web/pages/privacy.html", "privacy-i18n-data"],
     ] as const;
 
     for (const [jsonPath, htmlPath, scriptId] of pairs) {
@@ -118,8 +119,11 @@ describe("Zero em-dashes and zero en-dashes across Sprint 1 deliverables", () =>
       "src/voice/scripts.ts",
       "web/pages/steps.html",
       "web/pages/notes.html",
+      "web/pages/privacy.html",
       "web/content/steps-i18n.json",
       "web/content/notes-i18n.json",
+      "web/content/privacy-i18n.json",
+      "web/scripts/companion.js",
       "web/styles/beaconstep-tokens-v1.1.css",
       "web/styles/base.css",
     ];
@@ -191,7 +195,11 @@ describe("Option 5 brand assets, landmarks, 48px targets, lang switcher, and 320
       expect(statSync(abs).size).toBeGreaterThan(0);
     }
 
-    for (const page of ["web/pages/steps.html", "web/pages/notes.html"]) {
+    for (const page of [
+      "web/pages/steps.html",
+      "web/pages/notes.html",
+      "web/pages/privacy.html",
+    ]) {
       const html = readUtf8(page);
       const imgTags = [...html.matchAll(/<img\b[\s\S]*?>/gi)].map((m) => m[0]);
       expect(imgTags.length).toBeGreaterThanOrEqual(2);
@@ -211,7 +219,11 @@ describe("Option 5 brand assets, landmarks, 48px targets, lang switcher, and 320
   });
 
   it("verifies semantic landmarks, skip-link, dynamic <html lang> switcher, 48px targets, and 320px reflow guards", () => {
-    for (const page of ["web/pages/steps.html", "web/pages/notes.html"]) {
+    for (const page of [
+      "web/pages/steps.html",
+      "web/pages/notes.html",
+      "web/pages/privacy.html",
+    ]) {
       const html = readUtf8(page);
       expect(html).toContain('<html lang="en">');
       expect(html).toContain("<header>");
@@ -221,8 +233,20 @@ describe("Option 5 brand assets, landmarks, 48px targets, lang switcher, and 320
       expect(html).toContain('class="skip-link" href="#main-content"');
       expect(html).toContain('id="lang-toggle"');
       expect(html).toContain('<script src="/scripts/companion.js" defer></script>');
+      expect(html).not.toContain("[insert verified intake number]");
+      expect(html).not.toMatch(/fonts\.googleapis\.com/i);
+      expect(html).toContain('href="tel:+17075421290"');
+      expect(html).toContain('href="tel:+17078434432"');
+      expect(html).toContain('href="tel:+17073405610"');
     }
     expect(readUtf8("web/scripts/companion.js")).toContain("document.documentElement.lang =");
+    const resources = JSON.parse(readUtf8("data/sonoma_county/resources.json")) as {
+      resources: Array<{ name: string; phone: string; housing_phone?: string; elder_phone?: string }>;
+    };
+    const legalAid = resources.resources.find((r) => r.name === "Legal Aid of Sonoma County");
+    expect(legalAid?.phone).toBe("(707) 542-1290");
+    expect(legalAid?.housing_phone).toBe("(707) 843-4432");
+    expect(legalAid?.elder_phone).toBe("(707) 340-5610");
 
     const tokensCss = readUtf8("web/styles/beaconstep-tokens-v1.1.css");
     const baseCss = stripCssComments(readUtf8("web/styles/base.css"));
