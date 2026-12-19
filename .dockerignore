@@ -1,0 +1,21 @@
+# Strict Docker build context hygiene for BeaconStep Redactor (S2-DEVOPS-05)
+# Exclude repository metadata, Node packages, private context, secrets, tests, and non-redactor code.
+*
+!services/
+!services/redactor/
+!services/redactor/**
+
+# Explicitly exclude sensitive or unnecessary patterns inside services/redactor if ever present
+.git/
+node_modules/
+.agents/
+agents/private/
+.env
+.env.*
+*.key
+*.pem
+tmp/
+tests/
+services/redactor/**/__pycache__/
+services/redactor/**/*.pyc
+services/redactor/**/.pytest_cache/
