@@ -25,8 +25,8 @@
 
 | Wave | Task ID | Issue | Owner | Retention | Status |
 | --- | --- | --- | --- | --- | --- |
-| 0 | `S2-LEAD-01` | `#11` | `lead-swe` | `local` | `In progress` |
-| 0 | `S2-DEVOPS-01` | `#12` | `beaconstep-devops-deploy` | `local` | `Backlog` |
+| 0 | `S2-LEAD-01` | `#11` | `lead-swe` | `local` | `Done` |
+| 0 | `S2-DEVOPS-01` | `#12` | `beaconstep-devops-deploy` | `local` | `In progress` |
 | 0 | `S2-DEVOPS-02` | `#13` | `beaconstep-devops-deploy` | `local` | `Backlog` |
 | 1 | `S2-DEVOPS-03` | `#14` | `beaconstep-devops-deploy` | `local` | `Backlog` |
 | 1 | `S2-LEAD-02` | `#15` | `lead-swe` | `local` | `Backlog` |

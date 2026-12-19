@@ -23,6 +23,7 @@ const EXTENSIONS = new Set([
   ".yml",
   ".sql",
   ".toml",
+  ".sh",
 ]);
 
 const SKIP_DIRS = new Set([
