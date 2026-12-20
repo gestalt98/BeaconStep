@@ -1,10 +1,10 @@
-# BeaconStep Sprint 2 Status Board (Sanitized)
+# BeaconStep Sprint 3 Status Board (Sanitized)
 
-- **Milestone:** `Sprint 2 / Pre-Pilot`
-- **Plan Baseline:** Sprint 2 Atomized Plan v1.0 Locked (19 tasks, Waves 0 to 4, Rulings S2-1 to S2-12)
-- **Governance Loaded at Wave 0:** Covenants v1.2 and Agent GitOps Policy v1.1 (verified active)
-- **Budget Cap:** `$0` upfront cash, `$0` overages, `$0` unapproved paid API spend
-- **Held Out of Sprint 2:** Issue `#7` (carrier/ZDR credit gates; enterprise ZDR stays `enabled: false`)
+- **Milestone:** `Sprint 3 / Live Call QA & Pre-Pilot`
+- **Plan Baseline:** Sprint 3 Atomized Plan v1.0 Locked (19 engineering tasks including `S3-DEVOPS-04`, Waves 0 to 4, Rulings `S3-1` to `S3-8`)
+- **Governance Active:** Covenants v1.2, Agent GitOps Policy v1.1, ADR-001 + Sprint 2 Addendum v2 + Sprint 3 Addendum v3
+- **Budget Cap:** `$0` upfront cash, `$0` overages, `$0` unapproved paid API spend (enterprise ZDR stays `enabled: false`; SMS deferred to Sprint 4 `#60`)
+- **Held / Backlog:** `#7` (carrier/ZDR credit gates), `#60` (US SMS verification), `#66` (low-vision font pack), `#85` (nonprofit/partner entity handling), `#87` (staging URL naming cleanup)
 - **Last Updated:** December 20, 2026
 
 ---
@@ -13,48 +13,48 @@
 
 | Gate | Scope | Status |
 | --- | --- | --- |
-| `CP-S2-0` | Wave 0: Templates, `docs/sprint-status.md`, `.githooks` hygiene, CI sticky summary | `CLEARED` |
-| `CP-S2-1` | Wave 1: Full `npm audit` = 0, empty `LEGACY_ALLOWLIST`, `#5` code + offline QA 100% green | `CLEARED` |
-| `CP-S2-2` | Wave 2: `src/index.ts`, CI staging Workers+D1 & Cloud Run EN/ES cold start, 5-min rollback | `CLEARED` |
-| `CP-S2-3` | Wave 3: Staging fail-closed chaos + controlled `LIVE_SMOKE=true` (<= 5 prompts) | `CLEARED` |
-| `CP-S2-4` | Wave 4: 5-axis release sign-off (`GO FOR SPRINT 3 LIVE CALL QA` / `NO-GO`) | `CLEARED (GO FOR SPRINT 3 LIVE CALL QA)` |
+| `CP-S3-0` | Wave 0: ADR-001 v3 + Rulings `S3-1..S3-8`, Node 24 CI pins, staging refresh, Cloudflare prod zone hardening + prod D1 | `IN PROGRESS` |
+| `CP-S3-1` | Wave 1: Persistent D1 `QuotaGovernor`, `gemini -> groq` failover, E.164/replay/GC, ES ASR redactor + red-team, `/api/notes/summary`, companion UX & print | `PENDING` |
+| `CP-S3-2` | Wave 2: Live `/webhooks/turn` + 0.90x SSML + Press-0 directory on staging, prod CI/CD + monitor, live `beaconstep.org` launch (`STATIC_IVR_ONLY=true`) | `PENDING` |
+| `CP-S3-3` | Wave 3: 18-case golden evals, live `<= 10` prompt Gemini+Groq smoke, live `200`/`410` delete replay, live bilingual PSTN QA, mobile A11y & 4-surface zero-PII audit | `PENDING` |
+| `CP-S3-4` | Wave 4: 5-axis `lead-swe` sign-off (`S3-LEAD-01`), production 5-min rollback proof, pilot readiness ruling | `PENDING` |
 
 ---
 
-## Sprint 2 Task Tracker (19 Vertical-Slice Tasks)
+## Human Prerequisite Tasks (`role:human(Lee)`)
+
+| Issue | Task ID | Priority | Status |
+| --- | --- | --- | --- |
+| `#59` | `S3-HUMAN-01` | `P0` | `Done` |
+| `#61` | `S3-HUMAN-03` | `P0` | `Done` |
+| `#62` | `S3-HUMAN-04` | `P0` | `Done` |
+| `#64` | `S3-HUMAN-06` | `P0` | `Done` |
+| `#63` | `S3-HUMAN-05` | `P0` | `Ready` (needed for Wave 3 `S3-QA-03`) |
+| `#65` | `S3-HUMAN-07` | `P1` | `Ready` (gates flipping prod `STATIC_IVR_ONLY=false`) |
+| `#60` | `S3-HUMAN-02` | `Held (S4)` | `Backlog` |
+
+---
+
+## Sprint 3 Engineering Task Tracker (19 Vertical-Slice Tasks)
 
 | Wave | Task ID | Issue | Owner | Retention | Status |
 | --- | --- | --- | --- | --- | --- |
-| 0 | `S2-LEAD-01` | `#11` | `lead-swe` | `local` | `Done` |
-| 0 | `S2-DEVOPS-01` | `#12` | `beaconstep-devops-deploy` | `local` | `Done` |
-| 0 | `S2-DEVOPS-02` | `#13` | `beaconstep-devops-deploy` | `local` | `Done` |
-| 1 | `S2-DEVOPS-03` | `#14` | `beaconstep-devops-deploy` | `local` | `Done` |
-| 1 | `S2-LEAD-02` | `#15` | `lead-swe` | `local` | `Done` |
-| 1 | `S2-PRIV-01` | `#16` | `beaconstep-privacy-security` | `redacted_non_zdr` | `Done` |
-| 1 | `S2-VOICE-01` | `#17` | `beaconstep-voice-telephony` | `local` | `Done` |
-| 1 | `S2-VOICE-02` | `#18` | `beaconstep-voice-telephony` | `local` | `Done` |
-| 1 | `S2-FE-01A` | `#19` | `beaconstep-frontend-a11y` | `local` | `Done` |
-| 1 | `S2-FE-01B` | `#20` | `beaconstep-frontend-a11y` | `local` | `Done` |
-| 1 | `S2-QA-01` | `#21` | `beaconstep-qa-evals` | `local` | `Done` |
-| 2 | `S2-ARCH-01` | `#22` | `beaconstep-architect` | `local` | `Done` |
-| 2 | `S2-ARCH-02` | `#23` | `beaconstep-architect` | `local` | `Done` |
-| 2 | `S2-DEVOPS-04` | `#24` | `beaconstep-devops-deploy` | `local` | `Done` |
-| 2 | `S2-DEVOPS-05` | `#25` | `beaconstep-devops-deploy` | `local` | `Done` |
-| 2 | `S2-DEVOPS-06` | `#26` | `beaconstep-devops-deploy` | `local` | `Done` |
-| 3 | `S2-QA-02` | `#27` | `beaconstep-qa-evals` | `local` | `Done` |
-| 3 | `S2-QA-03` | `#28` | `beaconstep-qa-evals` | `redacted_non_zdr` | `Done` |
-| 4 | `S2-LEAD-03` | `#29` | `lead-swe` | `local` | `Done` |
-
----
-
-## Umbrella Milestone Issues (`Sprint 2 / Pre-Pilot`)
-
-| Issue | Scope | Mapped Tasks | Status |
-| --- | --- | --- | --- |
-| `#4` | Phone-accessible sprint visibility | `S2-LEAD-01`, `S2-DEVOPS-01`, `S2-DEVOPS-02` | `Done` |
-| `#5` | CA counsel delta, verified intake numbers, `/privacy` | `S2-VOICE-01/02`, `S2-FE-01A/B`, `S2-QA-01/03`, `S2-ARCH-01/02` | `Done` |
-| `#6` | Cloud Run EN+ES Presidio, TCP 8080 probe, 5-min rollback | `S2-PRIV-01`, `S2-ARCH-01/02`, `S2-DEVOPS-04/05/06`, `S2-QA-02` | `Done` |
-| `#8` | GitOps vertical-slice PRs, `.githooks`, Wave 0 policy | `S2-LEAD-01`, `S2-DEVOPS-01`, `S2-DEVOPS-04/05` | `Done` |
-| `#9` | DevDependency upgrades, `node:sqlite`, CI audit gate | `S2-DEVOPS-03` | `Done` |
-| `#10` | Clean legacy dashes, empty `LEGACY_ALLOWLIST`, rulings sync | `S2-LEAD-02` | `Done` |
-| `#7` | Carrier/ZDR credit gates & A2P SMS lead time | Held out of Sprint 2 | `Held (Backlog)` |
+| 0 | `S3-ARCH-01` | `#67` | `beaconstep-architect` | `local` | `In Progress` |
+| 0 | `S3-DEVOPS-01` | `#68` | `beaconstep-devops-deploy` | `local` | `In Progress` |
+| 0 | `S3-DEVOPS-04` | `#86` | `beaconstep-devops-deploy` | `local` | `Done` |
+| 1 | `S3-ARCH-02` | `#69` | `beaconstep-architect` | `local` | `Backlog` |
+| 1 | `S3-ARCH-03` | `#70` | `beaconstep-architect` | `redacted_non_zdr` | `Backlog` |
+| 1 | `S3-PRIV-01` | `#71` | `beaconstep-privacy-security` | `local` | `Backlog` |
+| 1 | `S3-PRIV-02` | `#72` | `beaconstep-privacy-security` | `local` | `Backlog` |
+| 1 | `S3-ARCH-04` | `#73` | `beaconstep-architect` | `local` | `Backlog` |
+| 1 | `S3-FE-01` | `#74` | `beaconstep-frontend-a11y` | `local` | `Backlog` |
+| 1 | `S3-FE-02` | `#75` | `beaconstep-frontend-a11y` | `local` | `Backlog` |
+| 2 | `S3-VOICE-01` | `#76` | `beaconstep-voice-telephony` | `redacted_non_zdr` | `Backlog` |
+| 2 | `S3-VOICE-02` | `#77` | `beaconstep-voice-telephony` | `local` | `Backlog` |
+| 2 | `S3-DEVOPS-02` | `#78` | `beaconstep-devops-deploy` | `local` | `Backlog` |
+| 2 | `S3-DEVOPS-03` | `#79` | `beaconstep-devops-deploy` | `local` | `Backlog` |
+| 2 | `S3-ARCH-05` | `#80` | `beaconstep-architect` | `local` | `Backlog` |
+| 3 | `S3-QA-01` | `#81` | `beaconstep-qa-evals` | `redacted_non_zdr` | `Backlog` |
+| 3 | `S3-QA-02` | `#82` | `beaconstep-qa-evals` | `redacted_non_zdr` | `Backlog` |
+| 3 | `S3-QA-03` | `#83` | `beaconstep-qa-evals` | `redacted_non_zdr` | `Backlog` |
+| 4 | `S3-LEAD-01` | `#84` | `lead-swe` | `local` | `Backlog` |

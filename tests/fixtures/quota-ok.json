@@ -3,7 +3,7 @@
   "capturedAt": "2026-03-15T12:00:00Z",
   "services": {
     "gemini_free": { "dailyRequests": 40, "rpm": 2 },
-    "groq_free": { "dailyRequests": 150, "rpm": 4 },
+    "groq_free": { "dailyRequests": 25, "rpm": 2 },
     "twilio_voice": { "minutesUsed": 15 },
     "livekit_build": { "minutesUsed": 10 },
     "deepgram": { "creditUsedUsd": 18 },
