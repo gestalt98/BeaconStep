@@ -57,11 +57,11 @@ Complete these steps in GCP (`us-west1`) before running `.github/workflows/build
    - Variable `GCP_REGION` (`us-west1`)
    - Variable `GCP_ARTIFACT_REPO` (`beaconstep`)
    - Secret `GCP_WORKLOAD_IDENTITY_PROVIDER` and Secret `GCP_DEPLOYER_SERVICE_ACCOUNT` (or `GCP_SA_KEY_JSON` fallback if WIF is not yet enabled)
-   - Secret `REDACTOR_AUTH_TOKEN` (used strictly for authenticated post-deploy `/healthz` smoke check; never echoed)
+   - Secret `REDACTOR_AUTH_TOKEN` (used strictly for authenticated post-deploy `/v1/health` smoke check; never echoed; `/healthz` remains a local Docker alias only)
 
 ## 4. Post-Bootstrap Verification Checklist
 
 - [ ] Cloudflare staging `/`, `/steps`, `/notes`, `/privacy`, `/styles/base.css`, `/scripts/companion.js`, `/assets/brand/beaconstep-mark-180.png`, `/ivr/static` pass automated workflow verification.
 - [ ] Synthetic `POST /api/notes/delete` passes once (`200`), rejects invalid token (`403`), and rejects replay (`410`) with `Cache-Control: no-store`.
-- [ ] Cloud Run TCP `8080` startup/liveness probe passes; unauthenticated `/healthz` and `/v1/redact` return `401`; `/openapi.json` returns `404`; authenticated `GET /healthz` returns `200 {"status":"ok","ner_loaded":true}`.
+- [ ] Cloud Run TCP `8080` startup/liveness probe passes; unauthenticated `/v1/health` and `/v1/redact` return `401`; `/openapi.json` returns `404`; authenticated `GET /v1/health` returns `200 {"status":"ok","ner_loaded":true}` (note: `/healthz` is reserved by Cloud Run GFE and remains a local Docker alias only).
 - [ ] Measured Cloud Run EN+ES cold-start fits inside the 30 to 45 s Script A/B greeting window.
