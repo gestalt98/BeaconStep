@@ -5,7 +5,7 @@
 - **Governance Loaded at Wave 0:** Covenants v1.2 and Agent GitOps Policy v1.1 (verified active)
 - **Budget Cap:** `$0` upfront cash, `$0` overages, `$0` unapproved paid API spend
 - **Held Out of Sprint 2:** Issue `#7` (carrier/ZDR credit gates; enterprise ZDR stays `enabled: false`)
-- **Last Updated:** December 19, 2026
+- **Last Updated:** December 20, 2026
 
 ---
 
@@ -15,8 +15,8 @@
 | --- | --- | --- |
 | `CP-S2-0` | Wave 0: Templates, `docs/sprint-status.md`, `.githooks` hygiene, CI sticky summary | `CLEARED` |
 | `CP-S2-1` | Wave 1: Full `npm audit` = 0, empty `LEGACY_ALLOWLIST`, `#5` code + offline QA 100% green | `CLEARED` |
-| `CP-S2-2` | Wave 2: `src/index.ts`, CI staging Workers+D1 & Cloud Run EN/ES cold start, 5-min rollback | `IN PROGRESS` |
-| `CP-S2-3` | Wave 3: Staging fail-closed chaos + controlled `LIVE_SMOKE=true` (<= 5 prompts) | `PENDING` |
+| `CP-S2-2` | Wave 2: `src/index.ts`, CI staging Workers+D1 & Cloud Run EN/ES cold start, 5-min rollback | `IN PROGRESS (pending #24 live 200/410 delete replay)` |
+| `CP-S2-3` | Wave 3: Staging fail-closed chaos + controlled `LIVE_SMOKE=true` (<= 5 prompts) | `IN PROGRESS (S2-QA-02 Done; S2-QA-03 pending)` |
 | `CP-S2-4` | Wave 4: 5-axis release sign-off (`GO FOR SPRINT 3 LIVE CALL QA` / `NO-GO`) | `PENDING` |
 
 ---
@@ -39,9 +39,9 @@
 | 2 | `S2-ARCH-01` | `#22` | `beaconstep-architect` | `local` | `Done` |
 | 2 | `S2-ARCH-02` | `#23` | `beaconstep-architect` | `local` | `Done` |
 | 2 | `S2-DEVOPS-04` | `#24` | `beaconstep-devops-deploy` | `local` | `In progress` |
-| 2 | `S2-DEVOPS-05` | `#25` | `beaconstep-devops-deploy` | `local` | `In progress` |
-| 2 | `S2-DEVOPS-06` | `#26` | `beaconstep-devops-deploy` | `local` | `In progress` |
-| 3 | `S2-QA-02` | `#27` | `beaconstep-qa-evals` | `local` | `In progress` |
+| 2 | `S2-DEVOPS-05` | `#25` | `beaconstep-devops-deploy` | `local` | `Done` |
+| 2 | `S2-DEVOPS-06` | `#26` | `beaconstep-devops-deploy` | `local` | `Done` |
+| 3 | `S2-QA-02` | `#27` | `beaconstep-qa-evals` | `local` | `Done` |
 | 3 | `S2-QA-03` | `#28` | `beaconstep-qa-evals` | `redacted_non_zdr` | `In progress` |
 | 4 | `S2-LEAD-03` | `#29` | `lead-swe` | `local` | `Backlog` |
 

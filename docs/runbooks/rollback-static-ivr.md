@@ -89,25 +89,25 @@ All D1 schema changes in `migrations/` MUST follow expand-and-contract so a code
 
 Pilot onboarding is blocked until all checks pass on staging and are logged with UTC timestamps and immutable Git SHAs:
 
-- [ ] Rehearsed Worker `wrangler rollback --env staging` and Cloud Run Artifact Registry rollback to `<prev-git-sha>` in `<= 5 minutes`.
-- [ ] Verified live staging `/ivr/static` and `/ivr/static/dtmf` return bilingual EN/ES TwiML with zero `<Record>` tags and `/steps`, `/notes`, `/privacy` return HTTP `200`.
-- [ ] Verified roll-forward to `<curr-git-sha>` restores normal staging routing cleanly.
-- [ ] Verified live Cloud Run staging cold-start `GET /healthz` (with `en_core_web_sm` + `es_core_news_sm`) completes inside the 30 to 45 s greeting window while `/v1/redact` maintains its strict 400 ms fail-closed timeout.
-- [ ] Verified `node scripts/check-quota-health.mjs` exits `0` on `quota-ok.json`, warns and exits `0` on `quota-80.json`, and exits `1` on `quota-95.json`.
-- [ ] Audited rehearsal logs to confirm zero phone numbers, names, transcripts, or secrets appeared.
+- [x] Rehearsed Worker `wrangler rollback --env staging` and Cloud Run Artifact Registry rollback to `<prev-git-sha>` in `<= 5 minutes` (`25 seconds`, Run `50595092703`).
+- [x] Verified live staging `/ivr/static` and `/ivr/static/dtmf` return bilingual EN/ES TwiML with zero `<Record>` tags and `/steps`, `/notes`, `/privacy` return HTTP `200`.
+- [x] Verified roll-forward to `<curr-git-sha>` restores normal staging routing cleanly (`2026-12-20T07:13:16Z`).
+- [x] Verified live Cloud Run staging cold-start and authenticated `GET /v1/health` (with `en_core_web_sm` + `es_core_news_sm`, `1.88 s` container init) complete inside the 30 to 45 s greeting window while `/v1/redact` maintains its strict 400 ms fail-closed timeout (`156 ms` EN, `91.5 ms` ES).
+- [x] Verified `node scripts/check-quota-health.mjs` exits `0` on `quota-ok.json`, warns and exits `0` on `quota-80.json`, and exits `1` on `quota-95.json`.
+- [x] Audited rehearsal logs to confirm zero phone numbers, names, transcripts, or secrets appeared.
 - [ ] (Tracked under held Issue `#7`) Live PSTN carrier cutover on `[PILOT_INBOUND_DID]` and US A2P 10DLC / Toll-Free SMS delivery verified once carrier credits unlock.
 
 ## 6. Recorded Staging Rehearsal Log
 
 | Field | Value |
 | --- | --- |
-| Status | `PENDING LIVE STAGING BOOTSTRAP (Issues #24, #25)` |
-| Previous Verified Git SHA (`<prev-git-sha>`) | `TBD` |
-| Target Release Git SHA (`<curr-git-sha>`) | `TBD` |
-| Rollback Start (UTC) | `TBD` |
-| Rollback Verified (UTC) | `TBD` |
-| Total Elapsed Time | `TBD (must be <= 5 minutes)` |
-| Roll-Forward Verified (UTC) | `TBD` |
-| Offline Container Cold-Init Baseline (PR `#44`) | `1792.7 ms` (`en_redact_ms=20.7`, `es_redact_ms=74.4`, `--network=none`) |
-| Live Cloud Run Staging Cold-Start (`GET /healthz`) | `TBD (must fit 30 to 45 s greeting window)` |
-| Log Hygiene Audit | `TBD (zero PII/secrets)` |
+| Status | `PASSED (Run 50595092703, 2026-12-20)` |
+| Previous Verified Git SHA (`<prev-git-sha>`) | `2e5acaf9699f4b028e019a84f6b2f377e98e8851` |
+| Target Release Git SHA (`<curr-git-sha>`) | `217f3048c579ae0195776ceac6ac9a3180e22da3` |
+| Rollback Start (UTC) | `2026-12-20T07:12:29Z` |
+| Rollback Verified (UTC) | `2026-12-20T07:12:54Z` |
+| Total Elapsed Time | `25 seconds (SLA <= 5 minutes)` |
+| Roll-Forward Verified (UTC) | `2026-12-20T07:13:16Z` |
+| Offline Container Cold-Init Baseline (Run `50592394475`) | `1879.8 ms` (`en_redact_ms=26.4`, `es_redact_ms=101.7`, `--network=none`, ASGI verified) |
+| Live Cloud Run Staging Verification (Run `50595092703`) | `unauth=401`, `openapi=404`, `auth /v1/health=200 ner_loaded:true`, `EN=156 ms`, `ES=91.5 ms` |
+| Log Hygiene Audit | `PASS (zero PII or secrets)` |
