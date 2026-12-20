@@ -79,14 +79,35 @@ export class D1MilestoneStore implements MilestoneStore {
   }
 
   async consumeDeleteToken(jti: string, expiresAtIso: string): Promise<boolean> {
-    const consumedAt = new Date(this.nowSec() * 1000).toISOString();
+    const nowIso = new Date(this.nowSec() * 1000).toISOString();
+    await this.db
+      .prepare("DELETE FROM delete_tokens WHERE expires_at <= ?")
+      .bind(nowIso)
+      .run();
     const result = await this.db
       .prepare(
         "INSERT OR IGNORE INTO delete_tokens (jti, consumed_at, expires_at) VALUES (?, ?, ?)",
       )
-      .bind(jti, consumedAt, expiresAtIso)
+      .bind(jti, nowIso, expiresAtIso)
       .run();
     return (result.meta?.changes ?? 0) === 1;
+  }
+
+  async pruneExpiredRecords(): Promise<{ deletedIdemKeys: number; deletedDeleteTokens: number }> {
+    const now = this.nowSec();
+    const nowIso = new Date(now * 1000).toISOString();
+    const idemRes = await this.db
+      .prepare("DELETE FROM idempotency_keys WHERE expires_at <= ?")
+      .bind(now)
+      .run();
+    const tokenRes = await this.db
+      .prepare("DELETE FROM delete_tokens WHERE expires_at <= ?")
+      .bind(nowIso)
+      .run();
+    return {
+      deletedIdemKeys: idemRes.meta?.changes ?? 0,
+      deletedDeleteTokens: tokenRes.meta?.changes ?? 0,
+    };
   }
 }
 
