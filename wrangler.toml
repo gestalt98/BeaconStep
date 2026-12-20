@@ -79,7 +79,7 @@ database_id = "7ec28c50-317f-4959-ad7e-215517e98e0e"
 migrations_dir = "migrations"
 
 [env.staging.vars]
-PUBLIC_ORIGIN = "https://staging.beaconstep.org"
+PUBLIC_ORIGIN = "https://beaconstep-pilot-staging.beaconstep-staging.workers.dev"
 VERIFIED_INTAKE_MAIN = "(707) 542-1290"
 VERIFIED_INTAKE_HOUSING = "(707) 843-4432"
 VERIFIED_INTAKE_ELDER = "(707) 340-5610"
