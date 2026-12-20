@@ -115,7 +115,7 @@ function createLiveAdapters() {
     "https://generativelanguage.googleapis.com/v1beta/openai"
   ).replace(/\/+$/, "");
   const llmApiKey = process.env.LLM_API_KEY || process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY || "";
-  const llmModel = process.env.LLM_MODEL || process.env.GEMINI_MODEL || "gemini-2.0-flash";
+  const llmModel = process.env.LLM_MODEL || process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
 
   if (!redactorUrl || !redactorToken) {
     throw new Error("Live smoke requires STAGING_REDACTOR_URL and REDACTOR_AUTH_TOKEN.");
@@ -148,21 +148,25 @@ function createLiveAdapters() {
 
   const callLlm = async (redactedText, locale) => {
     const t0 = performance.now();
+    const requestPayload = {
+      model: llmModel,
+      temperature: 0.2,
+      max_tokens: 180,
+      messages: [
+        { role: "system", content: SYSTEM_PROMPTS[locale] },
+        { role: "user", content: redactedText },
+      ],
+    };
+    if (llmBaseUrl.includes("generativelanguage.googleapis.com")) {
+      requestPayload.reasoning_effort = process.env.LLM_REASONING_EFFORT || "minimal";
+    }
     const res = await globalThis.fetch(`${llmBaseUrl}/chat/completions`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${llmApiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        model: llmModel,
-        temperature: 0.2,
-        max_tokens: 180,
-        messages: [
-          { role: "system", content: SYSTEM_PROMPTS[locale] },
-          { role: "user", content: redactedText },
-        ],
-      }),
+      body: JSON.stringify(requestPayload),
       signal: globalThis.AbortSignal.timeout(LLM_TIMEOUT_MS),
     });
     const ms = Number((performance.now() - t0).toFixed(1));

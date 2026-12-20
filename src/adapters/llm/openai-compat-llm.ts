@@ -82,21 +82,27 @@ export class OpenAiCompatLlmAdapter implements LlmAdapter {
     const boundedTimeout = Math.min(Math.max(1, timeoutMs), 2500);
     const maxTokens = this.quotaGovernor.isCompactMode() ? 120 : 240;
 
+    const isGeminiEndpoint = this.baseUrl.includes("generativelanguage.googleapis.com");
+    const requestPayload: Record<string, unknown> = {
+      model: this.model,
+      temperature: 0.2,
+      max_tokens: maxTokens,
+      messages: [
+        { role: "system", content: SYSTEM_PROMPTS[locale] },
+        { role: "user", content: redactedPrompt },
+      ],
+    };
+    if (isGeminiEndpoint) {
+      requestPayload.reasoning_effort = "minimal";
+    }
+
     const response = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${this.apiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        model: this.model,
-        temperature: 0.2,
-        max_tokens: maxTokens,
-        messages: [
-          { role: "system", content: SYSTEM_PROMPTS[locale] },
-          { role: "user", content: redactedPrompt },
-        ],
-      }),
+      body: JSON.stringify(requestPayload),
       signal: AbortSignal.timeout(boundedTimeout),
     });
 
