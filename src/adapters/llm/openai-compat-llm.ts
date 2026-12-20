@@ -3,14 +3,14 @@
 // Enforces redacted-only non-ZDR guard, QuotaGovernor hard stop, and 2500ms timeout.
 
 import type { CallLocale, LlmAdapter, RetentionTier } from "../../ports/index.js";
-import type { QuotaGovernor } from "../../core/quota-governor.js";
+import type { AnyQuotaGovernor } from "../../core/quota-governor.js";
 
 export interface OpenAiCompatLlmOptions {
   readonly baseUrl: string;
   readonly apiKey: string;
   readonly model: string;
   readonly retention: RetentionTier;
-  readonly quotaGovernor: QuotaGovernor;
+  readonly quotaGovernor: AnyQuotaGovernor;
   readonly invokedPostRedactionGate: boolean;
   readonly telemetryEnabled?: boolean;
   readonly fetchImpl?: typeof fetch;
@@ -46,7 +46,7 @@ export class OpenAiCompatLlmAdapter implements LlmAdapter {
   private readonly baseUrl: string;
   private readonly apiKey: string;
   private readonly model: string;
-  private readonly quotaGovernor: QuotaGovernor;
+  private readonly quotaGovernor: AnyQuotaGovernor;
   private readonly fetchImpl: typeof fetch;
 
   constructor(options: OpenAiCompatLlmOptions) {
@@ -77,10 +77,10 @@ export class OpenAiCompatLlmAdapter implements LlmAdapter {
   }
 
   async generate(redactedPrompt: string, locale: CallLocale, timeoutMs: number): Promise<string> {
-    this.quotaGovernor.consume(1);
+    await this.quotaGovernor.consume(1);
 
     const boundedTimeout = Math.min(Math.max(1, timeoutMs), 2500);
-    const maxTokens = this.quotaGovernor.isCompactMode() ? 120 : 240;
+    const maxTokens = (await this.quotaGovernor.isCompactMode()) ? 120 : 240;
 
     const isGeminiEndpoint = this.baseUrl.includes("generativelanguage.googleapis.com");
     const requestPayload: Record<string, unknown> = {

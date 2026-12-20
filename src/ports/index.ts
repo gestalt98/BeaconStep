@@ -62,3 +62,9 @@ export interface MilestoneStore {
   deleteCallerData(anonId: string): Promise<void>;
   consumeDeleteToken?(jti: string, expiresAtIso: string): Promise<boolean>;
 }
+
+export interface QuotaStore {
+  getUsage(service: string, bucketUtcDate: string): Promise<number>;
+  incrementUsage(service: string, bucketUtcDate: string, units: number): Promise<number>;
+  pruneExpiredBuckets?(retainFromUtcDate: string): Promise<number>;
+}
