@@ -10,8 +10,8 @@ Goal: Recover caller service within 5 minutes during an AI, redactor, quota, or 
 | --- | --- | --- | --- |
 | LLM Free-Tier Quota (Gemini / Groq) | `50%` (`WARN_50`), `80%` (`WARN_80_COMPACT`) | `>= 95%` (`HARD_STOP_95`) | Switch to compact prompts at 80%; cut over to static IVR at 95% |
 | Infra & Telephony Quota (Twilio, LiveKit, Workers, D1) | `70%` (`INFRA_ALERT_70`) | `>= 95%` (`HARD_STOP_95`) | Notify operator at 70%; switch to static IVR + SMS guide at 95% |
-| Presidio Fail-Closed Rate | `> 0.5%` of `/v1/redact` calls | `>= 2.0%` of `/v1/redact` calls | Inspect `/healthz`; roll back redactor image or cut over to static IVR |
-| Voice Turn Latency (p95) | `> 1.8 s` sustained 5 min | `> 2.2 s` sustained 5 min | Check pre-warm `/healthz` and upstream LLM; cut over if sustained |
+| Presidio Fail-Closed Rate | `> 0.5%` of `/v1/redact` calls | `>= 2.0%` of `/v1/redact` calls | Inspect `/v1/health`; roll back redactor image or cut over to static IVR |
+| Voice Turn Latency (p95) | `> 1.8 s` sustained 5 min | `> 2.2 s` sustained 5 min | Check pre-warm `/v1/health` and upstream LLM; cut over if sustained |
 | HTTP 5xx / Call-Setup Failure Rate | `> 1.0%` over 5 min | `> 3.0%` or 3 consecutive synthetic call failures | Immediate single-step rollback to static IVR |
 
 ## 2. Five-Minute Single-Step Rollback to Static IVR (Keep Phone Number Active)
@@ -69,8 +69,8 @@ gcloud run deploy beaconstep-redactor-staging \
 ```
 
 Verify recovery before restoring live AI call routing:
-- Cloud Run TCP `8080` startup/liveness probe passes; unauthenticated `GET /healthz` and `POST /v1/redact` return `401`; `GET /openapi.json` returns `404`.
-- Authenticated `GET /healthz` on redactor returns HTTP `200` with `{"status":"ok","ner_loaded":true}`.
+- Cloud Run TCP `8080` startup/liveness probe passes; unauthenticated `GET /v1/health` and `POST /v1/redact` return `401`; `GET /openapi.json` returns `404` (`/healthz` remains a local Docker alias only).
+- Authenticated `GET /v1/health` on redactor returns HTTP `200` with `{"status":"ok","ner_loaded":true}`.
 - `node scripts/check-quota-health.mjs --fixture <current-snapshot.json>` exits `0`.
 
 ## 4. Expand-and-Contract D1 Migration Rollback
