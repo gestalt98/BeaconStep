@@ -134,7 +134,7 @@ function createDryRunFetch(authToken) {
       return jsonResp(401, { error: "unauthorized" }, 0, true);
     }
 
-    if (method === "GET" && urlPath === "/healthz") {
+    if (method === "GET" && (urlPath === "/v1/health" || urlPath === "/healthz")) {
       return jsonResp(200, { status: "ok", ner_loaded: true }, 0, true);
     }
 
@@ -240,9 +240,9 @@ async function runVerification({ mode, timeoutMs }) {
     throw new Error("Missing STAGING_REDACTOR_URL or REDACTOR_AUTH_TOKEN for --mode=live.");
   }
 
-  // 1. Unauthenticated /healthz and /v1/redact must fail closed with 401 and zero PII echo
-  const unauthHealth = await fetchImpl(`${redactorBaseUrl}/healthz`);
-  assert.equal(unauthHealth.status, 401, `Expected 401 on unauth /healthz, got ${unauthHealth.status}`);
+  // 1. Unauthenticated /v1/health and /v1/redact must fail closed with 401 and zero PII echo
+  const unauthHealth = await fetchImpl(`${redactorBaseUrl}/v1/health`);
+  assert.equal(unauthHealth.status, 401, `Expected 401 on unauth /v1/health, got ${unauthHealth.status}`);
 
   const unauthRedact = await fetchImpl(`${redactorBaseUrl}/v1/redact`, {
     method: "POST",
@@ -259,13 +259,13 @@ async function runVerification({ mode, timeoutMs }) {
   const openapiRes = await fetchImpl(`${redactorBaseUrl}/openapi.json`);
   assert.equal(openapiRes.status, 404, `Expected 404 on /openapi.json, got ${openapiRes.status}`);
 
-  // 3. Authenticated /healthz must return 200 {"status":"ok","ner_loaded":true}
-  const authHealth = await fetchImpl(`${redactorBaseUrl}/healthz`, {
+  // 3. Authenticated /v1/health must return 200 {"status":"ok","ner_loaded":true}
+  const authHealth = await fetchImpl(`${redactorBaseUrl}/v1/health`, {
     headers: { "X-Redactor-Token": redactorToken, "X-Correlation-Id": "qa02-health" },
   });
-  assert.equal(authHealth.status, 200, `Expected 200 on auth /healthz, got ${authHealth.status}`);
+  assert.equal(authHealth.status, 200, `Expected 200 on auth /v1/health, got ${authHealth.status}`);
   const healthJson = await authHealth.json();
-  assert.equal(healthJson.ner_loaded, true, "Redactor /healthz must report ner_loaded=true");
+  assert.equal(healthJson.ner_loaded, true, "Redactor /v1/health must report ner_loaded=true");
 
   // 4. EN + ES synthetic redaction within 400ms SLA and zero raw PII remaining
   const timings = {};

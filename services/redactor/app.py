@@ -20,6 +20,14 @@ from services.redactor.contracts import (
 )
 from services.redactor.patterns import EntitySpan, find_deterministic_spans, merge_spans
 
+try:
+    from fastapi import FastAPI, Request  # type: ignore
+    from fastapi.responses import JSONResponse  # type: ignore
+except ImportError:  # pragma: no cover - stdlib-only offline test environments
+    FastAPI = Any  # type: ignore[misc,assignment]
+    Request = Any  # type: ignore[misc,assignment]
+    JSONResponse = Any  # type: ignore[misc,assignment]
+
 MAX_TEXT_LENGTH = 8192
 ALLOWED_LOCALES = ("en-US", "es-US")
 _SAFE_CID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
@@ -210,7 +218,7 @@ class RedactionServiceHandler:
         try:
             if not self._is_authorized(headers):
                 status, payload = 401, {"error": "unauthorized"}
-            elif clean_path == "/healthz":
+            elif clean_path in ("/v1/health", "/healthz"):
                 if clean_method != "GET":
                     status, payload = 405, {"error": "method_not_allowed"}
                 elif self._engine.ner_loaded:
@@ -300,13 +308,13 @@ def create_fastapi_app(
     logger: Optional[Callable[[Dict[str, Any]], None]] = None,
 ) -> Any:
     """Create a FastAPI ASGI wrapper for Docker/uvicorn deployment."""
-    from fastapi import FastAPI, Request  # type: ignore
-    from fastapi.responses import JSONResponse  # type: ignore
+    from fastapi import FastAPI as _FastAPI  # type: ignore
+    from fastapi.responses import JSONResponse as _JSONResponse  # type: ignore
 
     resolved_engine: RedactionEngine = engine if engine is not None else PresidioSpacyEngine()
     resolved_token = auth_token if auth_token is not None else os.environ.get("REDACTOR_AUTH_TOKEN", "")
     handler = RedactionServiceHandler(engine=resolved_engine, auth_token=resolved_token, logger=logger)
-    app = FastAPI(
+    app = _FastAPI(
         title="BeaconStep RedactionGate Service",
         version="1.1.0",
         docs_url=None,
@@ -314,15 +322,16 @@ def create_fastapi_app(
         openapi_url=None,
     )
 
+    @app.get("/v1/health")
     @app.get("/healthz")
-    async def healthz(request: Request) -> JSONResponse:
-        status, payload = handler.handle_request("GET", "/healthz", dict(request.headers), b"")
-        return JSONResponse(status_code=status, content=payload)
+    async def health(request: Request) -> JSONResponse:
+        status, payload = handler.handle_request("GET", request.url.path, dict(request.headers), b"")
+        return _JSONResponse(status_code=status, content=payload)
 
     @app.post("/v1/redact")
     async def redact(request: Request) -> JSONResponse:
         body = await request.body()
         status, payload = handler.handle_request("POST", "/v1/redact", dict(request.headers), body)
-        return JSONResponse(status_code=status, content=payload)
+        return _JSONResponse(status_code=status, content=payload)
 
     return app

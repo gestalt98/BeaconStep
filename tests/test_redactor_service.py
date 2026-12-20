@@ -184,6 +184,14 @@ class RedactorServiceTests(unittest.TestCase):
         self.assertEqual(status_bad, 401)
         self.assertEqual(payload_bad, {"error": "unauthorized"})
 
+        status_v1_ok, payload_v1_ok = self.handler.handle_request(
+            "GET", "/v1/health", {"x-redactor-token": TEST_AUTH_TOKEN, CORRELATION_HEADER_NAME: "cid-h2"}
+        )
+        self.assertEqual(status_v1_ok, 200)
+        self.assertEqual(payload_v1_ok, {"status": "ok", "ner_loaded": True})
+        status_v1_unauth, _ = self.handler.handle_request("GET", "/v1/health", {})
+        self.assertEqual(status_v1_unauth, 401)
+
     def test_401_rejection_on_missing_invalid_or_unconfigured_token(self) -> None:
         body = json.dumps({"text": "My name is Jordan Rivera"}).encode("utf-8")
 
