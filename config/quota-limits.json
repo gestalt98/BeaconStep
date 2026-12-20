@@ -1,5 +1,5 @@
 {
-  "version": "1.3.0",
+  "version": "2.0.0",
   "budgetPolicy": {
     "upfrontCashUsd": 0,
     "allowOverages": false,
@@ -15,22 +15,26 @@
     "gemini_free": {
       "retention": "redacted_non_zdr",
       "enabled": true,
+      "model": "gemini-3.1-flash-lite",
       "rpmLimit": 15,
       "dailyRequestsLimit": 250,
       "warningPct": 50,
       "compactPct": 80,
       "hardStopPct": 95,
-      "fallback": "static_guidance_or_handoff"
+      "fallback": "groq_free_then_static_guidance"
     },
     "groq_free": {
       "retention": "redacted_non_zdr",
       "enabled": true,
-      "rpmLimit": 30,
-      "dailyRequestsLimit": 1000,
+      "model": "openai/gpt-oss-20b",
+      "rpmLimit": 10,
+      "dailyRequestsLimit": 100,
+      "tpmLimit": 8000,
+      "tpdLimit": 200000,
       "warningPct": 50,
       "compactPct": 80,
       "hardStopPct": 95,
-      "fallback": "static_guidance_or_sms_steps"
+      "fallback": "static_guidance_or_handoff"
     },
     "twilio_voice": {
       "retention": "redacted_non_zdr",
