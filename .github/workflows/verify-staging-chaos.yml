@@ -1,0 +1,214 @@
+name: Verify Staging Chaos & Rollback Rehearsal
+
+on:
+  workflow_dispatch:
+    inputs:
+      staging_redactor_url:
+        description: "Live Cloud Run staging HTTPS URL"
+        required: true
+        type: string
+        default: "https://beaconstep-redactor-staging-f2jlwjblra-uw.a.run.app"
+      rehearse_rollback:
+        description: "Run 5-minute Worker + Cloud Run immutable SHA rollback and roll-forward rehearsal"
+        required: false
+        type: boolean
+        default: true
+      prev_git_sha:
+        description: "Previous verified 40-char Git SHA for immutable Cloud Run rollback"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-staging-chaos
+  cancel-in-progress: false
+
+jobs:
+  verify-and-rehearse:
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      WRANGLER_SEND_METRICS: "false"
+      WRANGLER_HIDE_BANNER: "true"
+
+    steps:
+      - name: Enforce execution strictly from main branch
+        run: |
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "ERROR: Staging chaos and rollback rehearsal must run strictly from refs/heads/main."
+            exit 1
+          fi
+
+      - name: Checkout merged main commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run live staging fail-closed chaos, dual log schema, and quota-95 harness (S2-QA-02)
+        env:
+          STAGING_REDACTOR_URL: ${{ inputs.staging_redactor_url }}
+          STAGING_WORKER_URL: ${{ vars.STAGING_WORKER_URL }}
+          REDACTOR_AUTH_TOKEN: ${{ secrets.REDACTOR_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          CHAOS_OUT=$(env -u CI -u OFFLINE_ONLY node scripts/verify-staging-failclosed.mjs --mode=live)
+          echo "STAGING_CHAOS_RESULT=${CHAOS_OUT}"
+          {
+            echo "## BeaconStep Staging Fail-Closed Chaos Verification (S2-QA-02)"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Git SHA | \`${GITHUB_SHA}\` |"
+            echo "| Result JSON | \`${CHAOS_OUT}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Authenticate to Google Cloud via Workload Identity Federation
+        if: ${{ inputs.rehearse_rollback }}
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT || secrets.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+
+      - name: Set up Google Cloud SDK
+        if: ${{ inputs.rehearse_rollback }}
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Execute 5-minute Worker + Cloud Run immutable SHA rollback and roll-forward (S2-DEVOPS-06)
+        if: ${{ inputs.rehearse_rollback }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          STAGING_WORKER_URL: ${{ vars.STAGING_WORKER_URL }}
+          STAGING_REDACTOR_URL: ${{ inputs.staging_redactor_url }}
+          REDACTOR_AUTH_TOKEN: ${{ secrets.REDACTOR_AUTH_TOKEN }}
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_REGION: ${{ vars.GCP_REGION || 'us-west1' }}
+          GCP_ARTIFACT_REPO: ${{ vars.GCP_ARTIFACT_REPO }}
+          GCP_RUNTIME_SERVICE_ACCOUNT: ${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT || secrets.GCP_RUNTIME_SERVICE_ACCOUNT }}
+          PREV_SHA: ${{ inputs.prev_git_sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "${PREV_SHA}" ]; then
+            echo "ERROR: prev_git_sha is required when rehearse_rollback=true."
+            exit 1
+          fi
+
+          REGISTRY="${GCP_REGION}-docker.pkg.dev"
+          PREV_IMAGE="${REGISTRY}/${GCP_PROJECT_ID}/${GCP_ARTIFACT_REPO}/beaconstep-redactor:${PREV_SHA}"
+          CURR_IMAGE="${REGISTRY}/${GCP_PROJECT_ID}/${GCP_ARTIFACT_REPO}/beaconstep-redactor:${GITHUB_SHA}"
+          WORKER_BASE="${STAGING_WORKER_URL%/}"
+          REDACTOR_BASE="${STAGING_REDACTOR_URL%/}"
+
+          START_EPOCH=$(date -u +%s)
+          START_UTC=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          echo "ROLLBACK_START_UTC=${START_UTC}"
+
+          # 1. Roll back Cloudflare Worker to previous deployment
+          npx wrangler rollback --env staging --yes --message "Staging rollback rehearsal to ${PREV_SHA}"
+
+          # 2. Roll back GCP Cloud Run redactor to immutable PREV_SHA image
+          ROLLBACK_ARGS=(
+            beaconstep-redactor-staging
+            --project="${GCP_PROJECT_ID}"
+            --region="${GCP_REGION}"
+            --image="${PREV_IMAGE}"
+            --platform=managed
+            --port=8080
+            --cpu=1
+            --memory=1Gi
+            --min-instances=0
+            --max-instances=2
+            --concurrency=25
+            --timeout=60
+            --allow-unauthenticated
+            --set-secrets="REDACTOR_AUTH_TOKEN=redactor-auth-token:latest"
+            --labels="env=staging,app=beaconstep-redactor"
+          )
+          if [ -n "${GCP_RUNTIME_SERVICE_ACCOUNT}" ]; then
+            ROLLBACK_ARGS+=(--service-account="${GCP_RUNTIME_SERVICE_ACCOUNT}")
+          fi
+          gcloud run deploy "${ROLLBACK_ARGS[@]}"
+
+          # 3. Verify rolled-back staging /ivr/static, /steps, /notes, /privacy, and authenticated /v1/health
+          IVR_BODY=$(curl -fsS "${WORKER_BASE}/ivr/static")
+          echo "${IVR_BODY}" | grep -q "<Response>"
+          if echo "${IVR_BODY}" | grep -q "<Record"; then
+            echo "ERROR: Rolled-back /ivr/static must never contain <Record> tags."
+            exit 1
+          fi
+          for r in /steps /notes /privacy; do
+            CODE=$(curl -sS -o /dev/null -w '%{http_code}' "${WORKER_BASE}${r}")
+            test "${CODE}" = "200"
+          done
+
+          UNAUTH_H=$(curl -sS -o /dev/null -w '%{http_code}' "${REDACTOR_BASE}/v1/health")
+          test "${UNAUTH_H}" = "401"
+          AUTH_H=$(curl -fsS -H "X-Redactor-Token: ${REDACTOR_AUTH_TOKEN}" "${REDACTOR_BASE}/v1/health")
+          echo "${AUTH_H}" | grep -q '"ner_loaded":true'
+
+          RB_VERIFIED_EPOCH=$(date -u +%s)
+          RB_VERIFIED_UTC=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          ELAPSED_SEC=$((RB_VERIFIED_EPOCH - START_EPOCH))
+          echo "ROLLBACK_VERIFIED_UTC=${RB_VERIFIED_UTC} ELAPSED_SEC=${ELAPSED_SEC}"
+          if [ "${ELAPSED_SEC}" -gt 300 ]; then
+            echo "ERROR: Rollback exceeded 300 second (5 minute) SLA (${ELAPSED_SEC}s)."
+            exit 1
+          fi
+
+          # 4. Roll forward to current GITHUB_SHA on Worker + Cloud Run and verify recovery
+          npx wrangler deploy --env staging --message "Roll-forward to ${GITHUB_SHA} after rehearsal"
+
+          FWD_ARGS=(
+            beaconstep-redactor-staging
+            --project="${GCP_PROJECT_ID}"
+            --region="${GCP_REGION}"
+            --image="${CURR_IMAGE}"
+            --platform=managed
+            --port=8080
+            --cpu=1
+            --memory=1Gi
+            --min-instances=0
+            --max-instances=2
+            --concurrency=25
+            --timeout=60
+            --allow-unauthenticated
+            --set-secrets="REDACTOR_AUTH_TOKEN=redactor-auth-token:latest"
+            --labels="env=staging,app=beaconstep-redactor"
+          )
+          if [ -n "${GCP_RUNTIME_SERVICE_ACCOUNT}" ]; then
+            FWD_ARGS+=(--service-account="${GCP_RUNTIME_SERVICE_ACCOUNT}")
+          fi
+          gcloud run deploy "${FWD_ARGS[@]}"
+
+          curl -fsS "${WORKER_BASE}/ivr/static" | grep -q "<Response>"
+          curl -fsS -o /dev/null "${WORKER_BASE}/steps"
+          curl -fsS -H "X-Redactor-Token: ${REDACTOR_AUTH_TOKEN}" "${REDACTOR_BASE}/v1/health" | grep -q '"ner_loaded":true'
+
+          FWD_VERIFIED_UTC=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          echo "ROLLFORWARD_VERIFIED_UTC=${FWD_VERIFIED_UTC}"
+
+          {
+            echo "## BeaconStep 5-Minute Staging Rollback Rehearsal (S2-DEVOPS-06)"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Previous Verified SHA | \`${PREV_SHA}\` |"
+            echo "| Current Release SHA | \`${GITHUB_SHA}\` |"
+            echo "| Rollback Start (UTC) | \`${START_UTC}\` |"
+            echo "| Rollback Verified (UTC) | \`${RB_VERIFIED_UTC}\` |"
+            echo "| Rollback Elapsed | \`${ELAPSED_SEC}s\` (SLA \`<= 300s\`) |"
+            echo "| Roll-Forward Verified (UTC) | \`${FWD_VERIFIED_UTC}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
