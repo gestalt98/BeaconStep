@@ -61,6 +61,7 @@ export interface MilestoneStore {
   upsertMilestone(anonId: string, step: string, dueIso?: string): Promise<void>;
   deleteCallerData(anonId: string): Promise<void>;
   consumeDeleteToken?(jti: string, expiresAtIso: string): Promise<boolean>;
+  pruneExpiredRecords?(): Promise<{ deletedIdemKeys: number; deletedDeleteTokens: number }>;
 }
 
 export interface QuotaStore {

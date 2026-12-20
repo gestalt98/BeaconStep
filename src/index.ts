@@ -1,6 +1,7 @@
 // BeaconStep Cloudflare Worker Runtime Entrypoint (S2-ARCH-02, Ruling S2-1)
 // Zero vendor SDK imports; stays within CF Workers Free (128 MB RAM / 10 ms CPU).
 
+import { createHash } from "node:crypto";
 import {
   D1MilestoneStore,
   type D1DatabaseLike,
@@ -32,6 +33,8 @@ export interface WorkerEnv {
   readonly REDACTOR_BASE_URL?: string;
   readonly REDACTOR_AUTH_TOKEN?: string;
   readonly DELETE_TOKEN_HMAC_KEY?: string;
+  readonly ANON_ID_HMAC_KEY?: string;
+  readonly TURN_STATE_HMAC_KEY?: string;
   readonly TWILIO_ACCOUNT_SID?: string;
   readonly TWILIO_AUTH_TOKEN?: string;
   readonly TWILIO_FROM_NUMBER?: string;
@@ -42,6 +45,7 @@ export const STRICT_CSP =
 
 const DEFAULT_BRAND_CACHE = "public, max-age=31536000, immutable";
 const MAX_API_BODY_BYTES = 16 * 1024;
+const WEBHOOK_REPLAY_TTL_SEC = 300;
 
 const PAGE_REWRITES: Readonly<Record<string, string>> = {
   "/steps": "/pages/steps.html",
@@ -220,6 +224,10 @@ export async function handleWorkerRequest(
     if (request.method !== "POST") {
       return jsonResponse({ error: "method_not_allowed" }, 405);
     }
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > MAX_API_BODY_BYTES) {
+      return jsonResponse({ error: "payload_too_large" }, 413);
+    }
     if (!env.TWILIO_AUTH_TOKEN) {
       return jsonResponse({ error: "webhook_unconfigured" }, 503);
     }
@@ -227,11 +235,40 @@ export async function handleWorkerRequest(
       accountSid: env.TWILIO_ACCOUNT_SID ?? "AC_STAGING",
       authToken: env.TWILIO_AUTH_TOKEN,
       fromNumber: env.TWILIO_FROM_NUMBER ?? "",
+      webhookBaseUrl: origin,
       fetchImpl,
     });
-    const valid = await adapter.verifyWebhook(request.clone());
+    const verifyReq = new Request(request.url, {
+      method: "POST",
+      headers: request.headers,
+      body: rawBody,
+    });
+    const valid = await adapter.verifyWebhook(verifyReq);
     if (!valid) {
       return jsonResponse({ error: "forbidden" }, 403);
+    }
+
+    const signatureHeader = request.headers.get("x-twilio-signature") ?? "";
+    const replayHash = createHash("sha256")
+      .update(`${pathname}${url.search}|${signatureHeader}|${rawBody}`, "utf8")
+      .digest("hex");
+    const replayKey = `twilio_replay:${replayHash}`;
+    if (env.DB) {
+      const store = new D1MilestoneStore(env.DB);
+      const existingReplay = await store.getIdemResult(replayKey);
+      if (existingReplay !== null) {
+        return jsonResponse({ error: "replay_detected" }, 409);
+      }
+      await store.saveIdemResult(replayKey, 200, WEBHOOK_REPLAY_TTL_SEC);
+      const gcPromise = store.pruneExpiredRecords().catch(() => ({
+        deletedIdemKeys: 0,
+        deletedDeleteTokens: 0,
+      }));
+      if (ctx) {
+        ctx.waitUntil(gcPromise);
+      } else {
+        await gcPromise;
+      }
     }
 
     const log = createPiiFreeLogger((line) => console.log(line));
@@ -255,7 +292,7 @@ export async function handleWorkerRequest(
     }
 
     // Fail-safe static IVR handoff for /webhooks/turn until Sprint 3 live voice turn activation
-    const params = await parseOptionalFormParams(request);
+    const params = new URLSearchParams(rawBody);
     const digit = params.get("Digits");
     log({ cid: "turn", stage: "consent", status: "handoff", ms: 0 });
     const twiml = buildStaticIvrTwiml({
