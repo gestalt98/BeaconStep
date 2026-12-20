@@ -32,7 +32,7 @@ on:
         description: "Free-tier OpenAI-compatible Gemini model ID for S2-QA-03 live smoke"
         required: false
         type: string
-        default: "gemini-flash-lite-latest"
+        default: "gemini-3.1-flash-lite"
 
 permissions:
   contents: read
