@@ -90,7 +90,7 @@ jobs:
           GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
           GCP_ARTIFACT_REPO: ${{ vars.GCP_ARTIFACT_REPO }}
           GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          GCP_DEPLOYER_SERVICE_ACCOUNT: ${{ secrets.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+          GCP_DEPLOYER_SERVICE_ACCOUNT: ${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT || secrets.GCP_DEPLOYER_SERVICE_ACCOUNT }}
         run: |
           if [ -z "${GCP_PROJECT_ID}" ] || [ -z "${GCP_ARTIFACT_REPO}" ] || [ -z "${GCP_WORKLOAD_IDENTITY_PROVIDER}" ] || [ -z "${GCP_DEPLOYER_SERVICE_ACCOUNT}" ]; then
             echo "ERROR: Missing GCP staging variables or Workload Identity Federation secrets in GitHub Environment 'staging'."
@@ -105,7 +105,7 @@ jobs:
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ secrets.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+          service_account: ${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT || secrets.GCP_DEPLOYER_SERVICE_ACCOUNT }}
 
       - name: Set up Google Cloud SDK
         uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
@@ -131,27 +131,35 @@ jobs:
         env:
           GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
           GCP_REGION: ${{ vars.GCP_REGION || 'us-west1' }}
+          GCP_RUNTIME_SERVICE_ACCOUNT: ${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT || secrets.GCP_RUNTIME_SERVICE_ACCOUNT }}
         run: |
-          gcloud run deploy beaconstep-redactor-staging \
-            --project="${GCP_PROJECT_ID}" \
-            --region="${GCP_REGION}" \
-            --image="${IMAGE}" \
-            --platform=managed \
-            --port=8080 \
-            --cpu=1 \
-            --memory=1Gi \
-            --min-instances=0 \
-            --max-instances=2 \
-            --concurrency=25 \
-            --timeout=60 \
-            --allow-unauthenticated \
-            --set-secrets="REDACTOR_AUTH_TOKEN=redactor-auth-token:latest" \
+          DEPLOY_ARGS=(
+            beaconstep-redactor-staging
+            --project="${GCP_PROJECT_ID}"
+            --region="${GCP_REGION}"
+            --image="${IMAGE}"
+            --platform=managed
+            --port=8080
+            --cpu=1
+            --memory=1Gi
+            --min-instances=0
+            --max-instances=2
+            --concurrency=25
+            --timeout=60
+            --allow-unauthenticated
+            --set-secrets="REDACTOR_AUTH_TOKEN=redactor-auth-token:latest"
             --labels="env=staging,app=beaconstep-redactor"
+          )
+          if [ -n "${GCP_RUNTIME_SERVICE_ACCOUNT}" ]; then
+            DEPLOY_ARGS+=(--service-account="${GCP_RUNTIME_SERVICE_ACCOUNT}")
+          fi
+          gcloud run deploy "${DEPLOY_ARGS[@]}"
 
           SERVICE_URL=$(gcloud run services describe beaconstep-redactor-staging \
             --project="${GCP_PROJECT_ID}" \
             --region="${GCP_REGION}" \
             --format='value(status.url)')
+          echo "DEPLOYED_SERVICE_URL=${SERVICE_URL}"
           echo "SERVICE_URL=${SERVICE_URL}" >> "$GITHUB_ENV"
 
       - name: Verify Cloud Run auth boundaries, OpenAPI disabled, cold-start, and warm SLA
@@ -194,11 +202,13 @@ jobs:
               -d '{"text":"Carlos Rivera correo carlos@example.org","locale":"es-US"}' \
               "${BASE}/v1/redact")
 
+            echo "CLOUDRUN_VERIFY unauth_health=${UNAUTH_HEALTH} unauth_redact=${UNAUTH_REDACT} openapi=${OPENAPI_CODE} auth_health=\"${HEALTH_META}\" warm_en=\"${WARM_EN}\" warm_es=\"${WARM_ES}\""
             {
               echo "## BeaconStep Cloud Run Staging Verification"
               echo ""
               echo "| Check | Result |"
               echo "| --- | --- |"
+              echo "| Service URL | \`${BASE}\` |"
               echo "| Unauth \`/healthz\` | \`${UNAUTH_HEALTH}\` |"
               echo "| Unauth \`/v1/redact\` | \`${UNAUTH_REDACT}\` |"
               echo "| \`/openapi.json\` | \`${OPENAPI_CODE}\` |"
