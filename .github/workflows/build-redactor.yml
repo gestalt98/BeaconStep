@@ -169,7 +169,7 @@ jobs:
           set -euo pipefail
           BASE="${SERVICE_URL%/}"
 
-          UNAUTH_HEALTH=$(curl -sS -o /dev/null -w '%{http_code}' "${BASE}/healthz")
+          UNAUTH_HEALTH=$(curl -sS -o /dev/null -w '%{http_code}' "${BASE}/v1/health")
           test "${UNAUTH_HEALTH}" = "401"
 
           UNAUTH_REDACT=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
@@ -184,7 +184,7 @@ jobs:
           if [ -n "${REDACTOR_AUTH_TOKEN}" ]; then
             HEALTH_TIMING=$(curl -sS -w '\n%{http_code} %{time_total}' \
               -H "X-Redactor-Token: ${REDACTOR_AUTH_TOKEN}" \
-              "${BASE}/healthz")
+              "${BASE}/v1/health")
             echo "${HEALTH_TIMING}" | head -n 1 | grep -q '"ner_loaded":true'
             HEALTH_META=$(echo "${HEALTH_TIMING}" | tail -n 1)
 
@@ -209,10 +209,10 @@ jobs:
               echo "| Check | Result |"
               echo "| --- | --- |"
               echo "| Service URL | \`${BASE}\` |"
-              echo "| Unauth \`/healthz\` | \`${UNAUTH_HEALTH}\` |"
+              echo "| Unauth \`/v1/health\` | \`${UNAUTH_HEALTH}\` |"
               echo "| Unauth \`/v1/redact\` | \`${UNAUTH_REDACT}\` |"
               echo "| \`/openapi.json\` | \`${OPENAPI_CODE}\` |"
-              echo "| Auth \`/healthz\` (code sec) | \`${HEALTH_META}\` |"
+              echo "| Auth \`/v1/health\` (code sec) | \`${HEALTH_META}\` |"
               echo "| Warm EN \`/v1/redact\` (code sec) | \`${WARM_EN}\` |"
               echo "| Warm ES \`/v1/redact\` (code sec) | \`${WARM_ES}\` |"
             } >> "$GITHUB_STEP_SUMMARY"

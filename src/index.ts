@@ -237,7 +237,7 @@ export async function handleWorkerRequest(
     const log = createPiiFreeLogger((line) => console.log(line));
     if (pathname === "/webhooks/inbound") {
       if (env.REDACTOR_BASE_URL && env.REDACTOR_AUTH_TOKEN) {
-        const healthzUrl = `${env.REDACTOR_BASE_URL.replace(/\/+$/, "")}/healthz`;
+        const healthzUrl = `${env.REDACTOR_BASE_URL.replace(/\/+$/, "")}/v1/health`;
         prewarmRedactor({
           healthzUrl,
           authToken: env.REDACTOR_AUTH_TOKEN,

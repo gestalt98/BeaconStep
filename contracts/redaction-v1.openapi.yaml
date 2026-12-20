@@ -6,9 +6,35 @@ info:
     Dedicated 512 MiB to 1 GiB RAM Microsoft Presidio + spaCy NER redaction service
     (en_core_web_sm and es_core_news_sm) behind RedactionGate. Fails closed on missing
     EN or ES model, timeout (>400 ms), or internal error. Cloud Run startup/liveness uses
-    TCP port 8080 (Ruling S2-7) while GET /healthz remains strictly authenticated via
-    X-Redactor-Token. FastAPI openapi_url is disabled in runtime.
+    TCP port 8080 (Ruling S2-7) while GET /v1/health (Cloud Run canonical; /healthz is
+    reserved by Google Front End on *.a.run.app and retained as a local Docker alias)
+    remains strictly authenticated via X-Redactor-Token. FastAPI openapi_url is disabled in runtime.
 paths:
+  /v1/health:
+    get:
+      summary: Authenticated PII-free readiness and call-connect pre-warm probe (Cloud Run canonical)
+      operationId: getHealthV1
+      security:
+        - RedactorTokenAuth: []
+      responses:
+        "200":
+          description: Service ready and both EN/ES spaCy NER models loaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "401":
+          description: Missing or invalid X-Redactor-Token header
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Service unavailable or required EN/ES spaCy NER model not loaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /healthz:
     get:
       summary: Authenticated PII-free readiness and call-connect pre-warm probe
