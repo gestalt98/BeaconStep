@@ -8,6 +8,11 @@ on:
         required: true
         type: string
         default: "https://beaconstep-redactor-staging-f2jlwjblra-uw.a.run.app"
+      run_chaos:
+        description: "Run live staging fail-closed chaos, dual log schema, and quota-95 harness (S2-QA-02)"
+        required: false
+        type: boolean
+        default: true
       rehearse_rollback:
         description: "Run 5-minute Worker + Cloud Run immutable SHA rollback and roll-forward rehearsal"
         required: false
@@ -18,6 +23,16 @@ on:
         required: false
         type: string
         default: ""
+      run_live_smoke:
+        description: "Opt-in controlled LIVE_SMOKE=true run (<= 5 redacted synthetic EN/ES prompts, S2-QA-03)"
+        required: false
+        type: boolean
+        default: false
+      llm_model:
+        description: "Free-tier OpenAI-compatible Gemini model ID for S2-QA-03 live smoke"
+        required: false
+        type: string
+        default: "gemini-2.0-flash"
 
 permissions:
   contents: read
@@ -58,6 +73,7 @@ jobs:
         run: npm ci
 
       - name: Run live staging fail-closed chaos, dual log schema, and quota-95 harness (S2-QA-02)
+        if: ${{ inputs.run_chaos }}
         env:
           STAGING_REDACTOR_URL: ${{ inputs.staging_redactor_url }}
           STAGING_WORKER_URL: ${{ vars.STAGING_WORKER_URL }}
@@ -73,6 +89,29 @@ jobs:
             echo "| --- | --- |"
             echo "| Git SHA | \`${GITHUB_SHA}\` |"
             echo "| Result JSON | \`${CHAOS_OUT}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Run controlled opt-in LIVE_SMOKE=true runner (<= 5 redacted synthetic EN/ES prompts, S2-QA-03)
+        if: ${{ inputs.run_live_smoke }}
+        env:
+          STAGING_REDACTOR_URL: ${{ inputs.staging_redactor_url }}
+          REDACTOR_AUTH_TOKEN: ${{ secrets.REDACTOR_AUTH_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ inputs.llm_model }}
+        run: |
+          set -euo pipefail
+          # Pre-warm Cloud Run staging instance so cold-start does not trip the 400 ms per-turn redaction SLA
+          curl -fsS -o /dev/null -H "X-Redactor-Token: ${REDACTOR_AUTH_TOKEN}" "${STAGING_REDACTOR_URL%/}/v1/health"
+          SMOKE_OUT=$(env -u CI -u OFFLINE_ONLY LIVE_SMOKE=true npm run -s smoke:live)
+          echo "LIVE_SMOKE_RESULT=${SMOKE_OUT}"
+          {
+            echo "## BeaconStep Controlled Live Smoke Verification (S2-QA-03)"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Git SHA | \`${GITHUB_SHA}\` |"
+            echo "| Model | \`${GEMINI_MODEL}\` (free tier, <= 5 synthetic prompts) |"
+            echo "| Result JSON | \`${SMOKE_OUT}\` |"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Authenticate to Google Cloud via Workload Identity Federation
