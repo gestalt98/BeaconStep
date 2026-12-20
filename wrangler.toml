@@ -74,8 +74,8 @@ enabled = false
 [[env.staging.d1_databases]]
 binding = "DB"
 database_name = "beaconstep-milestones-staging"
-# Set during one-time staging bootstrap: wrangler d1 create beaconstep-milestones-staging
-database_id = "00000000-0000-0000-0000-000000000000"
+# Created via: npx wrangler d1 create beaconstep-milestones-staging (region WNAM)
+database_id = "7ec28c50-317f-4959-ad7e-215517e98e0e"
 migrations_dir = "migrations"
 
 [env.staging.vars]
