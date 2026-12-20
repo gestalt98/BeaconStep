@@ -115,7 +115,7 @@ function createLiveAdapters() {
     "https://generativelanguage.googleapis.com/v1beta/openai"
   ).replace(/\/+$/, "");
   const llmApiKey = process.env.LLM_API_KEY || process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY || "";
-  const llmModel = process.env.LLM_MODEL || process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
+  const llmModel = process.env.LLM_MODEL || process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
 
   if (!redactorUrl || !redactorToken) {
     throw new Error("Live smoke requires STAGING_REDACTOR_URL and REDACTOR_AUTH_TOKEN.");
