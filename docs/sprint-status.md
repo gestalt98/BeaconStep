@@ -17,7 +17,7 @@
 | `CP-S2-1` | Wave 1: Full `npm audit` = 0, empty `LEGACY_ALLOWLIST`, `#5` code + offline QA 100% green | `CLEARED` |
 | `CP-S2-2` | Wave 2: `src/index.ts`, CI staging Workers+D1 & Cloud Run EN/ES cold start, 5-min rollback | `CLEARED` |
 | `CP-S2-3` | Wave 3: Staging fail-closed chaos + controlled `LIVE_SMOKE=true` (<= 5 prompts) | `CLEARED` |
-| `CP-S2-4` | Wave 4: 5-axis release sign-off (`GO FOR SPRINT 3 LIVE CALL QA` / `NO-GO`) | `IN PROGRESS` |
+| `CP-S2-4` | Wave 4: 5-axis release sign-off (`GO FOR SPRINT 3 LIVE CALL QA` / `NO-GO`) | `CLEARED (GO FOR SPRINT 3 LIVE CALL QA)` |
 
 ---
 
@@ -43,7 +43,7 @@
 | 2 | `S2-DEVOPS-06` | `#26` | `beaconstep-devops-deploy` | `local` | `Done` |
 | 3 | `S2-QA-02` | `#27` | `beaconstep-qa-evals` | `local` | `Done` |
 | 3 | `S2-QA-03` | `#28` | `beaconstep-qa-evals` | `redacted_non_zdr` | `Done` |
-| 4 | `S2-LEAD-03` | `#29` | `lead-swe` | `local` | `In progress` |
+| 4 | `S2-LEAD-03` | `#29` | `lead-swe` | `local` | `Done` |
 
 ---
 
