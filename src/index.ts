@@ -11,8 +11,9 @@ import {
 import { D1QuotaStore } from "./adapters/store/d1-quota-store.js";
 import {
   TwilioAdapter,
-  buildInboundTwiml,
+  buildPressZeroDirectoryTwiml,
   buildStaticIvrTwiml,
+  buildTurnTwiml,
   prewarmRedactor,
 } from "./adapters/telephony/twilio-adapter.js";
 import { createPersistentQuotaGovernor, createQuotaGovernor } from "./core/quota-governor.js";
@@ -83,24 +84,8 @@ const WEBHOOK_REPLAY_TTL_SEC = 300;
 const GEMINI_DAILY_LIMIT = 250;
 const GROQ_DAILY_LIMIT = 100;
 
-function escapeXmlInline(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&apos;");
-}
-
 function buildHangupTwiml(text: string, locale: CallLocale): string {
-  const voice = locale === "es-US" ? "Polly.Lupe-Neural" : "Polly.Joanna-Neural";
-  return [
-    '<?xml version="1.0" encoding="UTF-8"?>',
-    "<Response>",
-    `  <Say voice="${voice}" language="${locale}">${escapeXmlInline(text)}</Say>`,
-    "  <Hangup/>",
-    "</Response>",
-  ].join("\n");
+  return buildTurnTwiml({ text, locale, hangup: true });
 }
 
 function resolveReplyByKey(key: ReplyTemplateKey, locale: CallLocale): string {
@@ -452,10 +437,11 @@ export async function handleWorkerRequest(
         : `${origin}/webhooks/turn`;
 
       log({ cid: "inbound", stage: "consent", status: "ok", ms: 0 });
-      const twiml = buildInboundTwiml({
-        greeting,
+      const twiml = buildTurnTwiml({
+        text: greeting,
         locale: "en-US",
         actionUrl: turnActionUrl,
+        isDisclosure: true,
       });
       return xmlResponse(twiml, 200);
     }
@@ -510,9 +496,10 @@ export async function handleWorkerRequest(
       if (isSpanishSwitchIntent(speech, digit)) {
         log({ cid: "turn_lang_es", stage: "consent", status: "ok", ms: 0 });
         return xmlResponse(
-          buildInboundTwiml({
-            greeting: scriptB(),
+          buildTurnTwiml({
+            text: scriptB(),
             locale: "es-US",
+            isDisclosure: true,
             actionUrl: signNextUrl({
               locale: "es-US",
               consented: false,
@@ -527,8 +514,7 @@ export async function handleWorkerRequest(
       if (digit === "0") {
         log({ cid: "turn_dir", stage: "consent", status: "handoff", ms: 0 });
         return xmlResponse(
-          buildInboundTwiml({
-            greeting: intakeDirectory(state.locale),
+          buildPressZeroDirectoryTwiml({
             locale: state.locale,
             actionUrl: signNextUrl({
               locale: state.locale,
@@ -543,8 +529,8 @@ export async function handleWorkerRequest(
       }
       if (digit === "8") {
         return xmlResponse(
-          buildInboundTwiml({
-            greeting: resolveReplyByKey(state.lastReplyKey, state.locale),
+          buildTurnTwiml({
+            text: resolveReplyByKey(state.lastReplyKey, state.locale),
             locale: state.locale,
             actionUrl: signNextUrl({
               locale: state.locale,
@@ -633,8 +619,8 @@ export async function handleWorkerRequest(
         await store.deleteCallerData(anonId);
       }
       return xmlResponse(
-        buildInboundTwiml({
-          greeting: turnOut.reply,
+        buildTurnTwiml({
+          text: turnOut.reply,
           locale: effectiveLocale,
           actionUrl: signNextUrl({
             locale: effectiveLocale,
@@ -649,6 +635,7 @@ export async function handleWorkerRequest(
     }
 
     if (turnOut.action === "sms_guide") {
+      // Ruling S3-3: SMS_ENABLED defaults "false" in Sprint 3; spoken beaconstep.org/steps fallback only.
       return xmlResponse(buildHangupTwiml(turnOut.reply, effectiveLocale), 200);
     }
 
@@ -656,8 +643,7 @@ export async function handleWorkerRequest(
       if (digit === "0") {
         // Ruling S3-2: Press 0 reads verified Legal Aid directory with repeat-on-request (8)
         return xmlResponse(
-          buildInboundTwiml({
-            greeting: intakeDirectory(effectiveLocale),
+          buildPressZeroDirectoryTwiml({
             locale: effectiveLocale,
             actionUrl: signNextUrl({
               locale: effectiveLocale,
@@ -681,8 +667,8 @@ export async function handleWorkerRequest(
           : "continuePrompt";
 
     return xmlResponse(
-      buildInboundTwiml({
-        greeting: turnOut.reply,
+      buildTurnTwiml({
+        text: turnOut.reply,
         locale: effectiveLocale,
         actionUrl: signNextUrl({
           locale: effectiveLocale,

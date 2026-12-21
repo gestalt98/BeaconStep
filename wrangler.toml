@@ -58,6 +58,7 @@ GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
 GEMINI_MODEL = "gemini-3.1-flash-lite"
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 GROQ_MODEL = "openai/gpt-oss-20b"
+SMS_ENABLED = "false"
 
 # ==============================================================================
 # ISOLATED STAGING ENVIRONMENT (Ruling S2-1)
@@ -92,6 +93,7 @@ GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
 GEMINI_MODEL = "gemini-3.1-flash-lite"
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 GROQ_MODEL = "openai/gpt-oss-20b"
+SMS_ENABLED = "false"
 
 # ==============================================================================
 # SECRETS (ZERO PLAINTEXT SECRETS IN THIS FILE)
