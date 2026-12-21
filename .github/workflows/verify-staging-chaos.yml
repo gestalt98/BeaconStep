@@ -100,7 +100,7 @@ jobs:
             echo "| Result JSON | \`${CHAOS_OUT}\` |"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Run controlled opt-in LIVE_SMOKE=true runner (<= 10 redacted EN/ES prompts: 8 Gemini + 2 Groq, S3-QA-01)
+      - name: "Run controlled opt-in LIVE_SMOKE=true runner (<= 10 redacted EN/ES prompts, 8 Gemini + 2 Groq, S3-QA-01)"
         if: ${{ inputs.run_live_smoke }}
         env:
           STAGING_REDACTOR_URL: ${{ inputs.staging_redactor_url }}
