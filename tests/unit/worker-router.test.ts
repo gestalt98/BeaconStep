@@ -3,7 +3,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
-import { createSqliteD1Adapter } from "../../src/adapters/store/d1-milestone-store.js";
+import {
+  D1MilestoneStore,
+  createSqliteD1Adapter,
+} from "../../src/adapters/store/d1-milestone-store.js";
 import {
   STRICT_CSP,
   handleWorkerRequest,
@@ -143,6 +146,87 @@ describe("Cloudflare Worker Router (S2-ARCH-02)", () => {
       env,
     );
     expect(replayDelete.status).toBe(410);
+  });
+
+  it("serves non-PII milestone summary on POST /api/notes/summary without burning jti and rejects post-delete with 410 (S3-ARCH-04)", async () => {
+    const env = createSqliteEnv();
+    const store = new D1MilestoneStore(env.DB!);
+    await store.upsertMilestone("anon-summary-1", "court_date_checked", "2027-01-15");
+    await store.upsertMilestone("anon-summary-1", "paperwork_gathered");
+
+    const badRawId = await handleWorkerRequest(
+      new Request("https://staging.beaconstep.org/api/notes/summary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ anonId: "anon-summary-1" }),
+      }),
+      env,
+    );
+    expect(badRawId.status).toBe(400);
+    expect(badRawId.headers.get("Cache-Control")).toBe("no-store");
+
+    const invalidSig = await handleWorkerRequest(
+      new Request("https://staging.beaconstep.org/api/notes/summary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: "bad.sig" }),
+      }),
+      env,
+    );
+    expect(invalidSig.status).toBe(403);
+
+    const token = signDeleteCapabilityToken(
+      { anonId: "anon-summary-1", exp: Math.floor(Date.now() / 1000) + 300, jti: "jti-sum-1" },
+      "test-delete-hmac-secret",
+    );
+
+    // Reading summary twice succeeds without burning the delete nonce and never echoes anonId
+    for (let i = 0; i < 2; i += 1) {
+      const summaryRes = await handleWorkerRequest(
+        new Request("https://staging.beaconstep.org/api/notes/summary", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token }),
+        }),
+        env,
+      );
+      expect(summaryRes.status).toBe(200);
+      expect(summaryRes.headers.get("Cache-Control")).toBe("no-store");
+      const rawJson = await summaryRes.text();
+      expect(rawJson).not.toContain("anon-summary-1");
+      expect(rawJson).not.toContain("anon_id");
+      const parsed = JSON.parse(rawJson) as {
+        status: string;
+        milestones: Array<{ step: string; dueIso: string | null }>;
+      };
+      expect(parsed.status).toBe("ok");
+      expect(parsed.milestones.map((m) => m.step)).toEqual([
+        "court_date_checked",
+        "paperwork_gathered",
+      ]);
+    }
+
+    // Delete still succeeds with the same token after summary reads
+    const delRes = await handleWorkerRequest(
+      new Request("https://staging.beaconstep.org/api/notes/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      }),
+      env,
+    );
+    expect(delRes.status).toBe(200);
+
+    // Subsequent summary read returns 410 after deletion
+    const postDeleteSummary = await handleWorkerRequest(
+      new Request("https://staging.beaconstep.org/api/notes/summary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      }),
+      env,
+    );
+    expect(postDeleteSummary.status).toBe(410);
   });
 
   it("serves zero-AI bilingual TwiML on /ivr/static and verifies Twilio signature + pre-warm on /webhooks/inbound", async () => {

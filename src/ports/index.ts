@@ -55,12 +55,20 @@ export interface DeleteCapabilityPayload {
   readonly jti: string;
 }
 
+export interface MilestoneSummaryItem {
+  readonly step: string;
+  readonly dueIso: string | null;
+  readonly updatedAt: string;
+}
+
 export interface MilestoneStore {
   getIdemResult(key: string): Promise<{ status: number } | null>;
   saveIdemResult(key: string, status: number, ttlSec: number): Promise<void>;
   upsertMilestone(anonId: string, step: string, dueIso?: string): Promise<void>;
+  listMilestoneSummaries?(anonId: string): Promise<MilestoneSummaryItem[]>;
   deleteCallerData(anonId: string): Promise<void>;
   consumeDeleteToken?(jti: string, expiresAtIso: string): Promise<boolean>;
+  isDeleteTokenConsumed?(jti: string): Promise<boolean>;
   pruneExpiredRecords?(): Promise<{ deletedIdemKeys: number; deletedDeleteTokens: number }>;
 }
 

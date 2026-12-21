@@ -153,3 +153,53 @@ export function createNotesDeleteHandler(deps: NotesDeleteHandlerDeps) {
     return jsonResponse(200, { deleted: true });
   };
 }
+
+export function createNotesSummaryHandler(deps: NotesDeleteHandlerDeps) {
+  const getNowSec = deps.nowSec ?? (() => Math.floor(Date.now() / 1000));
+
+  return async (req: Request): Promise<Response> => {
+    if (req.method.toUpperCase() !== "POST") {
+      return jsonResponse(405, { error: "method_not_allowed" });
+    }
+
+    const url = new URL(req.url);
+    if (url.searchParams.has("anonId") || url.searchParams.has("anon_id")) {
+      return jsonResponse(400, { error: "raw_anon_id_forbidden" });
+    }
+
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return jsonResponse(400, { error: "invalid_json" });
+    }
+
+    if (!body || typeof body !== "object") {
+      return jsonResponse(400, { error: "invalid_body" });
+    }
+    const rec = body as Record<string, unknown>;
+    if ("anonId" in rec || "anon_id" in rec) {
+      return jsonResponse(400, { error: "raw_anon_id_forbidden" });
+    }
+    if (typeof rec.token !== "string" || rec.token.trim().length === 0) {
+      return jsonResponse(400, { error: "missing_token" });
+    }
+
+    const verified = verifyDeleteCapabilityToken(rec.token.trim(), deps.tokenSecret, getNowSec());
+    if (!verified.ok) {
+      return jsonResponse(verified.status, { error: verified.error });
+    }
+
+    if (!deps.store.listMilestoneSummaries || !deps.store.isDeleteTokenConsumed) {
+      return jsonResponse(500, { error: "summary_store_unavailable" });
+    }
+
+    const alreadyConsumed = await deps.store.isDeleteTokenConsumed(verified.payload.jti);
+    if (alreadyConsumed) {
+      return jsonResponse(410, { error: "token_already_used" });
+    }
+
+    const milestones = await deps.store.listMilestoneSummaries(verified.payload.anonId);
+    return jsonResponse(200, { status: "ok", milestones });
+  };
+}
