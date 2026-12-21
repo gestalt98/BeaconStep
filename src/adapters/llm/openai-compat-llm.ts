@@ -70,7 +70,7 @@ export class OpenAiCompatLlmAdapter implements LlmAdapter {
 
     this.retention = options.retention;
     this.baseUrl = options.baseUrl.replace(/\/+$/, "");
-    this.apiKey = options.apiKey;
+    this.apiKey = options.apiKey.trim();
     this.model = options.model;
     this.quotaGovernor = options.quotaGovernor;
     this.fetchImpl = options.fetchImpl ?? fetch;
@@ -83,17 +83,24 @@ export class OpenAiCompatLlmAdapter implements LlmAdapter {
     const maxTokens = (await this.quotaGovernor.isCompactMode()) ? 120 : 240;
 
     const isGeminiEndpoint = this.baseUrl.includes("generativelanguage.googleapis.com");
+    const isGroqGptOss = this.model.includes("gpt-oss");
     const requestPayload: Record<string, unknown> = {
       model: this.model,
       temperature: 0.2,
-      max_tokens: maxTokens,
       messages: [
         { role: "system", content: SYSTEM_PROMPTS[locale] },
         { role: "user", content: redactedPrompt },
       ],
     };
-    if (isGeminiEndpoint) {
-      requestPayload.reasoning_effort = "minimal";
+    if (isGroqGptOss) {
+      requestPayload.max_completion_tokens = Math.max(maxTokens, 450);
+      requestPayload.reasoning_effort = "low";
+      requestPayload.reasoning_format = "hidden";
+    } else {
+      requestPayload.max_tokens = maxTokens;
+      if (isGeminiEndpoint) {
+        requestPayload.reasoning_effort = "minimal";
+      }
     }
 
     const response = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {

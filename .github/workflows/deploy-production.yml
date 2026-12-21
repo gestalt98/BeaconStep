@@ -229,7 +229,16 @@ jobs:
           set -euo pipefail
           BASE="${PRODUCTION_WORKER_URL%/}"
 
-          test "$(curl -sS -o /dev/null -w '%{http_code}' "${BASE}/")" = "302"
+          # Allow brief edge route propagation right after wrangler deploy
+          ROOT_CODE=""
+          for attempt in 1 2 3 4 5; do
+            ROOT_CODE=$(curl -sS -o /dev/null -w '%{http_code}' "${BASE}/" || true)
+            if [ "${ROOT_CODE}" = "302" ]; then
+              break
+            fi
+            sleep 2
+          done
+          test "${ROOT_CODE}" = "302"
 
           for route in /steps /notes /privacy /styles/base.css /scripts/companion.js; do
             HEADERS=$(curl -sS -D - -o /dev/null "${BASE}${route}")
