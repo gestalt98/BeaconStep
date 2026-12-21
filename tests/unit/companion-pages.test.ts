@@ -281,6 +281,12 @@ describe("Notes Privacy Guardrails, Delete Capability Flow, Payload & Dash Hygie
 
     expect(companionJs).toContain("document.documentElement.lang = lang");
     expect(companionJs).toContain("/api/notes/delete");
+    expect(companionJs).toContain("/api/notes/summary");
+    expect(companionJs).toContain("history.replaceState");
+    expect(companionJs).toContain("Escape");
+    expect(companionJs).toContain("?lang=es");
+    expect(notesI18n.en.deleteSubmitting).not.toBe(stepsI18n.en.loadingState);
+    expect(notesI18n.es.deleteSubmitting).not.toBe(stepsI18n.es.loadingState);
     expect(companionJs).not.toMatch(/localStorage|sessionStorage|anonId/i);
     expect(Buffer.byteLength(companionJs, "utf8")).toBeLessThan(4096);
     expect(zlib.gzipSync(Buffer.from(privacyHtml, "utf8")).byteLength).toBeLessThan(25 * 1024);
