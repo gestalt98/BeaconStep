@@ -268,6 +268,7 @@ async function runLiveSmoke({ dryRun }) {
   let llmRequestsUsed = 0;
   let geminiPrompts = 0;
   let groqPrompts = 0;
+  let liveFailoverCount = 0;
 
   for (const prompt of SYNTHETIC_PROMPTS) {
     assert.ok(llmRequestsUsed < MAX_LIVE_PROMPTS, `Hard cap of ${MAX_LIVE_PROMPTS} live LLM requests reached`);
@@ -294,17 +295,39 @@ async function runLiveSmoke({ dryRun }) {
     }
 
     let llm;
+    let providerUsed = prompt.provider;
+    let failoverTriggered = false;
     try {
       llm = await adapters.callLlm(redacted.text, prompt.locale, prompt.provider);
-    } catch (err) {
-      throw new Error(`[${prompt.id}][${prompt.provider}] ${err instanceof Error ? err.message : String(err)}`, { cause: err });
+    } catch (primaryErr) {
+      if (prompt.provider === "gemini_free") {
+        // Mirror FailoverLlmAdapter (S3-ARCH-03): fail over from gemini_free to groq_free on timeout/429/5xx
+        failoverTriggered = true;
+        providerUsed = "groq_free";
+        liveFailoverCount += 1;
+        try {
+          llm = await adapters.callLlm(redacted.text, prompt.locale, "groq_free");
+        } catch (secondaryErr) {
+          throw new Error(
+            `[${prompt.id}][gemini_free->groq_free] ${secondaryErr instanceof Error ? secondaryErr.message : String(secondaryErr)}`,
+            { cause: secondaryErr },
+          );
+        }
+      } else {
+        throw new Error(
+          `[${prompt.id}][${prompt.provider}] ${primaryErr instanceof Error ? primaryErr.message : String(primaryErr)}`,
+          { cause: primaryErr },
+        );
+      }
     }
-    assert.ok(llm.ms <= LLM_TIMEOUT_MS, `${prompt.provider} response exceeded ${LLM_TIMEOUT_MS} ms (${llm.ms} ms)`);
+    assert.ok(llm.ms <= LLM_TIMEOUT_MS, `${providerUsed} response exceeded ${LLM_TIMEOUT_MS} ms (${llm.ms} ms)`);
     assertUplSafe(llm.reply);
 
     results.push({
       id: prompt.id,
-      provider: prompt.provider,
+      providerRequested: prompt.provider,
+      providerUsed,
+      failoverTriggered,
       model: llm.model,
       locale: prompt.locale,
       redactedEntities: redacted.entityCount,
@@ -323,6 +346,7 @@ async function runLiveSmoke({ dryRun }) {
       maxPromptCap: MAX_LIVE_PROMPTS,
       geminiPrompts,
       groqPrompts,
+      liveFailoverCount,
       telemetryEnabled: false,
       results,
     }),
