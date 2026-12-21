@@ -4,7 +4,7 @@
 
 import type { CallLocale, TelephonyAdapter } from "../../ports/index.js";
 import { verifyTwilioSignature } from "../../security/webhook-auth.js";
-import { DTMF_MIRRORS, type DtmfAction } from "../../voice/persona.js";
+import { BELEN_PAUSE_RHYTHM, DTMF_MIRRORS, type DtmfAction } from "../../voice/persona.js";
 import { intakeDirectory, scriptE } from "../../voice/scripts.js";
 
 export const DEFAULT_PREWARM_TIMEOUT_MS = 30_000;
@@ -37,6 +37,93 @@ export interface InboundTwimlOptions {
   readonly actionUrl: string;
   readonly numDigits?: number;
   readonly timeoutSec?: number;
+}
+
+export interface TurnTwimlOptions {
+  readonly text: string;
+  readonly locale: CallLocale;
+  readonly actionUrl?: string;
+  readonly hangup?: boolean;
+  readonly isDisclosure?: boolean;
+  readonly numDigits?: number;
+  readonly timeoutSec?: number;
+  readonly hints?: readonly string[];
+}
+
+export const DEFAULT_SPEECH_HINTS: readonly string[] = [
+  "español",
+  "Spanish",
+  "delete my data",
+  "borrar mis datos",
+  "repeat",
+  "repetir",
+  "help",
+  "ayuda",
+] as const;
+
+export function formatBelenSsml(text: string, isDisclosure = false): string {
+  // Escape XML first, then inject Belen 0.90x SSML pace and pause rhythm (500/800/1000 ms).
+  const escaped = escapeXml(text.trim());
+  const withDigitPauses = escaped.replaceAll(
+    "... ",
+    `<break time="${BELEN_PAUSE_RHYTHM.numbersMs}ms"/> `,
+  );
+  const withSentencePauses = withDigitPauses.replace(
+    /([.?!])\s+(?=[A-ZÁÉÍÓÚÑ¿¡0-9])/g,
+    `$1 <break time="${BELEN_PAUSE_RHYTHM.sentenceMs}ms"/> `,
+  );
+  const trailingBreak = isDisclosure
+    ? `<break time="${BELEN_PAUSE_RHYTHM.disclaimerMs}ms"/>`
+    : "";
+  return `<prosody rate="90%">${withSentencePauses}${trailingBreak}</prosody>`;
+}
+
+export function buildTurnTwiml(options: TurnTwimlOptions): string {
+  const sayLang: CallLocale = options.locale === "es-US" ? "es-US" : "en-US";
+  const voice = sayLang === "es-US" ? "Polly.Lupe-Neural" : "Polly.Joanna-Neural";
+  const ssmlBody = formatBelenSsml(options.text, options.isDisclosure === true);
+
+  // Audio recording is strictly OFF: zero <Record> tags and zero record attributes.
+  if (options.hangup || !options.actionUrl) {
+    return [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      "<Response>",
+      `  <Say voice="${voice}" language="${sayLang}">${ssmlBody}</Say>`,
+      "  <Hangup/>",
+      "</Response>",
+    ].join("\n");
+  }
+
+  const actionUrl = escapeXml(options.actionUrl);
+  const timeoutSec = options.timeoutSec ?? 6;
+  const numDigits = options.numDigits ?? 1;
+  const hintsAttr = escapeXml((options.hints ?? DEFAULT_SPEECH_HINTS).join(", "));
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    "<Response>",
+    `  <Gather input="dtmf speech" action="${actionUrl}" method="POST" numDigits="${numDigits}" timeout="${timeoutSec}" speechTimeout="auto" bargeIn="true" language="${sayLang}" hints="${hintsAttr}">`,
+    `    <Say voice="${voice}" language="${sayLang}">${ssmlBody}</Say>`,
+    "  </Gather>",
+    `  <Redirect method="POST">${actionUrl}</Redirect>`,
+    "</Response>",
+  ].join("\n");
+}
+
+export function buildPressZeroDirectoryTwiml(options: {
+  readonly locale: CallLocale;
+  readonly actionUrl: string;
+}): string {
+  const repeatPrompt =
+    options.locale === "es-US"
+      ? "Presione 8 para escuchar estos números de nuevo, o presione 9 para nuestra guía escrita en beaconstep.org/steps."
+      : "Press 8 to hear these numbers again, or press 9 for our written guide at beaconstep.org/steps.";
+  return buildTurnTwiml({
+    text: `${intakeDirectory(options.locale)} ${repeatPrompt}`,
+    locale: options.locale,
+    actionUrl: options.actionUrl,
+    timeoutSec: 8,
+  });
 }
 
 export interface StaticIvrTwimlOptions {

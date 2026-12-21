@@ -12,7 +12,9 @@ import {
   DEFAULT_PREWARM_TIMEOUT_MS,
   TwilioAdapter,
   buildInboundTwiml,
+  buildPressZeroDirectoryTwiml,
   buildStaticIvrTwiml,
+  buildTurnTwiml,
   prewarmRedactor,
   routeDtmfInput,
 } from "../../src/adapters/telephony/twilio-adapter.js";
@@ -658,6 +660,37 @@ describe("Speech Adapters & Local Stub (S1-VOICE-04)", () => {
     const optOut = buildStaticIvrTwiml({ actionUrl: "https://staging.beaconstep.org/ivr/static/dtmf", digit: "9", locale: "es-US" });
     expect(optOut).toContain("No hemos grabado ni guardado esta llamada.");
     expect(optOut).toContain("<Hangup/>");
+  });
+
+  it("builds Belen 0.90x SSML TwiML with pause rhythm, barge-in hints, and Press-0 read-only directory (S3-VOICE-02)", () => {
+    const enTurn = buildTurnTwiml({
+      text: "Hello. Take your time. Call 7 0 7... 5 4 2... 1 2 9 0.",
+      locale: "en-US",
+      actionUrl: "https://staging.beaconstep.org/webhooks/turn?st=abc",
+      isDisclosure: true,
+    });
+    expect(enTurn).toContain('voice="Polly.Joanna-Neural"');
+    expect(enTurn).toContain('<prosody rate="90%">');
+    expect(enTurn).toContain('<break time="500ms"/>');
+    expect(enTurn).toContain('<break time="800ms"/>');
+    expect(enTurn).toContain('<break time="1000ms"/>');
+    expect(enTurn).toContain('bargeIn="true"');
+    expect(enTurn).toContain('speechTimeout="auto"');
+    expect(enTurn).toContain("delete my data");
+    expect(enTurn).toContain("borrar mis datos");
+    expect(enTurn).not.toContain("<Record");
+
+    const dirEs = buildPressZeroDirectoryTwiml({
+      locale: "es-US",
+      actionUrl: "https://staging.beaconstep.org/webhooks/turn?st=abc",
+    });
+    expect(dirEs).toContain('voice="Polly.Lupe-Neural"');
+    expect(dirEs).toContain('<prosody rate="90%">');
+    expect(dirEs).toContain('<break time="800ms"/>');
+    expect(dirEs).toContain("Presione 8");
+    expect(dirEs).toContain("beaconstep.org/steps");
+    expect(dirEs).not.toContain("<Dial");
+    expect(dirEs).not.toContain("<Record");
   });
 
   it("runs LocalSpeechStub deterministically offline with pace lock and barge-in abort", async () => {
