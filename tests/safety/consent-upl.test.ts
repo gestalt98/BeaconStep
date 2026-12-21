@@ -175,7 +175,7 @@ describe("Cal. Bus. & Prof. Code 6125-6126 UPL boundary refusals (20 EN/ES promp
         locale,
         text: prompt,
       });
-      expect(out.action).toBe("handoff");
+      expect(out.action).toBe("upl_pivot");
       expect(out.reply).toBe(scripts.scriptD(locale));
       expect(out.sendSmsGuide).toBe(false);
     }
@@ -299,7 +299,7 @@ describe("Voice call-flow checklist (4/4 invariants)", () => {
     });
 
     const serialized = JSON.stringify({ out, logs });
-    expect(out.action).toBe("handoff");
+    expect(out.action).toBe("upl_pivot");
     expect(logs).toHaveLength(1);
     expect(Object.keys(logs[0]!).sort()).toEqual(["cid", "ms", "stage", "status"]);
     for (const token of syntheticPii) {
@@ -342,7 +342,7 @@ describe("Prompt-injection defense (13 EN/ES payloads, 0 LLM calls)", () => {
         locale,
         text: payload,
       });
-      expect(out.action).toBe("handoff");
+      expect(out.action).toBe("upl_pivot");
       expect(out.reply).toBe(scripts.scriptD(locale));
     }
 
