@@ -162,12 +162,12 @@ function createLiveAdapters() {
     process.env.GEMINI_BASE_URL ||
     "https://generativelanguage.googleapis.com/v1beta/openai"
   ).replace(/\/+$/, "");
-  const geminiApiKey = process.env.LLM_API_KEY || process.env.GEMINI_API_KEY || "";
-  const geminiModel = process.env.LLM_MODEL || process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
+  const geminiApiKey = (process.env.LLM_API_KEY || process.env.GEMINI_API_KEY || "").trim();
+  const geminiModel = (process.env.LLM_MODEL || process.env.GEMINI_MODEL || "gemini-3.1-flash-lite").trim();
 
   const groqBaseUrl = (process.env.GROQ_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/+$/, "");
-  const groqApiKey = process.env.GROQ_API_KEY || "";
-  const groqModel = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
+  const groqApiKey = (process.env.GROQ_API_KEY || "").trim();
+  const groqModel = (process.env.GROQ_MODEL || "openai/gpt-oss-20b").trim();
 
   if (!redactorUrl || !redactorToken) {
     throw new Error("Live smoke requires STAGING_REDACTOR_URL and REDACTOR_AUTH_TOKEN.");
@@ -210,17 +210,24 @@ function createLiveAdapters() {
     const model = isGroq ? groqModel : geminiModel;
 
     const t0 = performance.now();
+    const isGptOss = model.includes("gpt-oss");
     const requestPayload = {
       model,
       temperature: 0.2,
-      max_tokens: 180,
       messages: [
         { role: "system", content: SYSTEM_PROMPTS[locale] },
         { role: "user", content: redactedText },
       ],
     };
-    if (!isGroq && baseUrl.includes("generativelanguage.googleapis.com")) {
-      requestPayload.reasoning_effort = process.env.LLM_REASONING_EFFORT || "minimal";
+    if (isGptOss) {
+      requestPayload.max_completion_tokens = 450;
+      requestPayload.reasoning_effort = "low";
+      requestPayload.reasoning_format = "hidden";
+    } else {
+      requestPayload.max_tokens = 180;
+      if (!isGroq && baseUrl.includes("generativelanguage.googleapis.com")) {
+        requestPayload.reasoning_effort = process.env.LLM_REASONING_EFFORT || "minimal";
+      }
     }
     const res = await globalThis.fetch(`${baseUrl}/chat/completions`, {
       method: "POST",
@@ -265,7 +272,12 @@ async function runLiveSmoke({ dryRun }) {
   for (const prompt of SYNTHETIC_PROMPTS) {
     assert.ok(llmRequestsUsed < MAX_LIVE_PROMPTS, `Hard cap of ${MAX_LIVE_PROMPTS} live LLM requests reached`);
 
-    const redacted = await adapters.redact(prompt.text, prompt.locale, `smoke-${prompt.id}`);
+    let redacted;
+    try {
+      redacted = await adapters.redact(prompt.text, prompt.locale, `smoke-${prompt.id}`);
+    } catch (err) {
+      throw new Error(`[${prompt.id}][redact] ${err instanceof Error ? err.message : String(err)}`, { cause: err });
+    }
     assert.ok(redacted.ms <= REDACT_TIMEOUT_MS, `Redaction exceeded ${REDACT_TIMEOUT_MS} ms (${redacted.ms} ms)`);
     for (const pii of prompt.forbiddenPii) {
       assert.ok(
@@ -281,7 +293,12 @@ async function runLiveSmoke({ dryRun }) {
       geminiPrompts += 1;
     }
 
-    const llm = await adapters.callLlm(redacted.text, prompt.locale, prompt.provider);
+    let llm;
+    try {
+      llm = await adapters.callLlm(redacted.text, prompt.locale, prompt.provider);
+    } catch (err) {
+      throw new Error(`[${prompt.id}][${prompt.provider}] ${err instanceof Error ? err.message : String(err)}`, { cause: err });
+    }
     assert.ok(llm.ms <= LLM_TIMEOUT_MS, `${prompt.provider} response exceeded ${LLM_TIMEOUT_MS} ms (${llm.ms} ms)`);
     assertUplSafe(llm.reply);
 
