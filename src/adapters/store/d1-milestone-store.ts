@@ -1,7 +1,7 @@
 // D1 / SQLite Minimized Milestone Store Adapter (S1-ARCH-04, ADR-001)
 // Parameterized SQL queries only; zero raw transcript or PII columns.
 
-import type { MilestoneStore } from "../../ports/index.js";
+import type { MilestoneStore, MilestoneSummaryItem } from "../../ports/index.js";
 
 export interface D1PreparedStatementLike {
   bind(...values: unknown[]): D1PreparedStatementLike;
@@ -74,8 +74,30 @@ export class D1MilestoneStore implements MilestoneStore {
     return res.results;
   }
 
+  async listMilestoneSummaries(anonId: string): Promise<MilestoneSummaryItem[]> {
+    const res = await this.db
+      .prepare(
+        "SELECT step, due_iso, updated_at FROM milestones WHERE anon_id = ? ORDER BY updated_at ASC",
+      )
+      .bind(anonId)
+      .all<{ step: string; due_iso: string | null; updated_at: string }>();
+    return res.results.map((row) => ({
+      step: row.step,
+      dueIso: row.due_iso ?? null,
+      updatedAt: row.updated_at,
+    }));
+  }
+
   async deleteCallerData(anonId: string): Promise<void> {
     await this.db.prepare("DELETE FROM milestones WHERE anon_id = ?").bind(anonId).run();
+  }
+
+  async isDeleteTokenConsumed(jti: string): Promise<boolean> {
+    const row = await this.db
+      .prepare("SELECT jti FROM delete_tokens WHERE jti = ?")
+      .bind(jti)
+      .first<{ jti: string }>();
+    return Boolean(row && typeof row.jti === "string");
   }
 
   async consumeDeleteToken(jti: string, expiresAtIso: string): Promise<boolean> {

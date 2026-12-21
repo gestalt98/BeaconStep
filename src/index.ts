@@ -14,7 +14,10 @@ import {
 } from "./adapters/telephony/twilio-adapter.js";
 import { createPiiFreeLogger } from "./observability/logger.js";
 import type { CallLocale } from "./ports/index.js";
-import { createNotesDeleteHandler } from "./routes/notes-delete.js";
+import {
+  createNotesDeleteHandler,
+  createNotesSummaryHandler,
+} from "./routes/notes-delete.js";
 import { scriptA } from "./voice/scripts.js";
 
 export interface AssetsBindingLike {
@@ -175,6 +178,31 @@ export async function handleWorkerRequest(
       ? { "Cache-Control": env.BRAND_ASSET_CACHE_CONTROL ?? DEFAULT_BRAND_CACHE }
       : undefined;
     return withSecurityHeaders(assetRes, cacheExtra);
+  }
+
+  // Signed capability-token milestone summary endpoint (S3-ARCH-04, Ruling S3-6; non-burning read)
+  if (pathname === "/api/notes/summary") {
+    if (request.method !== "POST") {
+      return jsonResponse({ error: "method_not_allowed" }, 405);
+    }
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > MAX_API_BODY_BYTES) {
+      return jsonResponse({ error: "payload_too_large" }, 413);
+    }
+    if (!env.DB || !env.DELETE_TOKEN_HMAC_KEY) {
+      return jsonResponse({ error: "service_unconfigured" }, 503);
+    }
+    const handler = createNotesSummaryHandler({
+      store: new D1MilestoneStore(env.DB),
+      tokenSecret: env.DELETE_TOKEN_HMAC_KEY,
+    });
+    const clonedReq = new Request(request.url, {
+      method: "POST",
+      headers: request.headers,
+      body: rawBody,
+    });
+    const res = await handler(clonedReq);
+    return withSecurityHeaders(res, { "Cache-Control": "no-store" });
   }
 
   // Signed single-use capability-token delete endpoint (Ruling 8)
