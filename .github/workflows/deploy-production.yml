@@ -1,0 +1,277 @@
+name: Deploy Production (beaconstep.org + Cloud Run Redactor)
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy_worker:
+        description: "Deploy Cloudflare Worker + D1 migrations to beaconstep.org"
+        required: false
+        type: boolean
+        default: true
+      deploy_redactor:
+        description: "Build and deploy immutable Cloud Run beaconstep-redactor-prod image"
+        required: false
+        type: boolean
+        default: true
+      dry_run:
+        description: "Validate production bundle without mutating Cloudflare or GCP"
+        required: false
+        type: boolean
+        default: false
+      budget_alert_confirmed:
+        description: "Confirm GCP $1/$5 billing budget alert covers staging and prod"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  validate-production-release:
+    runs-on: ubuntu-latest
+    env:
+      CI: "true"
+      OFFLINE_ONLY: "true"
+      WRANGLER_SEND_METRICS: "false"
+      WRANGLER_HIDE_BANNER: "true"
+
+    steps:
+      - name: Enforce deployment strictly from main branch
+        run: |
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "ERROR: Production deployments must run strictly from refs/heads/main (got ${GITHUB_REF})."
+            exit 1
+          fi
+
+      - name: Checkout merged main commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run hygiene, static checks, offline tests, and dependency audits
+        run: |
+          bash scripts/check-public-hygiene.sh --tracked
+          npm run check:static
+          npm test
+          npm audit --omit=dev
+          npm audit --audit-level=high
+
+      - name: Validate production Worker bundle (dry-run)
+        run: npx wrangler deploy --dry-run
+
+  deploy-redactor-prod:
+    needs: [validate-production-release]
+    if: ${{ inputs.deploy_redactor && !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Enforce budget alert gate and main branch
+        env:
+          BUDGET_CONFIRMED: ${{ inputs.budget_alert_confirmed }}
+        run: |
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "ERROR: Production Cloud Run deploy requires refs/heads/main."
+            exit 1
+          fi
+          if [ "${BUDGET_CONFIRMED}" != "true" ]; then
+            echo "ERROR: Set budget_alert_confirmed=true after confirming the GCP $1/$5 alert covers prod."
+            exit 1
+          fi
+
+      - name: Checkout merged main commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build and verify zero-egress EN/ES redactor container
+        run: |
+          docker build \
+            -f services/redactor/Dockerfile \
+            --build-arg "GIT_SHA=${GITHUB_SHA}" \
+            -t "beaconstep-redactor:${GITHUB_SHA}" \
+            .
+          docker run --rm --network=none \
+            -e REDACTOR_AUTH_TOKEN="synthetic-prod-smoke-0123456789abcdef" \
+            "beaconstep-redactor:${GITHUB_SHA}" \
+            python -m services.redactor.smoke_offline
+
+      - name: Authenticate to Google Cloud via Workload Identity Federation
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT || secrets.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+
+      - name: Set up Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Push immutable Git SHA image and deploy beaconstep-redactor-prod
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_REGION: ${{ vars.GCP_REGION || 'us-west1' }}
+          GCP_ARTIFACT_REPO: ${{ vars.GCP_ARTIFACT_REPO }}
+          GCP_RUNTIME_SERVICE_ACCOUNT: ${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT || secrets.GCP_RUNTIME_SERVICE_ACCOUNT }}
+        run: |
+          REGISTRY="${GCP_REGION}-docker.pkg.dev"
+          IMAGE="${REGISTRY}/${GCP_PROJECT_ID}/${GCP_ARTIFACT_REPO}/beaconstep-redactor:${GITHUB_SHA}"
+          gcloud auth configure-docker "${REGISTRY}" --quiet
+          docker tag "beaconstep-redactor:${GITHUB_SHA}" "${IMAGE}"
+          docker push "${IMAGE}"
+
+          DEPLOY_ARGS=(
+            beaconstep-redactor-prod
+            --project="${GCP_PROJECT_ID}"
+            --region="${GCP_REGION}"
+            --image="${IMAGE}"
+            --platform=managed
+            --port=8080
+            --cpu=1
+            --memory=1Gi
+            --min-instances=0
+            --max-instances=2
+            --concurrency=25
+            --timeout=60
+            --allow-unauthenticated
+            --set-secrets="REDACTOR_AUTH_TOKEN=redactor-auth-token-prod:latest"
+            --labels="env=production,app=beaconstep-redactor"
+          )
+          if [ -n "${GCP_RUNTIME_SERVICE_ACCOUNT}" ]; then
+            DEPLOY_ARGS+=(--service-account="${GCP_RUNTIME_SERVICE_ACCOUNT}")
+          fi
+          gcloud run deploy "${DEPLOY_ARGS[@]}"
+
+          SERVICE_URL=$(gcloud run services describe beaconstep-redactor-prod \
+            --project="${GCP_PROJECT_ID}" \
+            --region="${GCP_REGION}" \
+            --format='value(status.url)')
+          echo "PROD_REDACTOR_URL=${SERVICE_URL}" >> "$GITHUB_ENV"
+
+      - name: Verify production Cloud Run auth, OpenAPI disabled, and EN/ES health
+        env:
+          REDACTOR_AUTH_TOKEN: ${{ secrets.REDACTOR_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          BASE="${PROD_REDACTOR_URL%/}"
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "${BASE}/v1/health")" = "401"
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"text":"Synthetic","locale":"en-US"}' "${BASE}/v1/redact")" = "401"
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "${BASE}/openapi.json")" = "404"
+          HEALTH_OUT=$(curl -fsS -H "X-Redactor-Token: ${REDACTOR_AUTH_TOKEN}" "${BASE}/v1/health")
+          echo "${HEALTH_OUT}" | grep -q '"ner_loaded":true'
+          echo "Production Cloud Run redactor verified (401/404/200 ner_loaded:true)."
+
+  deploy-cloudflare-prod:
+    needs: [validate-production-release]
+    if: ${{ inputs.deploy_worker && !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      WRANGLER_SEND_METRICS: "false"
+      WRANGLER_HIDE_BANNER: "true"
+
+    steps:
+      - name: Checkout merged main commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Guard against placeholder production D1 database_id
+        run: |
+          if grep -A 5 'database_name = "beaconstep-milestones"' wrangler.toml | grep -q '00000000-0000-0000-0000-000000000000'; then
+            echo "ERROR: Production D1 database_id in wrangler.toml is still placeholder UUID."
+            exit 1
+          fi
+
+      - name: Pre-migration D1 export backup (minimized non-PII tables)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler d1 export beaconstep-milestones --remote --output /tmp/backup-pre-migration.sql
+
+      - name: Apply expand-only production D1 migrations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler d1 migrations apply beaconstep-milestones --remote
+
+      - name: Deploy Cloudflare Worker to beaconstep.org from immutable Git SHA
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy --message "Production deploy ${GITHUB_SHA} via GitHub Actions"
+
+      - name: Verify live beaconstep.org routes, TLS/HSTS, CSP, immutable brand assets, and /ivr/static
+        env:
+          PRODUCTION_WORKER_URL: ${{ vars.PRODUCTION_WORKER_URL || 'https://beaconstep.org' }}
+        run: |
+          set -euo pipefail
+          BASE="${PRODUCTION_WORKER_URL%/}"
+
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "${BASE}/")" = "302"
+
+          for route in /steps /notes /privacy /styles/base.css /scripts/companion.js; do
+            HEADERS=$(curl -sS -D - -o /dev/null "${BASE}${route}")
+            echo "${HEADERS}" | head -n 1 | grep -q "200"
+            echo "${HEADERS}" | grep -iq "content-security-policy:.*script-src 'self'"
+            echo "${HEADERS}" | grep -iq "strict-transport-security:"
+          done
+
+          BRAND_HEADERS=$(curl -sS -D - -o /dev/null "${BASE}/assets/brand/beaconstep-mark-180.png")
+          echo "${BRAND_HEADERS}" | head -n 1 | grep -q "200"
+          echo "${BRAND_HEADERS}" | grep -iq "cache-control:.*immutable"
+
+          IVR_BODY=$(curl -sS "${BASE}/ivr/static")
+          echo "${IVR_BODY}" | grep -q "<Response>"
+          if echo "${IVR_BODY}" | grep -q "<Record"; then
+            echo "ERROR: Production /ivr/static must never contain <Record> tags."
+            exit 1
+          fi
+
+          for api_route in /api/notes/delete /api/notes/summary; do
+            API_HEADERS=$(curl -sS -D - -o /dev/null -X POST \
+              -H "Content-Type: application/json" \
+              -d '{"token":"invalid-synthetic-token"}' \
+              "${BASE}${api_route}")
+            echo "${API_HEADERS}" | head -n 1 | grep -Eq "403|503"
+            echo "${API_HEADERS}" | grep -iq "cache-control:.*no-store"
+          done
+
+          echo "Live beaconstep.org production route, HSTS, CSP, brand cache, and static IVR checks PASSED."
+
+      - name: Publish production deployment summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          {
+            echo "## BeaconStep Production Deployment (beaconstep.org)"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Git SHA | \`${SHORT_SHA}\` |"
+            echo "| Environment | \`production\` (\`beaconstep.org\`) |"
+            echo "| Result | \`${JOB_STATUS}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
