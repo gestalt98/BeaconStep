@@ -21,6 +21,7 @@ routes = [
   { pattern = "beaconstep.org/scripts/*", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/assets/brand/*", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/api/notes/delete", zone_name = "beaconstep.org" },
+  { pattern = "beaconstep.org/api/notes/summary", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/webhooks/*", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/ivr/static", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/ivr/static/*", zone_name = "beaconstep.org" },
@@ -37,8 +38,8 @@ run_worker_first = true
 [[d1_databases]]
 binding = "DB"
 database_name = "beaconstep-milestones"
-# Replace with output of: wrangler d1 create beaconstep-milestones
-database_id = "00000000-0000-0000-0000-000000000000"
+# Provisioned isolated production D1 (region WNAM, S3-DEVOPS-04 / S3-ARCH-05)
+database_id = "a475e640-2e4c-4443-95d1-05cf21312688"
 migrations_dir = "migrations"
 
 [vars]
@@ -59,6 +60,8 @@ GEMINI_MODEL = "gemini-3.1-flash-lite"
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 GROQ_MODEL = "openai/gpt-oss-20b"
 SMS_ENABLED = "false"
+# Ruling S3-4: hold live public voice on zero-AI static IVR until #65 (fiscal sponsor shield) clears
+STATIC_IVR_ONLY = "true"
 
 # ==============================================================================
 # ISOLATED STAGING ENVIRONMENT (Ruling S2-1)
@@ -94,6 +97,7 @@ GEMINI_MODEL = "gemini-3.1-flash-lite"
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 GROQ_MODEL = "openai/gpt-oss-20b"
 SMS_ENABLED = "false"
+STATIC_IVR_ONLY = "false"
 
 # ==============================================================================
 # SECRETS (ZERO PLAINTEXT SECRETS IN THIS FILE)
@@ -101,6 +105,7 @@ SMS_ENABLED = "false"
 #   REDACTOR_BASE_URL
 #   REDACTOR_AUTH_TOKEN
 #   DELETE_TOKEN_HMAC_KEY
+#   TURN_STATE_HMAC_KEY
 #   ANON_ID_HMAC_KEY
 #   TWILIO_ACCOUNT_SID
 #   TWILIO_AUTH_TOKEN
