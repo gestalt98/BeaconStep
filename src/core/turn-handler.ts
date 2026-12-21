@@ -10,6 +10,7 @@ import type {
   RedactionGate,
   TurnLog,
 } from "../ports/index.js";
+import { validateLlmOutput } from "../security/injection-guard.js";
 import { matchesDeleteDataTrigger } from "../voice/persona.js";
 import { scripts } from "../voice/scripts.js";
 
@@ -258,9 +259,27 @@ export function createTurnHandler(deps: TurnHandlerDeps): TurnHandler {
       };
     }
 
-    // Step 7: LLM call (2500 ms) with redacted text ONLY
+    // Step 7: LLM call (2500 ms) with redacted text ONLY + deterministic post-LLM output guard
     try {
       const reply = await deps.llm.generate(cleanText, input.locale, llmTimeoutMs);
+      const outputCheck = validateLlmOutput(reply);
+      if (!outputCheck.safe) {
+        deps.log({
+          cid: input.cid,
+          stage: outputCheck.violation === "upl_advice" ? "upl_gate" : "llm",
+          status: outputCheck.violation === "upl_advice" ? "handoff" : "fail_closed",
+          ms: elapsedMs(),
+        });
+        return {
+          action: "handoff",
+          reply:
+            outputCheck.violation === "upl_advice"
+              ? getScriptD(input.locale)
+              : getSafeFallback(input.locale),
+          retryCount: 0,
+          sendSmsGuide: false,
+        };
+      }
       deps.recordSuccess?.();
       await deps.store.saveIdemResult(input.idemKey, 200, idemTtlSec);
       deps.log({

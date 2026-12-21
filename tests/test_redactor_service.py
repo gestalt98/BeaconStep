@@ -348,6 +348,44 @@ class RedactorServiceTests(unittest.TestCase):
         self.assertIn("docs_url=None", src)
         self.assertIn("redoc_url=None", src)
 
+    def test_spanish_asr_recall_months_addresses_gov_ids_lowercase_names_and_us_phones(self) -> None:
+        synthetic_asr_items = [
+            "carlos rivera",
+            "15 de marzo de 1988",
+            "Calle Flores 412, Depto 3B",
+            "Avenida Mendocino 1234 Apartamento 5",
+            "MC88442211",
+            "912-75-4321",
+            "A098765432",
+            "R-202644",
+            "4155550133",
+            "916-555-0192",
+            "ana lopez",
+            "elena ruiz",
+        ]
+        raw_es_asr = (
+            "hola me llamo carlos rivera, naci el 15 de marzo de 1988. "
+            "vivo en Calle Flores 412, Depto 3B y antes en Avenida Mendocino 1234 Apartamento 5. "
+            "mi matricula consular es MC88442211, mi ITIN es 912-75-4321, numero A A098765432, "
+            "y ficha de recluso R-202644. llamame al 4155550133 o al 916-555-0192. "
+            "my name is ana lopez and probation officer elena ruiz called me."
+        )
+        body = json.dumps({"text": raw_es_asr, "locale": "es-US"}).encode("utf-8")
+        status, payload = self._post_redact(body, cid="cid-es-asr-recall")
+
+        self.assertEqual(status, 200)
+        redacted = payload["text"]
+        for item in synthetic_asr_items:
+            self.assertNotIn(item, redacted, f"ASR PII leaked: {item}")
+        self.assertGreaterEqual(payload["entity_count"], 10)
+        # Ensure normal non-name phrasing is not falsely stripped
+        status_clean, payload_clean = self._post_redact(
+            json.dumps({"text": "I am calling about my court date next Tuesday.", "locale": "en-US"}).encode("utf-8"),
+            cid="cid-asr-clean",
+        )
+        self.assertEqual(status_clean, 200)
+        self.assertEqual(payload_clean["entity_count"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
