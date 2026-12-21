@@ -1,112 +1,80 @@
-// BeaconStep Companion Pages Runtime (S2-FE-01A, Ruling S2-4)
-// Externalized vanilla JS (< 4 KB) keeping strict CSP script-src 'self'.
-// Zero browser storage APIs and zero raw caller identifiers.
-
-(function () {
-  var dataEl = document.querySelector('script[type="application/json"]');
-  var copy = dataEl ? JSON.parse(dataEl.textContent || "{}") : {};
-  var lang = "en";
-  var lastStatusKey = "";
-
-  var toggle = document.getElementById("lang-toggle");
-  var nav = document.getElementById("primary-nav");
-  var startBtn = document.getElementById("delete-start-btn");
-  var panel = document.getElementById("delete-confirm-panel");
-  var confirmHeading = document.getElementById("delete-confirm-heading");
-  var cancelBtn = document.getElementById("delete-cancel-btn");
-  var form = document.getElementById("delete-notes-form");
-  var tokenInput = document.getElementById("delete-token");
-  var statusEl = document.getElementById("delete-status");
-  var listEl = document.getElementById("milestone-list");
-
-  function dict() {
-    return copy[lang] || copy.en || {};
+// BeaconStep Companion Runtime (S2-FE-01A, S3-FE-01; CSP script-src 'self', zero storage)
+(() => {
+const D = document, $ = (id) => D.getElementById(id), q = (s, r = D) => r.querySelectorAll(s);
+const copy = JSON.parse(D.querySelector('script[type="application/json"]')?.textContent || "{}");
+let lang = "en", sKey = "";
+const tg = $("lang-toggle"), nav = $("primary-nav"), stBtn = $("delete-start-btn");
+const pan = $("delete-confirm-panel"), hd = $("delete-confirm-heading");
+const can = $("delete-cancel-btn"), fm = $("delete-notes-form");
+const inp = $("delete-token"), st = $("delete-status");
+const lst = $("milestone-list"), prt = $("print-checklist-btn");
+const W = "status-warning", I = "status-info", AL = "aria-label", EX = "aria-expanded";
+const on = (n, ev, fn) => n?.addEventListener(ev, fn), sa = (n, a, v) => n && v && n.setAttribute(a, v);
+const d = () => copy[lang] || copy.en || {};
+const msg = (k, c) => {
+  sKey = k;
+  if (!st) return;
+  st.className = c ? `status-chip ${c}` : "status-region";
+  st.textContent = d()[k] || "";
+};
+const post = (u, token) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: token }) });
+const err = (s) => msg(s === 410 ? "deleteExpired" : s === 403 ? "deleteInvalid" : "deleteError", W);
+const setLang = (next, sync) => {
+  lang = next === "es" ? "es" : "en";
+  const t = d();
+  document.documentElement.lang = lang;
+  D.title = t.pageTitle || D.title;
+  sa(nav, AL, t.navLabel);
+  sa(tg, AL, t.langToggleAria);
+  q("[data-i18n]").forEach((n) => { const v = t[n.dataset.i18n]; if (v) n.textContent = v; });
+  q("[data-i18n-aria]").forEach((n) => sa(n, AL, t[n.dataset.i18nAria]));
+  if (sKey && st) st.textContent = t[sKey] || "";
+  q('a[href^="/steps"],a[href^="/notes"],a[href^="/privacy"]').forEach((a) => {
+    const [p, h] = (a.getAttribute("href") || "").split("#");
+    a.setAttribute("href", `${p.split("?")[0]}${lang === "es" ? "?lang=es" : ""}${h ? `#${h}` : ""}`);
+  });
+  if (sync && history.replaceState) {
+    const u = new URL(location.href);
+    if (lang === "es") u.searchParams.set("lang", "es"); else u.searchParams.delete("lang");
+    history.replaceState(null, "", u.pathname + u.search);
   }
-
-  function announce(key, chipClass) {
-    lastStatusKey = key;
-    if (!statusEl) return;
-    statusEl.className = chipClass ? "status-chip " + chipClass : "status-region";
-    statusEl.textContent = dict()[key] || "";
+};
+const hide = (ann) => {
+  if (!pan || pan.hidden) return;
+  pan.hidden = true; sa(stBtn, EX, "false");
+  if (ann) { stBtn?.focus(); msg("deleteCancelled", I); }
+};
+const m = (location.hash || "").match(/(?:^#|&)token=([^&]+)/);
+if (m?.[1]) {
+  const tok = decodeURIComponent(m[1]).trim();
+  history.replaceState?.(null, "", location.pathname + location.search);
+  if (tok) {
+    if (inp) inp.value = tok;
+    if (lst) post("/api/notes/summary", tok)
+      .then((r) => (r.ok ? r.json() : (err(r.status), null)))
+      .then((res) => {
+        if (!res) return;
+        const done = new Set((res.milestones || []).map((x) => x?.step));
+        q("[data-milestone-step]", lst).forEach((c) => { c.hidden = !done.has(c.dataset.milestoneStep); });
+        msg(done.size ? "summaryLoaded" : "summaryEmpty", I);
+      }).catch(() => msg("deleteOffline", W));
   }
-
-  function applyLang(nextLang) {
-    lang = nextLang;
-    var d = dict();
-    document.documentElement.lang = lang;
-    document.title = d.pageTitle || document.title;
-    if (nav && d.navLabel) nav.setAttribute("aria-label", d.navLabel);
-    if (toggle && d.langToggleAria) toggle.setAttribute("aria-label", d.langToggleAria);
-
-    var nodes = document.querySelectorAll("[data-i18n]");
-    for (var i = 0; i < nodes.length; i += 1) {
-      var key = nodes[i].getAttribute("data-i18n");
-      if (key && Object.prototype.hasOwnProperty.call(d, key)) {
-        nodes[i].textContent = d[key];
-      }
-    }
-
-    var ariaNodes = document.querySelectorAll("[data-i18n-aria]");
-    for (var j = 0; j < ariaNodes.length; j += 1) {
-      var ariaKey = ariaNodes[j].getAttribute("data-i18n-aria");
-      if (ariaKey && Object.prototype.hasOwnProperty.call(d, ariaKey)) {
-        ariaNodes[j].setAttribute("aria-label", d[ariaKey]);
-      }
-    }
-
-    if (lastStatusKey && statusEl) {
-      statusEl.textContent = d[lastStatusKey] || "";
-    }
-  }
-
-  if (toggle) {
-    toggle.addEventListener("click", function () {
-      applyLang(lang === "en" ? "es" : "en");
-    });
-  }
-
-  if (startBtn && panel) {
-    startBtn.addEventListener("click", function () {
-      panel.hidden = false;
-      startBtn.setAttribute("aria-expanded", "true");
-      if (confirmHeading) confirmHeading.focus();
-    });
-  }
-
-  if (cancelBtn && panel && startBtn) {
-    cancelBtn.addEventListener("click", function () {
-      panel.hidden = true;
-      startBtn.setAttribute("aria-expanded", "false");
-      announce("deleteCancelled", "status-info");
-      startBtn.focus();
-    });
-  }
-
-  if (form) {
-    form.addEventListener("submit", function (event) {
-      event.preventDefault();
-      var token = tokenInput ? tokenInput.value.trim() : "";
-      if (!token) {
-        announce("deleteError", "status-warning");
-        return;
-      }
-      announce("deleteSubmitting", "status-info");
-      fetch("/api/notes/delete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: token }),
-      })
-        .then(function (res) {
-          if (!res.ok) throw new Error("delete_failed");
-          if (panel) panel.hidden = true;
-          if (startBtn) startBtn.setAttribute("aria-expanded", "false");
-          if (tokenInput) tokenInput.value = "";
-          if (listEl) listEl.hidden = true;
-          announce("deleteSuccess", "status-confirmed");
-        })
-        .catch(function () {
-          announce("deleteError", "status-warning");
-        });
-    });
-  }
+}
+if (new URLSearchParams(location.search).get("lang") === "es") setLang("es", false);
+on(tg, "click", () => setLang(lang === "en" ? "es" : "en", true));
+on(prt, "click", () => print());
+on(stBtn, "click", () => { if (pan) { pan.hidden = false; sa(stBtn, EX, "true"); hd?.focus(); } });
+on(can, "click", () => hide(true));
+on(D, "keydown", (e) => { if (e.key === "Escape") hide(true); });
+on(fm, "submit", (e) => {
+  e.preventDefault();
+  const tok = inp?.value.trim() || "";
+  if (!tok) return msg("deleteMissingToken", W);
+  msg("deleteSubmitting", I);
+  post("/api/notes/delete", tok).then((r) => {
+    if (!r.ok) return err(r.status);
+    hide(false); if (inp) inp.value = ""; if (lst) lst.hidden = true;
+    msg("deleteSuccess", "status-confirmed");
+  }).catch(() => msg("deleteOffline", W));
+});
 })();
