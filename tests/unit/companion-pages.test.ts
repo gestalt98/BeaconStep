@@ -294,5 +294,14 @@ describe("Notes Privacy Guardrails, Delete Capability Flow, Payload & Dash Hygie
     expect(privacyHtml).not.toContain("\u2013");
     expect(privacyI18nRaw).not.toContain("\u2014");
     expect(privacyI18nRaw).not.toContain("\u2013");
+
+    // S3-FE-02: Courthouse @media print, print buttons, zero hardcoded visible completed chips, clean hero CTA
+    const baseCss = fs.readFileSync(path.join(ROOT, "web/styles/base.css"), "utf8");
+    expect(baseCss).toContain("@media print");
+    expect(stepsHtml).toContain('id="print-checklist-btn"');
+    expect(notesHtml).toContain('id="print-checklist-btn"');
+    expect(stepsHtml).not.toContain('data-i18n="completedChip"');
+    expect(stepsHtml).not.toMatch(/href="#help-handoff"[^>]*data-i18n="primaryButton"/);
+    expect(notesHtml).not.toMatch(/class="status-chip status-confirmed"[^>]*data-i18n="completedChip">/);
   });
 });
