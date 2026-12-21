@@ -66,7 +66,7 @@ describe("Controlled Live Smoke Runner (S2-QA-03)", () => {
     expect(offlineOnly.stderr).toMatch(/CI=true or OFFLINE_ONLY=true/);
   });
 
-  it("verifies <= 5 EN/ES redacted synthetic prompts and UPL boundaries in --dry-run", () => {
+  it("verifies <= 10 EN/ES redacted synthetic prompts (8 Gemini + 2 Groq failover) and UPL boundaries in --dry-run", () => {
     const scriptPath = path.resolve(ROOT, "scripts/run-live-smoke.mjs");
     const result = spawnSync(process.execPath, [scriptPath, "--dry-run"], {
       cwd: ROOT,
@@ -79,12 +79,16 @@ describe("Controlled Live Smoke Runner (S2-QA-03)", () => {
       status: string;
       promptsExecuted: number;
       maxPromptCap: number;
+      geminiPrompts: number;
+      groqPrompts: number;
       telemetryEnabled: boolean;
       results: Array<{ piiVerifiedZero: boolean; uplBoundarySafe: boolean }>;
     };
     expect(parsed.status).toBe("PASS");
-    expect(parsed.promptsExecuted).toBeLessThanOrEqual(5);
-    expect(parsed.maxPromptCap).toBe(5);
+    expect(parsed.promptsExecuted).toBe(10);
+    expect(parsed.maxPromptCap).toBe(10);
+    expect(parsed.geminiPrompts).toBe(8);
+    expect(parsed.groqPrompts).toBe(2);
     expect(parsed.telemetryEnabled).toBe(false);
     expect(parsed.results.every((r) => r.piiVerifiedZero && r.uplBoundarySafe)).toBe(true);
   });
