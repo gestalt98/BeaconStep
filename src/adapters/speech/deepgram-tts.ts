@@ -46,7 +46,7 @@ export class DeepgramTtsAdapter implements TtsAdapter {
     this.voiceEs = options.voiceEs ?? "aura-2-celeste-es";
     this.baseUrl = options.baseUrl ?? "https://api.deepgram.com/v1/speak";
     this.bargeInDebounceMs = options.bargeInDebounceMs ?? SPEECH_TUNING.bargeInDebounceMs;
-    this.fetchImpl = options.fetchImpl ?? globalThis.fetch;
+    this.fetchImpl = options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
   }
 
   async synthesize(
@@ -73,7 +73,8 @@ export class DeepgramTtsAdapter implements TtsAdapter {
     url.searchParams.set("speed", String(pace));
     url.searchParams.set("mip_opt_out", "true");
 
-    const response = await this.fetchImpl(url.toString(), {
+    const fetchFn = this.fetchImpl;
+    const response = await fetchFn(url.toString(), {
       method: "POST",
       headers: {
         Authorization: `Token ${this.apiKey}`,
