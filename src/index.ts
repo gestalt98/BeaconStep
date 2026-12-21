@@ -2,23 +2,45 @@
 // Zero vendor SDK imports; stays within CF Workers Free (128 MB RAM / 10 ms CPU).
 
 import { createHash } from "node:crypto";
+import { createGeminiGroqFailoverAdapter } from "./adapters/llm/failover-llm.js";
+import { createHttpRedactionGate } from "./adapters/redaction/http-redaction-gate.js";
 import {
   D1MilestoneStore,
   type D1DatabaseLike,
 } from "./adapters/store/d1-milestone-store.js";
+import { D1QuotaStore } from "./adapters/store/d1-quota-store.js";
 import {
   TwilioAdapter,
   buildInboundTwiml,
   buildStaticIvrTwiml,
   prewarmRedactor,
 } from "./adapters/telephony/twilio-adapter.js";
+import { createPersistentQuotaGovernor, createQuotaGovernor } from "./core/quota-governor.js";
+import { createTurnHandler } from "./core/turn-handler.js";
 import { createPiiFreeLogger } from "./observability/logger.js";
 import type { CallLocale } from "./ports/index.js";
 import {
   createNotesDeleteHandler,
   createNotesSummaryHandler,
 } from "./routes/notes-delete.js";
-import { scriptA } from "./voice/scripts.js";
+import { deriveAnonId } from "./security/caller-identity.js";
+import { detectPromptInjection, isLegalAdviceRequest } from "./security/injection-guard.js";
+import {
+  MAX_TURN_STATE_TTL_SEC,
+  signTurnStateToken,
+  verifyTurnStateToken,
+  type ReplyTemplateKey,
+} from "./security/turn-state.js";
+import {
+  deleteDataGuidance,
+  intakeDirectory,
+  safeFallback,
+  scriptA,
+  scriptB,
+  scriptC,
+  scriptD,
+  scriptE,
+} from "./voice/scripts.js";
 
 export interface AssetsBindingLike {
   fetch(request: Request | string): Promise<Response>;
@@ -38,6 +60,15 @@ export interface WorkerEnv {
   readonly DELETE_TOKEN_HMAC_KEY?: string;
   readonly ANON_ID_HMAC_KEY?: string;
   readonly TURN_STATE_HMAC_KEY?: string;
+  readonly STATIC_IVR_ONLY?: string;
+  readonly SMS_ENABLED?: string;
+  readonly REDACTOR_TIMEOUT_MS?: string;
+  readonly GEMINI_BASE_URL?: string;
+  readonly GEMINI_MODEL?: string;
+  readonly GEMINI_API_KEY?: string;
+  readonly GROQ_BASE_URL?: string;
+  readonly GROQ_MODEL?: string;
+  readonly GROQ_API_KEY?: string;
   readonly TWILIO_ACCOUNT_SID?: string;
   readonly TWILIO_AUTH_TOKEN?: string;
   readonly TWILIO_FROM_NUMBER?: string;
@@ -49,6 +80,67 @@ export const STRICT_CSP =
 const DEFAULT_BRAND_CACHE = "public, max-age=31536000, immutable";
 const MAX_API_BODY_BYTES = 16 * 1024;
 const WEBHOOK_REPLAY_TTL_SEC = 300;
+const GEMINI_DAILY_LIMIT = 250;
+const GROQ_DAILY_LIMIT = 100;
+
+function escapeXmlInline(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&apos;");
+}
+
+function buildHangupTwiml(text: string, locale: CallLocale): string {
+  const voice = locale === "es-US" ? "Polly.Lupe-Neural" : "Polly.Joanna-Neural";
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    "<Response>",
+    `  <Say voice="${voice}" language="${locale}">${escapeXmlInline(text)}</Say>`,
+    "  <Hangup/>",
+    "</Response>",
+  ].join("\n");
+}
+
+function resolveReplyByKey(key: ReplyTemplateKey, locale: CallLocale): string {
+  switch (key) {
+    case "scriptA":
+      return scriptA("en-US");
+    case "scriptB":
+      return scriptB();
+    case "scriptC":
+      return scriptC(locale);
+    case "scriptD":
+      return scriptD(locale);
+    case "scriptE":
+      return scriptE(locale);
+    case "intakeDirectory":
+      return intakeDirectory(locale);
+    case "deleteDataGuidance":
+      return deleteDataGuidance(locale);
+    case "safeFallback":
+      return safeFallback(locale);
+    case "continuePrompt":
+      return locale === "es-US"
+        ? "Continuamos en español. ¿Con qué le sería más útil empezar hoy?"
+        : "Continuing in English. What would be most helpful to look at today?";
+  }
+}
+
+function isSpanishSwitchIntent(speech: string, digit: string): boolean {
+  if (digit === "2") return true;
+  return /\b(?:espa[nñ]ol|spanish)\b/i.test(speech);
+}
+
+function safeTryDeriveAnonId(rawFrom: string | null, hmacKey: string | undefined): string | null {
+  if (!rawFrom || !hmacKey) return null;
+  try {
+    return deriveAnonId(rawFrom, hmacKey);
+  } catch {
+    return null;
+  }
+}
 
 const PAGE_REWRITES: Readonly<Record<string, string>> = {
   "/steps": "/pages/steps.html",
@@ -300,6 +392,24 @@ export async function handleWorkerRequest(
     }
 
     const log = createPiiFreeLogger((line) => console.log(line));
+    const params = new URLSearchParams(rawBody);
+    const callSid = (params.get("CallSid") ?? "unknown").trim().slice(0, 64);
+    const rawFrom = params.get("From");
+    const digit = (params.get("Digits") ?? "").trim();
+    const speech = (params.get("SpeechResult") ?? "").trim();
+
+    // Instant zero-AI kill switch (Ruling S3-4: prod defaults STATIC_IVR_ONLY="true" until #65 clears)
+    if (env.STATIC_IVR_ONLY === "true") {
+      log({ cid: "static_ivr", stage: "consent", status: "handoff", ms: 0 });
+      return xmlResponse(
+        buildStaticIvrTwiml({
+          actionUrl: `${origin}/ivr/static/dtmf`,
+          digit: digit || null,
+        }),
+        200,
+      );
+    }
+
     if (pathname === "/webhooks/inbound") {
       if (env.REDACTOR_BASE_URL && env.REDACTOR_AUTH_TOKEN) {
         const healthzUrl = `${env.REDACTOR_BASE_URL.replace(/\/+$/, "")}/v1/health`;
@@ -310,24 +420,280 @@ export async function handleWorkerRequest(
           waitUntil: ctx ? (p) => ctx.waitUntil(p) : undefined,
         });
       }
+
+      let isReturnCaller = false;
+      const anonId = safeTryDeriveAnonId(rawFrom, env.ANON_ID_HMAC_KEY);
+      if (anonId && env.DB) {
+        const store = new D1MilestoneStore(env.DB);
+        const existingMilestones = await store.listMilestoneSummaries(anonId);
+        isReturnCaller = existingMilestones.length > 0;
+      }
+
+      const greetingKey: ReplyTemplateKey = isReturnCaller ? "scriptC" : "scriptA";
+      const greeting = isReturnCaller ? scriptC("en-US") : scriptA("en-US");
+      const nowSec = Math.floor(Date.now() / 1000);
+      const turnActionUrl = env.TURN_STATE_HMAC_KEY
+        ? `${origin}/webhooks/turn?st=${encodeURIComponent(
+            signTurnStateToken(
+              {
+                v: 1,
+                callSid,
+                locale: "en-US",
+                consented: false,
+                retryCount: 0,
+                lastAction: "opening",
+                lastReplyKey: greetingKey,
+                exp: nowSec + MAX_TURN_STATE_TTL_SEC,
+              },
+              env.TURN_STATE_HMAC_KEY,
+              nowSec,
+            ),
+          )}`
+        : `${origin}/webhooks/turn`;
+
       log({ cid: "inbound", stage: "consent", status: "ok", ms: 0 });
       const twiml = buildInboundTwiml({
-        greeting: scriptA("en-US"),
+        greeting,
         locale: "en-US",
-        actionUrl: `${origin}/webhooks/turn`,
+        actionUrl: turnActionUrl,
       });
       return xmlResponse(twiml, 200);
     }
 
-    // Fail-safe static IVR handoff for /webhooks/turn until Sprint 3 live voice turn activation
-    const params = new URLSearchParams(rawBody);
-    const digit = params.get("Digits");
-    log({ cid: "turn", stage: "consent", status: "handoff", ms: 0 });
-    const twiml = buildStaticIvrTwiml({
-      actionUrl: `${origin}/ivr/static/dtmf`,
-      digit,
+    // Live multi-turn /webhooks/turn with stateless HMAC turn token (S3-VOICE-01, Ruling S3-7)
+    const nowSec = Math.floor(Date.now() / 1000);
+    const verifiedState = verifyTurnStateToken(
+      url.searchParams.get("st"),
+      env.TURN_STATE_HMAC_KEY,
+      callSid,
+      nowSec,
+    );
+    if (!verifiedState.ok || !env.TURN_STATE_HMAC_KEY) {
+      log({ cid: "turn_invalid_state", stage: "consent", status: "fail_closed", ms: 0 });
+      return xmlResponse(
+        buildStaticIvrTwiml({ actionUrl: `${origin}/ivr/static/dtmf`, digit: digit || null }),
+        200,
+      );
+    }
+
+    const state = verifiedState.payload;
+    const signNextUrl = (next: {
+      locale: CallLocale;
+      consented: boolean;
+      retryCount: number;
+      lastAction: string;
+      lastReplyKey: ReplyTemplateKey;
+    }): string =>
+      `${origin}/webhooks/turn?st=${encodeURIComponent(
+        signTurnStateToken(
+          {
+            v: 1,
+            callSid,
+            locale: next.locale,
+            consented: next.consented,
+            retryCount: next.retryCount,
+            lastAction: next.lastAction,
+            lastReplyKey: next.lastReplyKey,
+            exp: nowSec + MAX_TURN_STATE_TTL_SEC,
+          },
+          env.TURN_STATE_HMAC_KEY!,
+          nowSec,
+        ),
+      )}`;
+
+    // Pre-consent handling: EN->ES switch MUST replay full Script B before consented=true
+    if (!state.consented) {
+      if (digit === "9") {
+        log({ cid: "turn_opt_out", stage: "consent", status: "opt_out", ms: 0 });
+        return xmlResponse(buildHangupTwiml(scriptE(state.locale), state.locale), 200);
+      }
+      if (isSpanishSwitchIntent(speech, digit)) {
+        log({ cid: "turn_lang_es", stage: "consent", status: "ok", ms: 0 });
+        return xmlResponse(
+          buildInboundTwiml({
+            greeting: scriptB(),
+            locale: "es-US",
+            actionUrl: signNextUrl({
+              locale: "es-US",
+              consented: false,
+              retryCount: 0,
+              lastAction: "opening",
+              lastReplyKey: "scriptB",
+            }),
+          }),
+          200,
+        );
+      }
+      if (digit === "0") {
+        log({ cid: "turn_dir", stage: "consent", status: "handoff", ms: 0 });
+        return xmlResponse(
+          buildInboundTwiml({
+            greeting: intakeDirectory(state.locale),
+            locale: state.locale,
+            actionUrl: signNextUrl({
+              locale: state.locale,
+              consented: false,
+              retryCount: 0,
+              lastAction: "handoff",
+              lastReplyKey: "intakeDirectory",
+            }),
+          }),
+          200,
+        );
+      }
+      if (digit === "8") {
+        return xmlResponse(
+          buildInboundTwiml({
+            greeting: resolveReplyByKey(state.lastReplyKey, state.locale),
+            locale: state.locale,
+            actionUrl: signNextUrl({
+              locale: state.locale,
+              consented: false,
+              retryCount: state.retryCount,
+              lastAction: "repeat",
+              lastReplyKey: state.lastReplyKey,
+            }),
+          }),
+          200,
+        );
+      }
+    }
+
+    // Caller stayed on the line past disclosure -> consented=true
+    const effectiveLocale: CallLocale =
+      digit === "2" ? "es-US" : digit === "1" ? "en-US" : state.locale;
+    if (!env.DB || !env.REDACTOR_BASE_URL || !env.REDACTOR_AUTH_TOKEN || !env.GEMINI_API_KEY) {
+      log({ cid: "turn_unconfigured", stage: "redaction", status: "fail_closed", ms: 0 });
+      return xmlResponse(buildHangupTwiml(safeFallback(effectiveLocale), effectiveLocale), 200);
+    }
+
+    const store = new D1MilestoneStore(env.DB);
+    const quotaStore = new D1QuotaStore(env.DB);
+    const geminiQuota = createPersistentQuotaGovernor({
+      service: "gemini_free",
+      dailyLimit: GEMINI_DAILY_LIMIT,
+      store: quotaStore,
     });
-    return xmlResponse(twiml, 200);
+    const groqQuota = env.GROQ_API_KEY
+      ? createPersistentQuotaGovernor({
+          service: "groq_free",
+          dailyLimit: GROQ_DAILY_LIMIT,
+          store: quotaStore,
+        })
+      : createQuotaGovernor({ service: "groq_free", dailyLimit: GROQ_DAILY_LIMIT });
+
+    const redactor = createHttpRedactionGate({
+      endpointUrl: env.REDACTOR_BASE_URL,
+      authToken: env.REDACTOR_AUTH_TOKEN,
+      fetchImpl,
+    });
+    const llm = createGeminiGroqFailoverAdapter({
+      geminiBaseUrl:
+        env.GEMINI_BASE_URL ?? "https://generativelanguage.googleapis.com/v1beta/openai",
+      geminiApiKey: env.GEMINI_API_KEY,
+      geminiModel: env.GEMINI_MODEL ?? "gemini-3.1-flash-lite",
+      geminiQuota,
+      groqBaseUrl: env.GROQ_BASE_URL ?? "https://api.groq.com/openai/v1",
+      groqApiKey: env.GROQ_API_KEY,
+      groqModel: env.GROQ_MODEL ?? "openai/gpt-oss-20b",
+      groqQuota,
+      invokedPostRedactionGate: true,
+      cid: "turn",
+      log,
+      fetchImpl,
+    });
+
+    const parsedRedactorMs = Number.parseInt(env.REDACTOR_TIMEOUT_MS ?? "400", 10);
+    const handler = createTurnHandler({
+      store,
+      redactor,
+      llm,
+      isLegalAdviceRequest,
+      isInjection: (text) => detectPromptInjection(text).blocked,
+      breakerOpen: () => redactor.isOpen(),
+      recordFailure: () => {},
+      log,
+      redactionTimeoutMs: Number.isFinite(parsedRedactorMs) ? parsedRedactorMs : 400,
+    });
+
+    const turnOut = await handler.handleTurn({
+      cid: "turn",
+      idemKey: `turn:${replayHash}`,
+      consented: true,
+      locale: effectiveLocale,
+      text: speech,
+      dtmfDigit: digit || undefined,
+      retryCount: state.retryCount,
+      lastReply: resolveReplyByKey(state.lastReplyKey, effectiveLocale),
+    });
+
+    if (turnOut.action === "delete_data") {
+      const anonId = safeTryDeriveAnonId(rawFrom, env.ANON_ID_HMAC_KEY);
+      if (anonId) {
+        await store.deleteCallerData(anonId);
+      }
+      return xmlResponse(
+        buildInboundTwiml({
+          greeting: turnOut.reply,
+          locale: effectiveLocale,
+          actionUrl: signNextUrl({
+            locale: effectiveLocale,
+            consented: true,
+            retryCount: 0,
+            lastAction: "delete_data",
+            lastReplyKey: "deleteDataGuidance",
+          }),
+        }),
+        200,
+      );
+    }
+
+    if (turnOut.action === "sms_guide") {
+      return xmlResponse(buildHangupTwiml(turnOut.reply, effectiveLocale), 200);
+    }
+
+    if (turnOut.action === "handoff") {
+      if (digit === "0") {
+        // Ruling S3-2: Press 0 reads verified Legal Aid directory with repeat-on-request (8)
+        return xmlResponse(
+          buildInboundTwiml({
+            greeting: intakeDirectory(effectiveLocale),
+            locale: effectiveLocale,
+            actionUrl: signNextUrl({
+              locale: effectiveLocale,
+              consented: true,
+              retryCount: 0,
+              lastAction: "handoff",
+              lastReplyKey: "intakeDirectory",
+            }),
+          }),
+          200,
+        );
+      }
+      return xmlResponse(buildHangupTwiml(turnOut.reply, effectiveLocale), 200);
+    }
+
+    const nextReplyKey: ReplyTemplateKey =
+      turnOut.action === "upl_pivot"
+        ? "scriptD"
+        : turnOut.action === "repeat"
+          ? state.lastReplyKey
+          : "continuePrompt";
+
+    return xmlResponse(
+      buildInboundTwiml({
+        greeting: turnOut.reply,
+        locale: effectiveLocale,
+        actionUrl: signNextUrl({
+          locale: effectiveLocale,
+          consented: true,
+          retryCount: turnOut.retryCount,
+          lastAction: turnOut.action,
+          lastReplyKey: nextReplyKey,
+        }),
+      }),
+      200,
+    );
   }
 
   return jsonResponse({ error: "not_found" }, 404);

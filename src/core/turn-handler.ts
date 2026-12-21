@@ -14,7 +14,7 @@ import { validateLlmOutput } from "../security/injection-guard.js";
 import { matchesDeleteDataTrigger } from "../voice/persona.js";
 import { scripts } from "../voice/scripts.js";
 
-export type TurnAction = "speak" | "handoff" | "sms_guide" | "delete_data" | "repeat";
+export type TurnAction = "speak" | "upl_pivot" | "handoff" | "sms_guide" | "delete_data" | "repeat";
 
 export interface TurnInput {
   readonly cid: string;
@@ -25,6 +25,7 @@ export interface TurnInput {
   readonly dtmfDigit?: string;
   readonly retryCount?: number;
   readonly isReturnCaller?: boolean;
+  readonly lastReply?: string;
 }
 
 export interface TurnOutput {
@@ -157,9 +158,13 @@ export function createTurnHandler(deps: TurnHandlerDeps): TurnHandler {
     }
 
     if (input.dtmfDigit === "8") {
+      const repeated =
+        typeof input.lastReply === "string" && input.lastReply.trim().length > 0
+          ? input.lastReply.trim()
+          : localizedRetryPrompt(input.locale);
       return {
         action: "repeat",
-        reply: localizedRetryPrompt(input.locale),
+        reply: repeated,
         retryCount: currentRetry,
         sendSmsGuide: false,
       };
@@ -211,7 +216,7 @@ export function createTurnHandler(deps: TurnHandlerDeps): TurnHandler {
         ms: elapsedMs(),
       });
       return {
-        action: "handoff",
+        action: "upl_pivot",
         reply: getScriptD(input.locale),
         retryCount: 0,
         sendSmsGuide: false,
@@ -271,7 +276,7 @@ export function createTurnHandler(deps: TurnHandlerDeps): TurnHandler {
           ms: elapsedMs(),
         });
         return {
-          action: "handoff",
+          action: outputCheck.violation === "upl_advice" ? "upl_pivot" : "handoff",
           reply:
             outputCheck.violation === "upl_advice"
               ? getScriptD(input.locale)
