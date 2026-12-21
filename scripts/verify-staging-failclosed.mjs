@@ -1,22 +1,26 @@
 #!/usr/bin/env node
 /**
- * BeaconStep Staging Fail-Closed Chaos, Dual Log Schema & Quota Verification (S2-QA-02)
+ * BeaconStep Staging Fail-Closed Chaos, Dual Log Schema, Replay & Webhook Auth Verification
+ * (S2-QA-02, S3-QA-02)
  *
  * Modes:
- *   --mode=dry-run   Runs 100% offline against an in-process mock redactor fetch handler (zero network/ports).
+ *   --mode=dry-run   Runs 100% offline against an in-process mock redactor + worker fetch handler (zero network/ports).
  *   --mode=live      Runs against live staging Cloud Run redactor (STAGING_REDACTOR_URL + REDACTOR_AUTH_TOKEN)
- *                    and optional staging Worker (STAGING_WORKER_URL). Refuses execution when CI=true or OFFLINE_ONLY=true.
+ *                    and staging Worker (STAGING_WORKER_URL + optional DELETE_TOKEN_HMAC_KEY / TWILIO_AUTH_TOKEN).
+ *                    Refuses execution when CI=true or OFFLINE_ONLY=true.
  *
  * Zero real PII. Zero LLM spend ($0). Strictly allowlisted PII-free output.
  */
 
 import assert from "node:assert/strict";
+import { Buffer } from "node:buffer";
 import { spawnSync } from "node:child_process";
+import { createHmac, randomUUID } from "node:crypto";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
 import process from "node:process";
 import { clearTimeout, setTimeout } from "node:timers";
-import { URL } from "node:url";
+import { URL, URLSearchParams } from "node:url";
 
 const WORKER_LOG_KEYS = ["cid", "ms", "stage", "status"];
 const REDACTOR_LOG_KEYS = ["cid", "entity_count", "ms", "status"];
@@ -47,6 +51,21 @@ function parseArgs(argv) {
     }
   }
   return { mode, timeoutMs };
+}
+
+function signDeleteToken(payload, secret) {
+  const encodedPayload = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const sig = createHmac("sha256", secret).update(encodedPayload, "utf8").digest("base64url");
+  return `${encodedPayload}.${sig}`;
+}
+
+function signTwilioWebhook(authToken, url, formParams) {
+  const sortedKeys = Object.keys(formParams).sort();
+  let signingPayload = url;
+  for (const key of sortedKeys) {
+    signingPayload += key + String(formParams[key] ?? "");
+  }
+  return createHmac("sha1", authToken).update(signingPayload, "utf8").digest("base64");
 }
 
 export function validateAllowlistedLog(record, schema) {
@@ -104,8 +123,10 @@ function getHeader(headers, targetName) {
   return "";
 }
 
-function createDryRunFetch(authToken) {
+function createDryRunFetch(authToken, deleteHmacKey, twilioAuthToken) {
   const emittedLogs = [];
+  const consumedJtis = new Set();
+  const seenWebhookReplays = new Set();
 
   const mockFetch = async (input, init = {}) => {
     const start = performance.now();
@@ -115,17 +136,71 @@ function createDryRunFetch(authToken) {
     const cid = getHeader(init.headers, "x-correlation-id") || "none";
     const providedToken = getHeader(init.headers, "x-redactor-token");
 
-    const jsonResp = (status, body, entityCount = 0, logIt = true) => {
+    const jsonResp = (status, body, entityCount = 0, logIt = true, extraHeaders = {}) => {
       const ms = Number((performance.now() - start).toFixed(2));
       if (logIt) {
         emittedLogs.push({ cid, status, entity_count: entityCount, ms });
       }
       return new globalThis.Response(JSON.stringify(body), {
         status,
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...extraHeaders },
       });
     };
 
+    // Dry-run Worker routes
+    if (parsedUrl.hostname === "dry-run.worker.local") {
+      if (urlPath === "/ivr/static") {
+        return new globalThis.Response(
+          '<?xml version="1.0" encoding="UTF-8"?><Response><Say>Static IVR</Say></Response>',
+          { status: 200, headers: { "Content-Type": "text/xml; charset=utf-8" } },
+        );
+      }
+
+      if (urlPath === "/api/notes/summary" || urlPath === "/api/notes/delete") {
+        const body = JSON.parse(String(init.body || "{}"));
+        const token = String(body.token || "");
+        const parts = token.split(".");
+        if (parts.length !== 2) {
+          return jsonResp(403, { error: "invalid_token" }, 0, false, { "Cache-Control": "no-store" });
+        }
+        const expectedSig = createHmac("sha256", deleteHmacKey).update(parts[0], "utf8").digest("base64url");
+        if (parts[1] !== expectedSig) {
+          return jsonResp(403, { error: "invalid_signature" }, 0, false, { "Cache-Control": "no-store" });
+        }
+        const decoded = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+        if (consumedJtis.has(decoded.jti)) {
+          return jsonResp(410, { error: "token_already_used" }, 0, false, { "Cache-Control": "no-store" });
+        }
+        if (urlPath === "/api/notes/summary") {
+          return jsonResp(200, { status: "ok", milestones: [] }, 0, false, { "Cache-Control": "no-store" });
+        }
+        consumedJtis.add(decoded.jti);
+        return jsonResp(200, { deleted: true }, 0, false, { "Cache-Control": "no-store" });
+      }
+
+      if (urlPath === "/webhooks/inbound") {
+        const sig = getHeader(init.headers, "x-twilio-signature");
+        const rawBody = String(init.body || "");
+        const paramsObj = Object.fromEntries(new URLSearchParams(rawBody).entries());
+        const expectedSig = signTwilioWebhook(twilioAuthToken, String(input), paramsObj);
+        if (!sig || sig !== expectedSig) {
+          return jsonResp(403, { error: "forbidden" }, 0, false);
+        }
+        const replayKey = `${sig}|${rawBody}`;
+        if (seenWebhookReplays.has(replayKey)) {
+          return jsonResp(409, { error: "replay_detected" }, 0, false);
+        }
+        seenWebhookReplays.add(replayKey);
+        return new globalThis.Response(
+          '<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf speech" action="https://dry-run.worker.local/webhooks/turn?st=ok"><Say voice="Polly.Joanna-Neural"><prosody rate="90%">Hi, this is Belen.</prosody></Say></Gather></Response>',
+          { status: 200, headers: { "Content-Type": "text/xml; charset=utf-8" } },
+        );
+      }
+
+      return jsonResp(404, { error: "not_found" }, 0, false);
+    }
+
+    // Dry-run Redactor routes
     if (urlPath === "/openapi.json") {
       return jsonResp(404, { detail: "Not Found" }, 0, false);
     }
@@ -228,14 +303,19 @@ async function runVerification({ mode, timeoutMs }) {
   let dryRunLogs = null;
   let redactorBaseUrl = (process.env.STAGING_REDACTOR_URL || "").replace(/\/+$/, "");
   let redactorToken = process.env.REDACTOR_AUTH_TOKEN || "";
-  const workerBaseUrl = (process.env.STAGING_WORKER_URL || "").replace(/\/+$/, "");
+  let workerBaseUrl = (process.env.STAGING_WORKER_URL || "").replace(/\/+$/, "");
+  let deleteHmacKey = process.env.DELETE_TOKEN_HMAC_KEY || "";
+  let twilioAuthToken = process.env.TWILIO_AUTH_TOKEN || "";
 
   if (mode === "dry-run") {
     redactorToken = "synthetic-dryrun-token-0123456789abcdef";
-    const mock = createDryRunFetch(redactorToken);
+    deleteHmacKey = "synthetic-delete-hmac-key-0123456789abcdef";
+    twilioAuthToken = "synthetic-twilio-auth-token-0123456789abcdef";
+    const mock = createDryRunFetch(redactorToken, deleteHmacKey, twilioAuthToken);
     fetchImpl = mock.mockFetch;
     dryRunLogs = mock.emittedLogs;
     redactorBaseUrl = "https://dry-run.redactor.local";
+    workerBaseUrl = "https://dry-run.worker.local";
   } else if (!redactorBaseUrl || !redactorToken) {
     throw new Error("Missing STAGING_REDACTOR_URL or REDACTOR_AUTH_TOKEN for --mode=live.");
   }
@@ -309,21 +389,132 @@ async function runVerification({ mode, timeoutMs }) {
     );
   }
 
-  // 7. Optional live Worker static IVR + delete no-store check
+  // 7. Staging Worker verification: static IVR, /api/notes/summary + /api/notes/delete 200->410 replay, Twilio HMAC 403/200/409
   let workerVerified = false;
-  if (mode === "live" && workerBaseUrl) {
+  let notesSummary200Verified = false;
+  let notesDelete200To410Verified = false;
+  let twilioWebhookAuthAndReplayVerified = false;
+
+  if (workerBaseUrl) {
     const ivrRes = await fetchImpl(`${workerBaseUrl}/ivr/static`);
     assert.equal(ivrRes.status, 200, "Staging /ivr/static must return 200");
     const ivrXml = await ivrRes.text();
     assert.ok(ivrXml.includes("<Response>") && !ivrXml.includes("<Record"), "Static IVR must have zero <Record> tags");
 
-    const delRes = await fetchImpl(`${workerBaseUrl}/api/notes/delete`, {
+    const invalidDelRes = await fetchImpl(`${workerBaseUrl}/api/notes/delete`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token: "invalid-synthetic-token" }),
     });
-    assert.equal(delRes.status, 403, "Invalid delete token must return 403");
-    assert.match(String(delRes.headers.get("cache-control") || ""), /no-store/i);
+    assert.equal(invalidDelRes.status, 403, "Invalid delete token must return 403");
+    assert.match(String(invalidDelRes.headers.get("cache-control") || ""), /no-store/i);
+
+    if (deleteHmacKey) {
+      const syntheticAnonId = `qa02-synthetic-${randomUUID()}`;
+      const signedToken = signDeleteToken(
+        {
+          anonId: syntheticAnonId,
+          jti: `qa02-jti-${randomUUID()}`,
+          exp: Math.floor(Date.now() / 1000) + 300,
+        },
+        deleteHmacKey,
+      );
+
+      // Summary before delete -> 200, no-store, non-burning, zero raw anonId echoed
+      const summaryRes = await fetchImpl(`${workerBaseUrl}/api/notes/summary`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: signedToken }),
+      });
+      assert.equal(summaryRes.status, 200, `Expected 200 on signed /api/notes/summary, got ${summaryRes.status}`);
+      assert.match(String(summaryRes.headers.get("cache-control") || ""), /no-store/i);
+      const summaryText = await summaryRes.text();
+      assert.ok(!summaryText.includes(syntheticAnonId), "Summary response must never echo raw anonId");
+      const summaryJson = JSON.parse(summaryText);
+      assert.equal(summaryJson.status, "ok");
+      assert.ok(Array.isArray(summaryJson.milestones));
+      notesSummary200Verified = true;
+
+      // First delete -> 200
+      const firstDelRes = await fetchImpl(`${workerBaseUrl}/api/notes/delete`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: signedToken }),
+      });
+      assert.equal(firstDelRes.status, 200, `Expected 200 on first signed delete, got ${firstDelRes.status}`);
+      assert.match(String(firstDelRes.headers.get("cache-control") || ""), /no-store/i);
+
+      // Replay delete -> 410
+      const replayDelRes = await fetchImpl(`${workerBaseUrl}/api/notes/delete`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: signedToken }),
+      });
+      assert.equal(replayDelRes.status, 410, `Expected 410 on replayed delete token, got ${replayDelRes.status}`);
+      assert.match(String(replayDelRes.headers.get("cache-control") || ""), /no-store/i);
+
+      // Summary after delete -> 410
+      const postDelSummaryRes = await fetchImpl(`${workerBaseUrl}/api/notes/summary`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: signedToken }),
+      });
+      assert.equal(
+        postDelSummaryRes.status,
+        410,
+        `Expected 410 on /api/notes/summary after token consumed, got ${postDelSummaryRes.status}`,
+      );
+      notesDelete200To410Verified = true;
+    }
+
+    if (twilioAuthToken) {
+      const inboundUrl = `${workerBaseUrl}/webhooks/inbound`;
+      const formParams = {
+        CallSid: `CA_qa02_${randomUUID().replace(/-/g, "").slice(0, 24)}`,
+        From: "+17075550199",
+        To: "+17075550100",
+      };
+      const formBody = new URLSearchParams(formParams).toString();
+
+      // Unsigned request -> 403
+      const unsignedRes = await fetchImpl(inboundUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: formBody,
+      });
+      assert.equal(unsignedRes.status, 403, `Expected 403 on unsigned /webhooks/inbound, got ${unsignedRes.status}`);
+
+      // Valid Twilio HMAC signature -> 200 TwiML with Belen SSML and zero <Record> tags
+      const sig = signTwilioWebhook(twilioAuthToken, inboundUrl, formParams);
+      const signedRes = await fetchImpl(inboundUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "X-Twilio-Signature": sig,
+        },
+        body: formBody,
+      });
+      assert.equal(signedRes.status, 200, `Expected 200 on signed /webhooks/inbound, got ${signedRes.status}`);
+      const signedXml = await signedRes.text();
+      assert.ok(signedXml.includes("<Response>"), "Signed /webhooks/inbound must return TwiML <Response>");
+      assert.ok(signedXml.includes("<Gather"), "Signed /webhooks/inbound must open <Gather>");
+      assert.ok(signedXml.includes("Polly.Joanna-Neural"), "Signed /webhooks/inbound must use Polly.Joanna-Neural");
+      assert.ok(signedXml.includes('rate="90%"'), "Signed /webhooks/inbound must enforce Belen 90% SSML pace");
+      assert.ok(!signedXml.includes("<Record"), "Signed /webhooks/inbound must never emit <Record>");
+
+      // Exact webhook replay -> 409
+      const replayRes = await fetchImpl(inboundUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "X-Twilio-Signature": sig,
+        },
+        body: formBody,
+      });
+      assert.equal(replayRes.status, 409, `Expected 409 on replayed /webhooks/inbound, got ${replayRes.status}`);
+      twilioWebhookAuthAndReplayVerified = true;
+    }
+
     workerVerified = true;
   }
 
@@ -342,6 +533,9 @@ async function runVerification({ mode, timeoutMs }) {
     dualLogSchemasVerified: true,
     quota95HardStopVerified: true,
     workerStagingVerified: workerVerified,
+    notesSummary200Verified,
+    notesDelete200To410Verified,
+    twilioWebhookAuthAndReplayVerified,
   };
   console.log(JSON.stringify(summary));
 }
