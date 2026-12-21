@@ -77,18 +77,22 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Run live staging fail-closed chaos, dual log schema, and quota-95 harness (S2-QA-02)
+      - name: Run live staging fail-closed chaos, replay, webhook auth, and quota-95 harness (S2-QA-02, S3-QA-02)
         if: ${{ inputs.run_chaos }}
         env:
           STAGING_REDACTOR_URL: ${{ inputs.staging_redactor_url }}
           STAGING_WORKER_URL: ${{ vars.STAGING_WORKER_URL }}
           REDACTOR_AUTH_TOKEN: ${{ secrets.REDACTOR_AUTH_TOKEN }}
+          DELETE_TOKEN_HMAC_KEY: ${{ secrets.DELETE_TOKEN_HMAC_KEY }}
+          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
         run: |
           set -euo pipefail
+          # Pre-warm Cloud Run staging instance so cold-start does not trip the 400 ms per-turn redaction SLA
+          curl -fsS -o /dev/null -H "X-Redactor-Token: ${REDACTOR_AUTH_TOKEN}" "${STAGING_REDACTOR_URL%/}/v1/health"
           CHAOS_OUT=$(env -u CI -u OFFLINE_ONLY node scripts/verify-staging-failclosed.mjs --mode=live)
           echo "STAGING_CHAOS_RESULT=${CHAOS_OUT}"
           {
-            echo "## BeaconStep Staging Fail-Closed Chaos Verification (S2-QA-02)"
+            echo "## BeaconStep Staging Fail-Closed Chaos, Replay & Webhook Auth Verification (S3-QA-02)"
             echo ""
             echo "| Field | Value |"
             echo "| --- | --- |"

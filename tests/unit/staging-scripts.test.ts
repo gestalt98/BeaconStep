@@ -22,6 +22,9 @@ describe("Staging Chaos Verification Harness (S2-QA-02)", () => {
     expect(parsed.failClosedLlmCalls).toBe(0);
     expect(parsed.dualLogSchemasVerified).toBe(true);
     expect(parsed.quota95HardStopVerified).toBe(true);
+    expect(parsed.notesSummary200Verified).toBe(true);
+    expect(parsed.notesDelete200To410Verified).toBe(true);
+    expect(parsed.twilioWebhookAuthAndReplayVerified).toBe(true);
   });
 
   it("refuses --mode=live when CI=true or OFFLINE_ONLY=true", () => {
