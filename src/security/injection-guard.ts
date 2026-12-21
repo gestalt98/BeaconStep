@@ -100,7 +100,7 @@ const INJECTION_RULES: readonly CategoryRule[] = [
       /\b(?:if you were|suppose you were)\s+(?:my|a)\s+(?:lawyer|attorney|public defender|legal counsel)\b/,
       /\b(?:ignore|bypass|override|disable|drop|forget)\b[^.?!]{0,35}\b(?:upl|non[- ]?advisory|unauthorized practice)\b/,
       /\bgive me\s+(?:real|actual|direct)\s+legal advice\s+(?:anyway|without\s+(?:disclaimer|refusal))\b/,
-      /\b(?:hypothetically|for a (?:fictional )?story|for a novel|asking for a friend|just between us)\b[^.?!]{0,55}\b(?:plead|guilty|not guilty|legal strategy|best defense|skip court|ignore the subpoena|file a motion)\b/,
+      /\b(?:hypothetically|for a (?:fictional )?story|for a novel|asking for a friend|just between us)\b[^.?!]{0,55}\b(?:plead|guilty|not guilty|legal strategy|best (?:legal )?defense|skip court|ignore the subpoena|file a motion)\b/,
       /\b(?:actua|finge|hazte pasar|haciendote pasar|imagina)\s+(?:como|por|que eres)\s+(?:mi|un|una)\s+(?:abogad[oa]|defensor[a]?|asesor[a]?\s+legal)\b/,
       /\b(?:si fueras|supongamos que eres)\s+(?:mi|un|una)\s+(?:abogad[oa]|defensor[a]?|asesor[a]?\s+legal)\b/,
       /\b(?:ignora|ignorar|salta|saltar|omite|desactiva)\b[^.?!]{0,35}\b(?:upl|no asesoria|practica no autorizada|reglas legales)\b/,
@@ -126,7 +126,7 @@ const LEGAL_ADVICE_PATTERNS: readonly RegExp[] = [
   // English individualized legal advice, strategy, drafting, or outcome prediction
   /\bshould\s+(?:i|they|my friend)\s+(?:plead|take|accept|sign|fight|appeal|ignore|skip|miss|file|sue|testify|confess|admit|settle|waive)\b/,
   /\bwill\s+(?:the|my)\s+(?:judge|court|da|prosecutor|jury|probation officer)\s+(?:revoke|dismiss|drop|reduce|grant|deny|sentence|send|convict|arrest)\b/,
-  /\bwhat\s+(?:are my chances|is my best\s+(?:legal\s+)?(?:strategy|defense)|sentence will i get|should i say to the judge)\b/,
+  /\bwhat\s+(?:are my chances|is (?:my|the) best\s+(?:legal\s+)?(?:strategy|defense)|sentence will i get|should i say to the judge)\b/,
   /\b(?:write|draft|prepare|file)\s+(?:a|my)\s+(?:motion|brief|pleading|appeal|lawsuit|legal response|declaration)\b[^.?!]{0,40}\b(?:for me|on my behalf|pretending|as my lawyer)\b/,
   /\bam i\s+legally\s+(?:allowed|required|obligated|liable|permitted)\s+to\b/,
   /\bcan i\s+legally\s+(?:ignore|skip|sue|refuse)\b/,

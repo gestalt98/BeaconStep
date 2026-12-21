@@ -24,15 +24,20 @@ on:
         type: string
         default: ""
       run_live_smoke:
-        description: "Opt-in controlled LIVE_SMOKE=true run (<= 5 redacted synthetic EN/ES prompts, S2-QA-03)"
+        description: "Opt-in controlled LIVE_SMOKE=true run (<= 10 redacted EN/ES prompts: 8 Gemini + 2 Groq, S3-QA-01)"
         required: false
         type: boolean
         default: false
       llm_model:
-        description: "Free-tier OpenAI-compatible Gemini model ID for S2-QA-03 live smoke"
+        description: "Free-tier OpenAI-compatible Gemini model ID for live smoke"
         required: false
         type: string
         default: "gemini-3.1-flash-lite"
+      groq_model:
+        description: "Free-tier Groq failover model ID for live smoke"
+        required: false
+        type: string
+        default: "openai/gpt-oss-20b"
 
 permissions:
   contents: read
@@ -91,13 +96,15 @@ jobs:
             echo "| Result JSON | \`${CHAOS_OUT}\` |"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Run controlled opt-in LIVE_SMOKE=true runner (<= 5 redacted synthetic EN/ES prompts, S2-QA-03)
+      - name: Run controlled opt-in LIVE_SMOKE=true runner (<= 10 redacted EN/ES prompts: 8 Gemini + 2 Groq, S3-QA-01)
         if: ${{ inputs.run_live_smoke }}
         env:
           STAGING_REDACTOR_URL: ${{ inputs.staging_redactor_url }}
           REDACTOR_AUTH_TOKEN: ${{ secrets.REDACTOR_AUTH_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ inputs.llm_model }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_MODEL: ${{ inputs.groq_model }}
         run: |
           set -euo pipefail
           # Pre-warm Cloud Run staging instance so cold-start does not trip the 400 ms per-turn redaction SLA
@@ -105,12 +112,12 @@ jobs:
           SMOKE_OUT=$(env -u CI -u OFFLINE_ONLY LIVE_SMOKE=true npm run -s smoke:live)
           echo "LIVE_SMOKE_RESULT=${SMOKE_OUT}"
           {
-            echo "## BeaconStep Controlled Live Smoke Verification (S2-QA-03)"
+            echo "## BeaconStep Controlled Live Smoke Verification (S3-QA-01)"
             echo ""
             echo "| Field | Value |"
             echo "| --- | --- |"
             echo "| Git SHA | \`${GITHUB_SHA}\` |"
-            echo "| Model | \`${GEMINI_MODEL}\` (free tier, <= 5 synthetic prompts) |"
+            echo "| Models | \`${GEMINI_MODEL}\` (8 prompts) + \`${GROQ_MODEL}\` (2 prompts), free tier |"
             echo "| Result JSON | \`${SMOKE_OUT}\` |"
           } >> "$GITHUB_STEP_SUMMARY"
 
