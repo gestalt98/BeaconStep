@@ -73,7 +73,7 @@ export class OpenAiCompatLlmAdapter implements LlmAdapter {
     this.apiKey = options.apiKey.trim();
     this.model = options.model;
     this.quotaGovernor = options.quotaGovernor;
-    this.fetchImpl = options.fetchImpl ?? fetch;
+    this.fetchImpl = options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
   }
 
   async generate(redactedPrompt: string, locale: CallLocale, timeoutMs: number): Promise<string> {
@@ -103,7 +103,8 @@ export class OpenAiCompatLlmAdapter implements LlmAdapter {
       }
     }
 
-    const response = await this.fetchImpl(`${this.baseUrl}/chat/completions`, {
+    const fetchFn = this.fetchImpl;
+    const response = await fetchFn(`${this.baseUrl}/chat/completions`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${this.apiKey}`,

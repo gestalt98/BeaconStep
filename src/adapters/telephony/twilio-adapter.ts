@@ -326,7 +326,7 @@ export class TwilioAdapter implements TelephonyAdapter {
       "",
     );
     this.webhookBaseUrl = options.webhookBaseUrl;
-    this.fetchImpl = options.fetchImpl ?? globalThis.fetch;
+    this.fetchImpl = options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
     this.verifySignatureFn = options.verifySignature ?? defaultVerifyTwilioSignature;
   }
 
@@ -383,7 +383,8 @@ export class TwilioAdapter implements TelephonyAdapter {
       Body: body,
     });
 
-    const response = await this.fetchImpl(endpoint, {
+    const fetchFn = this.fetchImpl;
+    const response = await fetchFn(endpoint, {
       method: "POST",
       headers: {
         Authorization: `Basic ${Buffer.from(`${this.accountSid}:${this.authToken}`, "utf8").toString("base64")}`,
@@ -418,7 +419,8 @@ export class TwilioAdapter implements TelephonyAdapter {
     const endpoint = `${this.apiBaseUrl}/Accounts/${encodeURIComponent(this.accountSid)}/Calls/${encodeURIComponent(callSid)}.json`;
     const form = new URLSearchParams({ Twiml: twiml });
 
-    const response = await this.fetchImpl(endpoint, {
+    const fetchFn = this.fetchImpl;
+    const response = await fetchFn(endpoint, {
       method: "POST",
       headers: {
         Authorization: `Basic ${Buffer.from(`${this.accountSid}:${this.authToken}`, "utf8").toString("base64")}`,

@@ -153,4 +153,41 @@ describe("FailoverLlmAdapter: Gemini -> Groq -> safeFallback (S3-ARCH-03)", () =
         }),
     ).toThrow(/telemetryEnabled=false/);
   });
+
+  it("never triggers Cloudflare Workers Illegal invocation when calling default globalThis.fetch", async () => {
+    const originalFetch = globalThis.fetch;
+    const strictWorkersFetch = function (
+      this: unknown,
+      _input: RequestInfo | URL,
+      _init?: RequestInit,
+    ): Promise<Response> {
+      if (this !== undefined && this !== globalThis) {
+        throw new TypeError("Illegal invocation");
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({ choices: [{ message: { content: "Safe checklist from workers fetch." } }] }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+    } as typeof fetch;
+
+    globalThis.fetch = strictWorkersFetch;
+    try {
+      const adapter = createGeminiGroqFailoverAdapter({
+        geminiBaseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+        geminiApiKey: "synthetic-gemini-key",
+        geminiQuota: createQuotaGovernor({ service: "gemini_free", dailyLimit: 250 }),
+        groqBaseUrl: "https://api.groq.com/openai/v1",
+        groqApiKey: "synthetic-groq-key",
+        groqQuota: createQuotaGovernor({ service: "groq_free", dailyLimit: 100 }),
+        invokedPostRedactionGate: true,
+      });
+
+      const reply = await adapter.generate("What documents help prepare for housing court?", "en-US", 2500);
+      expect(reply).toBe("Safe checklist from workers fetch.");
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
 });

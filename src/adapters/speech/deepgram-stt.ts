@@ -61,7 +61,7 @@ export class DeepgramSttAdapter implements SttAdapter {
     this.model = options.model ?? "nova-2";
     this.endpointingMs = options.endpointingMs ?? SPEECH_TUNING.endpointingMs;
     this.baseUrl = options.baseUrl ?? "https://api.deepgram.com/v1/listen";
-    this.fetchImpl = options.fetchImpl ?? globalThis.fetch;
+    this.fetchImpl = options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
   }
 
   async transcribe(pcm: Uint8Array, locale: CallLocale, timeoutMs: number): Promise<string> {
@@ -74,7 +74,8 @@ export class DeepgramSttAdapter implements SttAdapter {
     url.searchParams.set("encoding", "linear16");
     url.searchParams.set("sample_rate", "8000");
 
-    const response = await this.fetchImpl(url.toString(), {
+    const fetchFn = this.fetchImpl;
+    const response = await fetchFn(url.toString(), {
       method: "POST",
       headers: {
         Authorization: `Token ${this.apiKey}`,
