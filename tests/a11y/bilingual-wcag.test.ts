@@ -247,7 +247,10 @@ describe("Option 5 brand assets, landmarks, 48px targets, lang switcher, and 320
       "web/pages/about.html",
     ]) {
       const html = readUtf8(page);
-      expect(html).toMatch(/<html lang="en"(?:\s+data-theme="dark")?>/);
+      expect(html).toContain('<html lang="en" data-theme="dark">');
+      expect(html).toContain('id="theme-toggle"');
+      expect(html).toContain("data-brand-lockup");
+      expect(html).toContain("data-brand-seal");
       expect(html).toContain("<header>");
       expect(html).toContain("<nav ");
       expect(html).toContain('<main id="main-content"');
