@@ -32,13 +32,15 @@ const VALID_REPLY_KEYS: ReadonlySet<string> = new Set<ReplyTemplateKey>([
 ]);
 
 export interface TurnStatePayload {
-  readonly v: 1;
+  readonly v: 1 | 2;
   readonly callSid: string;
   readonly locale: CallLocale;
   readonly consented: boolean;
   readonly retryCount: number;
   readonly lastAction: string;
   readonly lastReplyKey: ReplyTemplateKey;
+  readonly ivrOnlyOverride?: boolean;
+  readonly pinMode?: boolean;
   readonly exp: number;
 }
 
@@ -59,7 +61,7 @@ export function signTurnStateToken(
     throw new Error("TURN_STATE_HMAC_KEY is required");
   }
   if (
-    payload.v !== 1 ||
+    (payload.v !== 1 && payload.v !== 2) ||
     !payload.callSid ||
     (payload.locale !== "en-US" && payload.locale !== "es-US") ||
     typeof payload.consented !== "boolean" ||
@@ -71,16 +73,30 @@ export function signTurnStateToken(
     throw new Error("Invalid turn state payload");
   }
   const boundedExp = Math.min(Math.floor(payload.exp), nowSec + MAX_TURN_STATE_TTL_SEC);
-  const canonical: TurnStatePayload = {
-    v: 1,
-    callSid: payload.callSid.slice(0, 64),
-    locale: payload.locale,
-    consented: payload.consented,
-    retryCount: payload.retryCount,
-    lastAction: payload.lastAction.slice(0, 32),
-    lastReplyKey: payload.lastReplyKey,
-    exp: boundedExp,
-  };
+  const canonical: TurnStatePayload =
+    payload.v === 2
+      ? {
+          v: 2,
+          callSid: payload.callSid.slice(0, 64),
+          locale: payload.locale,
+          consented: payload.consented,
+          retryCount: payload.retryCount,
+          lastAction: payload.lastAction.slice(0, 32),
+          lastReplyKey: payload.lastReplyKey,
+          ivrOnlyOverride: payload.ivrOnlyOverride === true,
+          pinMode: payload.pinMode === true,
+          exp: boundedExp,
+        }
+      : {
+          v: 1,
+          callSid: payload.callSid.slice(0, 64),
+          locale: payload.locale,
+          consented: payload.consented,
+          retryCount: payload.retryCount,
+          lastAction: payload.lastAction.slice(0, 32),
+          lastReplyKey: payload.lastReplyKey,
+          exp: boundedExp,
+        };
   const encoded = Buffer.from(JSON.stringify(canonical), "utf8").toString("base64url");
   const sig = hmacBase64Url(secret.trim(), encoded);
   return `${encoded}.${sig}`;
@@ -117,7 +133,7 @@ export function verifyTurnStateToken(
   }
   const rec = parsed as Record<string, unknown>;
   if (
-    rec.v !== 1 ||
+    (rec.v !== 1 && rec.v !== 2) ||
     typeof rec.callSid !== "string" ||
     rec.callSid.length === 0 ||
     (rec.locale !== "en-US" && rec.locale !== "es-US") ||
@@ -144,13 +160,15 @@ export function verifyTurnStateToken(
   return {
     ok: true,
     payload: {
-      v: 1,
+      v: rec.v,
       callSid: rec.callSid,
       locale: rec.locale,
       consented: rec.consented,
       retryCount: rec.retryCount,
       lastAction: rec.lastAction,
       lastReplyKey: rec.lastReplyKey as ReplyTemplateKey,
+      ivrOnlyOverride: rec.v === 2 ? rec.ivrOnlyOverride === true : false,
+      pinMode: rec.v === 2 ? rec.pinMode === true : false,
       exp: rec.exp,
     },
   };

@@ -53,6 +53,25 @@ export class D1MilestoneStore implements MilestoneStore {
       .run();
   }
 
+  async incrementLockoutCounter(key: string, ttlSec: number): Promise<number> {
+    const now = this.nowSec();
+    const expiresAt = now + Math.max(1, Math.floor(ttlSec));
+    await this.db
+      .prepare(
+        "INSERT INTO idempotency_keys (idem_key, status, expires_at) VALUES (?, 1, ?) " +
+          "ON CONFLICT(idem_key) DO UPDATE SET " +
+          "status = CASE WHEN expires_at <= ? THEN 1 ELSE status + 1 END, " +
+          "expires_at = CASE WHEN expires_at <= ? THEN excluded.expires_at ELSE expires_at END",
+      )
+      .bind(key, expiresAt, now, now)
+      .run();
+    const row = await this.db
+      .prepare("SELECT status FROM idempotency_keys WHERE idem_key = ? AND expires_at > ?")
+      .bind(key, now)
+      .first<{ status: number }>();
+    return typeof row?.status === "number" ? row.status : 1;
+  }
+
   async upsertMilestone(anonId: string, step: string, dueIso?: string): Promise<void> {
     const updatedAt = new Date(this.nowSec() * 1000).toISOString();
     await this.db

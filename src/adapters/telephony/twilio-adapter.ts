@@ -131,6 +131,28 @@ export function buildPressZeroDirectoryTwiml(options: {
   });
 }
 
+export function buildPinGatherTwiml(options: {
+  readonly actionUrl: string;
+  readonly locale?: CallLocale;
+}): string {
+  const sayLang: CallLocale = options.locale === "es-US" ? "es-US" : "en-US";
+  const voice = sayLang === "es-US" ? "Polly.Lupe-Neural" : "Polly.Joanna-Neural";
+  const prompt =
+    sayLang === "es-US"
+      ? "Por favor ingrese su código de acceso seguido de numeral."
+      : "Please enter your access code followed by pound.";
+  const actionUrl = escapeXml(options.actionUrl);
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    "<Response>",
+    `  <Gather input="dtmf" finishOnKey="#" numDigits="8" timeout="10" action="${actionUrl}" method="POST">`,
+    `    <Say voice="${voice}" language="${sayLang}">${formatBelenSsml(prompt)}</Say>`,
+    "  </Gather>",
+    `  <Redirect method="POST">${actionUrl}</Redirect>`,
+    "</Response>",
+  ].join("\n");
+}
+
 export interface StaticIvrTwimlOptions {
   readonly actionUrl: string;
   readonly digit?: string | null;
