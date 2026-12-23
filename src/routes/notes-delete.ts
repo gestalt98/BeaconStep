@@ -1,9 +1,38 @@
 // Signed single-use capability-token route for POST /api/notes/delete (S1-ARCH-04, Ruling 8).
 // Never accepts or echoes raw anonId in URL params, request bodies, or responses.
 
-import { createHmac } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import type { DeleteCapabilityPayload, MilestoneStore } from "../ports/index.js";
 import { timingSafeEqualStr } from "../security/webhook-auth.js";
+
+export const MAX_SHORT_NOTE_CODE_TTL_SEC = 7 * 24 * 60 * 60;
+const SHORT_CODE_REGEX = /^[A-Za-z0-9_-]{16,32}$/;
+
+export function generateShortNoteCode(): string {
+  return randomBytes(12).toString("base64url");
+}
+
+export function hashShortNoteCode(code: string): string {
+  return createHash("sha256").update(code.trim(), "utf8").digest("hex");
+}
+
+export async function mintShortNoteCode(
+  store: MilestoneStore,
+  anonId: string,
+  ttlSec: number = MAX_SHORT_NOTE_CODE_TTL_SEC,
+  nowSec: number = Math.floor(Date.now() / 1000),
+): Promise<{ readonly code: string; readonly expiresAtIso: string }> {
+  if (!anonId || !store.createNoteCode) {
+    throw new Error("Short note code minting requires anonId and note_codes store support");
+  }
+  const boundedTtl = Math.min(Math.max(60, Math.floor(ttlSec)), MAX_SHORT_NOTE_CODE_TTL_SEC);
+  const code = generateShortNoteCode();
+  const codeHash = hashShortNoteCode(code);
+  const jti = `nc_${randomBytes(8).toString("hex")}`;
+  const expiresAtIso = new Date((nowSec + boundedTtl) * 1000).toISOString();
+  await store.createNoteCode(codeHash, anonId, jti, expiresAtIso);
+  return { code, expiresAtIso };
+}
 
 function toBase64Url(input: string): string {
   return Buffer.from(input, "utf8").toString("base64url");
@@ -130,11 +159,37 @@ export function createNotesDeleteHandler(deps: NotesDeleteHandlerDeps) {
     if ("anonId" in rec || "anon_id" in rec) {
       return jsonResponse(400, { error: "raw_anon_id_forbidden" });
     }
-    if (typeof rec.token !== "string" || rec.token.trim().length === 0) {
+    const rawCode = typeof rec.code === "string" ? rec.code.trim() : "";
+    const rawToken = typeof rec.token === "string" ? rec.token.trim() : "";
+    if (rawCode.length === 0 && rawToken.length === 0) {
       return jsonResponse(400, { error: "missing_token" });
     }
 
-    const verified = verifyDeleteCapabilityToken(rec.token.trim(), deps.tokenSecret, getNowSec());
+    if (rawCode.length > 0) {
+      if (!SHORT_CODE_REGEX.test(rawCode)) {
+        return jsonResponse(403, { error: "invalid_code" });
+      }
+      if (!deps.store.resolveNoteCode || !deps.store.consumeNoteCode) {
+        return jsonResponse(500, { error: "code_store_unavailable" });
+      }
+      const codeHash = hashShortNoteCode(rawCode);
+      const record = await deps.store.resolveNoteCode(codeHash);
+      if (!record) {
+        return jsonResponse(403, { error: "invalid_code" });
+      }
+      const nowIso = new Date(getNowSec() * 1000).toISOString();
+      if (record.consumedAtIso !== null || record.expiresAtIso <= nowIso) {
+        return jsonResponse(410, { error: "code_already_used_or_expired" });
+      }
+      const consumed = await deps.store.consumeNoteCode(codeHash);
+      if (!consumed.consumed || !consumed.anonId) {
+        return jsonResponse(410, { error: "code_already_used_or_expired" });
+      }
+      await deps.store.deleteCallerData(consumed.anonId);
+      return jsonResponse(200, { deleted: true });
+    }
+
+    const verified = verifyDeleteCapabilityToken(rawToken, deps.tokenSecret, getNowSec());
     if (!verified.ok) {
       return jsonResponse(verified.status, { error: verified.error });
     }
@@ -181,11 +236,32 @@ export function createNotesSummaryHandler(deps: NotesDeleteHandlerDeps) {
     if ("anonId" in rec || "anon_id" in rec) {
       return jsonResponse(400, { error: "raw_anon_id_forbidden" });
     }
-    if (typeof rec.token !== "string" || rec.token.trim().length === 0) {
+    const rawCode = typeof rec.code === "string" ? rec.code.trim() : "";
+    const rawToken = typeof rec.token === "string" ? rec.token.trim() : "";
+    if (rawCode.length === 0 && rawToken.length === 0) {
       return jsonResponse(400, { error: "missing_token" });
     }
 
-    const verified = verifyDeleteCapabilityToken(rec.token.trim(), deps.tokenSecret, getNowSec());
+    if (rawCode.length > 0) {
+      if (!SHORT_CODE_REGEX.test(rawCode)) {
+        return jsonResponse(403, { error: "invalid_code" });
+      }
+      if (!deps.store.resolveNoteCode || !deps.store.listMilestoneSummaries) {
+        return jsonResponse(500, { error: "summary_store_unavailable" });
+      }
+      const record = await deps.store.resolveNoteCode(hashShortNoteCode(rawCode));
+      if (!record) {
+        return jsonResponse(403, { error: "invalid_code" });
+      }
+      const nowIso = new Date(getNowSec() * 1000).toISOString();
+      if (record.consumedAtIso !== null || record.expiresAtIso <= nowIso) {
+        return jsonResponse(410, { error: "code_already_used_or_expired" });
+      }
+      const milestones = await deps.store.listMilestoneSummaries(record.anonId);
+      return jsonResponse(200, { status: "ok", milestones });
+    }
+
+    const verified = verifyDeleteCapabilityToken(rawToken, deps.tokenSecret, getNowSec());
     if (!verified.ok) {
       return jsonResponse(verified.status, { error: verified.error });
     }

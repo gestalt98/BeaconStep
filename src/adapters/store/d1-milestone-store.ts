@@ -1,7 +1,7 @@
 // D1 / SQLite Minimized Milestone Store Adapter (S1-ARCH-04, ADR-001)
 // Parameterized SQL queries only; zero raw transcript or PII columns.
 
-import type { MilestoneStore, MilestoneSummaryItem } from "../../ports/index.js";
+import type { MilestoneStore, MilestoneSummaryItem, NoteCodeRecord } from "../../ports/index.js";
 
 export interface D1PreparedStatementLike {
   bind(...values: unknown[]): D1PreparedStatementLike;
@@ -90,6 +90,68 @@ export class D1MilestoneStore implements MilestoneStore {
 
   async deleteCallerData(anonId: string): Promise<void> {
     await this.db.prepare("DELETE FROM milestones WHERE anon_id = ?").bind(anonId).run();
+    try {
+      await this.db.prepare("DELETE FROM note_codes WHERE anon_id = ?").bind(anonId).run();
+    } catch (err) {
+      if (!String(err).includes("no such table")) {
+        throw err;
+      }
+    }
+  }
+
+  async createNoteCode(
+    codeHash: string,
+    anonId: string,
+    jti: string,
+    expiresAtIso: string,
+  ): Promise<void> {
+    await this.db
+      .prepare(
+        "INSERT INTO note_codes (code_hash, anon_id, jti, expires_at, consumed_at) VALUES (?, ?, ?, ?, NULL)",
+      )
+      .bind(codeHash, anonId, jti, expiresAtIso)
+      .run();
+  }
+
+  async resolveNoteCode(codeHash: string): Promise<NoteCodeRecord | null> {
+    const row = await this.db
+      .prepare(
+        "SELECT anon_id, jti, expires_at, consumed_at FROM note_codes WHERE code_hash = ?",
+      )
+      .bind(codeHash)
+      .first<{
+        anon_id: string;
+        jti: string;
+        expires_at: string;
+        consumed_at: string | null;
+      }>();
+    if (!row || typeof row.anon_id !== "string") {
+      return null;
+    }
+    return {
+      anonId: row.anon_id,
+      jti: row.jti,
+      expiresAtIso: row.expires_at,
+      consumedAtIso: row.consumed_at ?? null,
+    };
+  }
+
+  async consumeNoteCode(codeHash: string): Promise<{ consumed: boolean; anonId: string | null }> {
+    const nowIso = new Date(this.nowSec() * 1000).toISOString();
+    const record = await this.resolveNoteCode(codeHash);
+    if (!record) {
+      return { consumed: false, anonId: null };
+    }
+    const res = await this.db
+      .prepare(
+        "UPDATE note_codes SET consumed_at = ? WHERE code_hash = ? AND consumed_at IS NULL AND expires_at > ?",
+      )
+      .bind(nowIso, codeHash, nowIso)
+      .run();
+    return {
+      consumed: (res.meta?.changes ?? 0) === 1,
+      anonId: record.anonId,
+    };
   }
 
   async isDeleteTokenConsumed(jti: string): Promise<boolean> {
@@ -115,7 +177,11 @@ export class D1MilestoneStore implements MilestoneStore {
     return (result.meta?.changes ?? 0) === 1;
   }
 
-  async pruneExpiredRecords(): Promise<{ deletedIdemKeys: number; deletedDeleteTokens: number }> {
+  async pruneExpiredRecords(): Promise<{
+    deletedIdemKeys: number;
+    deletedDeleteTokens: number;
+    deletedNoteCodes: number;
+  }> {
     const now = this.nowSec();
     const nowIso = new Date(now * 1000).toISOString();
     const idemRes = await this.db
@@ -126,9 +192,22 @@ export class D1MilestoneStore implements MilestoneStore {
       .prepare("DELETE FROM delete_tokens WHERE expires_at <= ?")
       .bind(nowIso)
       .run();
+    let deletedNoteCodes = 0;
+    try {
+      const codeRes = await this.db
+        .prepare("DELETE FROM note_codes WHERE expires_at <= ?")
+        .bind(nowIso)
+        .run();
+      deletedNoteCodes = codeRes.meta?.changes ?? 0;
+    } catch (err) {
+      if (!String(err).includes("no such table")) {
+        throw err;
+      }
+    }
     return {
       deletedIdemKeys: idemRes.meta?.changes ?? 0,
       deletedDeleteTokens: tokenRes.meta?.changes ?? 0,
+      deletedNoteCodes,
     };
   }
 }
