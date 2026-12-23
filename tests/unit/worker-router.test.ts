@@ -28,7 +28,9 @@ function createDiskAssets(): AssetsBindingLike {
             ? "text/css; charset=utf-8"
             : filePath.endsWith(".js")
               ? "application/javascript; charset=utf-8"
-              : "image/png";
+              : filePath.endsWith(".woff2")
+                ? "font/woff2"
+                : "image/png";
         return new Response(bytes, { status: 200, headers: { "Content-Type": contentType } });
       } catch {
         return new Response("Not Found", { status: 404 });
@@ -89,6 +91,15 @@ describe("Cloudflare Worker Router (S2-ARCH-02)", () => {
     );
     expect(brandRes.status).toBe(200);
     expect(brandRes.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+
+    const fontRes = await handleWorkerRequest(
+      new Request("https://staging.beaconstep.org/assets/fonts/atkinson-hyperlegible-next-latin-400.woff2"),
+      env,
+    );
+    expect(fontRes.status).toBe(200);
+    expect(fontRes.headers.get("Content-Type")).toBe("font/woff2");
+    expect(fontRes.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+    expect(fontRes.headers.get("Content-Security-Policy")).toContain("font-src 'self'");
 
     // Ensure /content/* i18n mirrors are not publicly exposed as routes
     const blockedMirror = await handleWorkerRequest(

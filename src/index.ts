@@ -76,7 +76,7 @@ export interface WorkerEnv {
 }
 
 export const STRICT_CSP =
-  "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'self'";
+  "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'";
 
 const DEFAULT_BRAND_CACHE = "public, max-age=31536000, immutable";
 const MAX_API_BODY_BYTES = 16 * 1024;
@@ -193,7 +193,8 @@ function isAllowedStaticAssetPath(pathname: string): boolean {
   return (
     pathname.startsWith("/styles/") ||
     pathname.startsWith("/scripts/") ||
-    pathname.startsWith("/assets/brand/")
+    pathname.startsWith("/assets/brand/") ||
+    pathname.startsWith("/assets/fonts/")
   );
 }
 
@@ -251,9 +252,10 @@ export async function handleWorkerRequest(
       return jsonResponse({ error: "assets_unavailable" }, 503);
     }
     const assetRes = await env.ASSETS.fetch(request);
-    const cacheExtra = pathname.startsWith("/assets/brand/")
-      ? { "Cache-Control": env.BRAND_ASSET_CACHE_CONTROL ?? DEFAULT_BRAND_CACHE }
-      : undefined;
+    const cacheExtra =
+      pathname.startsWith("/assets/brand/") || pathname.startsWith("/assets/fonts/")
+        ? { "Cache-Control": env.BRAND_ASSET_CACHE_CONTROL ?? DEFAULT_BRAND_CACHE }
+        : undefined;
     return withSecurityHeaders(assetRes, cacheExtra);
   }
 

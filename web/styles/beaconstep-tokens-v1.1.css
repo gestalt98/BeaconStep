@@ -1,20 +1,24 @@
 /*
- * BeaconStep Brand Identity v1.1 - Coastal California Design Tokens
+ * BeaconStep Brand Identity v1.1 - Coastal California & Post-Modern Institutional Tokens
  * Initiative: BeaconStep (beaconstep.org)
  * Approved Logo Mark: Option 5 (/assets/brand/)
+ * Option C Dark-Mode-First Default ([data-theme="dark"] default, [data-theme="light"] toggle)
  *
  * CRITICAL WCAG 2.1 CONTRAST RULE FOR --bs-lighthouse-amber-bright (#D9822B):
  * - #D9822B on #1B365D (--bs-harbor-navy) is 4.14:1.
  *   It FAILS WCAG 2.1 AA (4.5:1) for normal text.
  *   Use #D9822B on #1B365D for large text (>= 18.66px bold or >= 24px regular)
- *   and non-text UI accents/borders ONLY.
+ *   and non-text UI accents/focus rings (passes SC 1.4.11 >= 3.0:1) ONLY.
  * - #D9822B on #12243F (--bs-harbor-navy-dark) is 5.32:1.
  *   It PASSES WCAG 2.1 AA (4.5:1) for normal text.
  *   Always pair normal-size #D9822B text with #12243F (--bs-harbor-navy-dark).
+ * - Dark-mode :focus-visible uses #D9822B (5.32:1 on #12243F, 4.14:1 on #1B365D);
+ *   Light-mode :focus-visible uses #A0510A (5.84:1 on #FAF8F5).
  */
 
-:root {
-  /* Coastal California Colorway (14 core v1.1 tokens + neutral/tint helpers) */
+:root,
+[data-theme="dark"] {
+  /* Coastal California Colorway (14 core v1.1 tokens + white and amber tint) */
   --bs-harbor-navy: #1B365D;
   --bs-harbor-navy-dark: #12243F;
   --bs-lighthouse-amber: #A0510A;
@@ -32,20 +36,21 @@
   --bs-pure-white: #FFFFFF;
   --bs-amber-tint: #FDF4E7;
 
-  /* Semantic Color Aliases */
-  --bs-bg-page: var(--bs-linen-white);
-  --bs-bg-surface: var(--bs-soft-stone);
-  --bs-bg-card: var(--bs-pure-white);
+  /* Option C Dark-Mode-First Semantic Color Aliases (Default) */
+  --bs-bg-page: var(--bs-harbor-navy-dark);
+  --bs-bg-surface: var(--bs-harbor-navy);
+  --bs-bg-card: var(--bs-harbor-navy);
   --bs-bg-brand: var(--bs-harbor-navy);
   --bs-bg-dark: var(--bs-harbor-navy-dark);
-  --bs-text-primary: var(--bs-deep-slate);
-  --bs-text-secondary: var(--bs-coastal-fog);
+  --bs-text-primary: var(--bs-linen-white);
+  --bs-text-heading: var(--bs-pure-white);
+  --bs-text-secondary: var(--bs-warm-pebble);
   --bs-text-on-dark: var(--bs-linen-white);
   --bs-text-accent-light: var(--bs-lighthouse-amber);
   /* Use --bs-text-accent-dark ONLY on --bs-harbor-navy-dark (#12243F, 5.32:1 AA) */
   --bs-text-accent-dark: var(--bs-lighthouse-amber-bright);
-  --bs-border-subtle: var(--bs-warm-pebble);
-  --bs-border-strong: var(--bs-driftwood-border);
+  --bs-border-subtle: var(--bs-driftwood-border);
+  --bs-border-strong: var(--bs-warm-pebble);
 
   /* Status Aliases */
   --bs-status-confirmed-fg: var(--bs-eucalyptus-sage);
@@ -94,20 +99,37 @@
   --bs-space-10: 2.5rem;
   --bs-space-12: 3rem;
 
-  /* Layout & Touch Targets */
+  /* Post-Modern Institutional Layout, Hairlines & Restrained Geometry (0px to 4px) */
   --bs-reading-max: 680px;
   --bs-container-max: 960px;
   --bs-tap-target-min: 48px;
-  --bs-radius-sm: 6px;
-  --bs-radius-md: 10px;
-  --bs-radius-lg: 14px;
+  --bs-tap-target-cta: 60px;
+  --bs-radius-sm: 2px;
+  --bs-radius-md: 4px;
+  --bs-radius-lg: 4px;
   --bs-radius-pill: 9999px;
   --bs-border-width: 1px;
   --bs-border-width-strong: 2px;
+  --bs-shadow-none: none;
 
-  /* Accessible Focus Ring (3px solid #A0510A) */
+  /* Accessible Focus Ring (Theme-Aware: #D9822B on dark, #A0510A on light) */
   --bs-focus-ring-width: 3px;
+  --bs-focus-ring-dark: 3px solid #D9822B;
+  --bs-focus-ring-light: 3px solid #A0510A;
+  --bs-focus-ring-color: #D9822B;
+  --bs-focus-ring: 3px solid #D9822B;
+  --bs-focus-ring-offset: 2px;
+}
+
+[data-theme="light"] {
+  --bs-bg-page: var(--bs-linen-white);
+  --bs-bg-surface: var(--bs-soft-stone);
+  --bs-bg-card: var(--bs-pure-white);
+  --bs-text-primary: var(--bs-deep-slate);
+  --bs-text-heading: var(--bs-harbor-navy);
+  --bs-text-secondary: var(--bs-coastal-fog);
+  --bs-border-subtle: var(--bs-warm-pebble);
+  --bs-border-strong: var(--bs-driftwood-border);
   --bs-focus-ring-color: #A0510A;
   --bs-focus-ring: 3px solid #A0510A;
-  --bs-focus-ring-offset: 2px;
 }

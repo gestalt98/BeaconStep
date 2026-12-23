@@ -165,7 +165,27 @@ describe("BeaconStep Brand Identity v1.1 Coastal California Tokens", () => {
     expect(tokens.get("--bs-line-height-body")).toBe("1.6");
     expect(tokens.get("--bs-reading-max")).toBe("680px");
     expect(tokens.get("--bs-tap-target-min")).toBe("48px");
-    expect(tokens.get("--bs-focus-ring")?.toUpperCase()).toBe("3PX SOLID #A0510A");
+    expect(tokens.get("--bs-radius-sm")).toBe("2px");
+    expect(tokens.get("--bs-radius-md")).toBe("4px");
+    expect(tokens.get("--bs-radius-lg")).toBe("4px");
+    expect(tokens.get("--bs-focus-ring-dark")?.toUpperCase()).toBe("3PX SOLID #D9822B");
+    expect(tokens.get("--bs-focus-ring-light")?.toUpperCase()).toBe("3PX SOLID #A0510A");
+  });
+
+  it("self-hosts Latin/Spanish WOFF2 fonts under /assets/fonts/ within the < 120 KB budget (S4-A11Y-01a, #66)", () => {
+    const fontsDir = path.join(ROOT, "web/assets/fonts");
+    const fontFiles = fs.readdirSync(fontsDir).filter((f) => f.endsWith(".woff2"));
+    expect(fontFiles.length).toBeGreaterThanOrEqual(5);
+    const totalBytes = fontFiles.reduce(
+      (sum, f) => sum + fs.statSync(path.join(fontsDir, f)).size,
+      0,
+    );
+    expect(totalBytes).toBeGreaterThan(0);
+    expect(totalBytes).toBeLessThan(120 * 1024);
+    expect(baseCss).toContain("/assets/fonts/atkinson-hyperlegible-next-latin-400.woff2");
+    expect(baseCss).toContain("/assets/fonts/newsreader-latin-400.woff2");
+    expect(baseCss).toContain("/assets/fonts/jetbrains-mono-latin-400.woff2");
+    expect(baseCss).not.toMatch(/fonts\.googleapis\.com/i);
   });
 
   it("documents the #D9822B contrast invariant explicitly in CSS comments and contains zero em/en-dashes", () => {
@@ -182,13 +202,24 @@ describe("BeaconStep Brand Identity v1.1 Coastal California Tokens", () => {
 });
 
 describe("WCAG 2.1 Computed Contrast Ratios & Dark Surface Guardrails", () => {
-  it("meets WCAG 2.1 AAA (>= 7:1) for primary reading copy and dark brand anchors on linen white", () => {
+  it("meets WCAG 2.1 AAA (>= 7:1) for dark-mode default and light-mode primary reading copy", () => {
     const deepSlate = tokens.get("--bs-deep-slate")!;
     const harborNavy = tokens.get("--bs-harbor-navy")!;
+    const harborNavyDark = tokens.get("--bs-harbor-navy-dark")!;
     const linenWhite = tokens.get("--bs-linen-white")!;
+    const warmPebble = tokens.get("--bs-warm-pebble")!;
+    const amberBright = tokens.get("--bs-lighthouse-amber-bright")!;
 
+    // Light mode AAA
     expect(contrastRatio(deepSlate, linenWhite)).toBeGreaterThanOrEqual(7.0);
     expect(contrastRatio(harborNavy, linenWhite)).toBeGreaterThanOrEqual(7.0);
+
+    // Dark mode default AAA + SC 1.4.11 focus ring (>= 3.0:1)
+    expect(contrastRatio(linenWhite, harborNavyDark)).toBeGreaterThanOrEqual(14.0);
+    expect(contrastRatio(linenWhite, harborNavy)).toBeGreaterThanOrEqual(11.0);
+    expect(contrastRatio(warmPebble, harborNavy)).toBeGreaterThanOrEqual(7.0);
+    expect(contrastRatio(amberBright, harborNavyDark)).toBeGreaterThanOrEqual(3.0);
+    expect(contrastRatio(amberBright, harborNavy)).toBeGreaterThanOrEqual(3.0);
   });
 
   it("meets WCAG 2.1 AA (>= 4.5:1) for accessible amber, metadata copy, and semantic status chips", () => {
@@ -275,10 +306,11 @@ describe("Accessible Base CSS Invariants (Typography, Tap Targets, Focus, Reflow
     expect(interactiveBlock!.declarations.get("min-width")).toContain("48px");
   });
 
-  it("enforces 3px solid #A0510A :focus-visible ring", () => {
+  it("enforces theme-aware 3px :focus-visible ring and shadow-free cards", () => {
     const focusBlock = baseBlocks.find((b) => b.selector.includes(":focus-visible"));
     expect(focusBlock).toBeDefined();
-    expect(focusBlock!.declarations.get("outline")?.toUpperCase()).toBe("3PX SOLID #A0510A");
+    expect(focusBlock!.declarations.get("outline")).toContain("--bs-focus-ring");
+    expect(baseCss).toContain("box-shadow: none;");
   });
 
   it("enforces 18px (1.125rem) default body, 16px (1rem) strict floor, 1.6 line-height, and 680px max measure", () => {
