@@ -6,7 +6,7 @@
 - **Governance Active:** Covenants v1.2, Agent GitOps Policy v1.1, ADR-001 + Addenda v2, v3, and v4
 - **Budget Lock:** `$0` unapproved spend, `$0` overages, `$0` paid API spend; sole human-owner-approved exception (`Ruling S4-5`): `<= $25` one-time + `$2/mo` Sole Proprietor A2P 10DLC operator identity vetting on existing `707` Voice+SMS DID (enterprise ZDR stays `enabled: false` pending `#7`)
 - **Held / Tracked Backlog:** `#7` (carrier/ZDR credit gates), `#87` (optional staging `-staging` hostname cleanup)
-- **Sprint State:** **`WAVE 0 IN PROGRESS (CP-S4-0)`**
+- **Sprint State:** **`WAVE 0 CLEARED (CP-S4-0) -> READY FOR WAVE 1`**
 - **Last Updated:** December 22, 2026
 
 ---
@@ -15,7 +15,7 @@
 
 | Gate | Scope | Status |
 | --- | --- | --- |
-| `CP-S4-0` | Wave 0: Sprint 3 milestone & `#63` closed, Sprint 4 board mirrored (`S4-LEAD-01`), ADR-001 Addendum v4 + Rulings `S4-1..S4-10` merged (`S4-ARCH-01`) | `IN PROGRESS` |
+| `CP-S4-0` | Wave 0: Sprint 3 milestone & `#63` closed, Sprint 4 board mirrored (`S4-LEAD-01`), ADR-001 Addendum v4 + Rulings `S4-1..S4-10` merged (`S4-ARCH-01`) | `CLEARED` |
 | `CP-S4-1` | Wave 1: Option C dark-mode-first 7-route site (`S4-A11Y-01a..f`), `< 25 KB` brand PNGs, `< 120 KB` WOFF2 fonts (`#66`), `#85` entity guard, `/notes#c=` short codes (`S4-ARCH-02`) | `PENDING` |
 | `CP-S4-2` | Wave 2: Shark scripts (`S4-VOICE-00`), Groq Primary failover (`S4-ARCH-03`), `BELEN_COMPILED_PROMPT` Worker secret (`S4-VOICE-03`), quiet `*` PIN gate (`S4-VOICE-04`), `18s` Press-0 `<Dial>` (`S4-VOICE-02`), SMS (`S4-VOICE-01`) | `PENDING` |
 | `CP-S4-3` | Wave 3: Playwright/axe 7-route gate (`S4-A11Y-01g`), staging/prod deploys (`S4-OPS-01`), live Groq-primary smoke, PIN-gated unfettered PSTN QA, Press-0 fallback & 4-surface zero-PII audit (`S4-QA-01`) | `PENDING` |
@@ -37,15 +37,15 @@
 
 | Wave | Task ID | Issue | Owner | Retention | Status | PR / Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0 | `S4-LEAD-01` | `#115` | `lead-swe` | `local` | `In Progress` | Sprint 3 closed, Sprint 4 Milestone `#3` + Issues `#114..#133` mirrored |
-| 0 | `S4-ARCH-01` | `#116` | `beaconstep-architect` | `local` | `Ready` | ADR-001 Addendum v4 + Rulings `S4-1..S4-10` |
-| 1 | `S4-A11Y-01a` | `#117` | `beaconstep-frontend-a11y` | `local` | `Backlog` | Dark tokens, hairlines, `0-4px` radii, WOFF2 fonts (Closes `#66`) |
-| 1 | `S4-A11Y-01b` | `#118` | `beaconstep-frontend-a11y` | `local` | `Backlog` | Option C shell, `< 25 KB` PNGs, zero-storage `EN/ES` & `Dark/Light` |
-| 1 | `S4-A11Y-01c` | `#119` | `beaconstep-frontend-a11y` | `local` | `Backlog` | Top-of-page RFC 3966 `tel:` Call Belen Now CTA + `/help` fallback |
-| 1 | `S4-A11Y-01d` | `#120` | `beaconstep-frontend-a11y` | `local` | `Backlog` | Option C `/` Home ledger + `/steps` overview (Shark EN/ES copy) |
-| 1 | `S4-A11Y-01e` | `#121` | `beaconstep-frontend-a11y` | `local` | `Backlog` | `/help`, `/how-it-works`, `/about` + `TBD_VERIFY` CI guard (Closes `#85`) |
-| 1 | `S4-A11Y-01f` | `#122` | `beaconstep-frontend-a11y` | `local` | `Backlog` | `/privacy` & `/notes` polish + `#c=` / `#token=` fragment scrub |
-| 1 | `S4-ARCH-02` | `#123` | `beaconstep-architect` | `local` | `Backlog` | `0003_short_note_codes.sql` + `/notes#c=` 16-char SMS capability code |
+| 0 | `S4-LEAD-01` | `#115` | `lead-swe` | `local` | `Done` | PR `#134` (Sprint 3 closed, Milestone `#3` + Issues `#114..#133` mirrored) |
+| 0 | `S4-ARCH-01` | `#116` | `beaconstep-architect` | `local` | `Done` | ADR-001 Addendum v4 + Rulings `S4-1..S4-10` |
+| 1 | `S4-A11Y-01a` | `#117` | `beaconstep-frontend-a11y` | `local` | `Ready` | Dark tokens, hairlines, `0-4px` radii, WOFF2 fonts (Closes `#66`) |
+| 1 | `S4-A11Y-01b` | `#118` | `beaconstep-frontend-a11y` | `local` | `Ready` | Option C shell, `< 25 KB` PNGs, zero-storage `EN/ES` & `Dark/Light` |
+| 1 | `S4-A11Y-01c` | `#119` | `beaconstep-frontend-a11y` | `local` | `Ready` | Top-of-page RFC 3966 `tel:` Call Belen Now CTA + `/help` fallback |
+| 1 | `S4-A11Y-01d` | `#120` | `beaconstep-frontend-a11y` | `local` | `Ready` | Option C `/` Home ledger + `/steps` overview (Shark EN/ES copy) |
+| 1 | `S4-A11Y-01e` | `#121` | `beaconstep-frontend-a11y` | `local` | `Ready` | `/help`, `/how-it-works`, `/about` + `TBD_VERIFY` CI guard (Closes `#85`) |
+| 1 | `S4-A11Y-01f` | `#122` | `beaconstep-frontend-a11y` | `local` | `Ready` | `/privacy` & `/notes` polish + `#c=` / `#token=` fragment scrub |
+| 1 | `S4-ARCH-02` | `#123` | `beaconstep-architect` | `local` | `Ready` | `0003_short_note_codes.sql` + `/notes#c=` 16-char SMS capability code |
 | 2 | `S4-VOICE-00` | `#124` | `beaconstep-voice-telephony` | `local` | `Backlog` | Dec 22 Shark EN/ES scripts + affirmative `Press 1 / say yes` opt-in |
 | 2 | `S4-ARCH-03` | `#125` | `beaconstep-architect` | `redacted_non_zdr` | `Backlog` | `LLM_PRIMARY_PROVIDER="groq_free"` (`0.48`) -> `gemini_free` failover |
 | 2 | `S4-VOICE-03` | `#126` | `beaconstep-voice-telephony` | `redacted_non_zdr` | `Backlog` | Build-time prompt compiler -> `BELEN_COMPILED_PROMPT` Worker secret |
