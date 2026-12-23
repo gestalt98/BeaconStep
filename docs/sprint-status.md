@@ -6,7 +6,7 @@
 - **Governance Active:** Covenants v1.2, Agent GitOps Policy v1.1, ADR-001 + Addenda v2, v3, and v4
 - **Budget Lock:** `$0` unapproved spend, `$0` overages, `$0` paid API spend; sole human-owner-approved exception (`Ruling S4-5`): `<= $25` one-time + `$2/mo` Sole Proprietor A2P 10DLC operator identity vetting on existing `707` Voice+SMS DID (enterprise ZDR stays `enabled: false` pending `#7`)
 - **Held / Tracked Backlog:** `#7` (carrier/ZDR credit gates), `#87` (optional staging `-staging` hostname cleanup)
-- **Sprint State:** **`WAVE 2 CLEARED (CP-S4-2) -> READY FOR WAVE 3`**
+- **Sprint State:** **`WAVES 0-2 + OFFLINE WAVE 3 COMPLETE -> AWAITING #114 SECRETS & LIVE DEPLOY/QA (#131/#132)`**
 - **Last Updated:** December 23, 2026
 
 ---
@@ -52,7 +52,7 @@
 | 2 | `S4-VOICE-04` | `#127` | `beaconstep-voice-telephony` | `redacted_non_zdr` | `Done` | PR `#145` (Encrypted JSON Invite PIN secret + quiet `*` DTMF unfettered inference) |
 | 2 | `S4-VOICE-02` | `#128` | `beaconstep-voice-telephony` | `local` | `Done` | Press-0 `<Dial timeout="18">` interim warm handoff + `/webhooks/handoff-status` |
 | 2 | `S4-VOICE-01` | `#129` | `beaconstep-voice-telephony` | `redacted_non_zdr` | `Done` | Feature-flagged `<= 160`-char `/notes#c=` SMS + D1 dedupe + Twilio `21614` handling |
-| 3 | `S4-A11Y-01g` | `#130` | `beaconstep-qa-evals` | `local` | `Ready` | Playwright + axe-core WCAG 2.1 AA/AAA 7-route CI regression gate |
-| 3 | `S4-OPS-01` | `#131` | `beaconstep-devops-deploy` | `local` | `Ready` | Staging/prod deploys, `0003` D1 migration, `pilot-voice-activation.md` |
-| 3 | `S4-QA-01` | `#132` | `beaconstep-qa-evals` | `redacted_non_zdr` | `Ready` | Live Groq-primary smoke, PIN PSTN QA, Press-0 fallback & zero-PII audit |
+| 3 | `S4-A11Y-01g` | `#130` | `beaconstep-qa-evals` | `local` | `Done` | PR `#147` (7-route Playwright + axe-core WCAG 2.1 AA/AAA CI gate, 6/6 CI green) |
+| 3 | `S4-OPS-01` | `#131` | `beaconstep-devops-deploy` | `local` | `In progress` | Offline runbooks (`pilot-voice-activation.md`, rollback v4) merged; awaiting `#114` secrets + live staging/prod deploy |
+| 3 | `S4-QA-01` | `#132` | `beaconstep-qa-evals` | `redacted_non_zdr` | `Ready` | `run-live-smoke.mjs` flipped to 8 Groq / 2 Gemini; awaiting `#114` + live staging/PIN PSTN QA |
 | 4 | `S4-LEAD-02` | `#133` | `lead-swe` | `local` | `Backlog` | 5-axis Sprint 4 release sign-off (`docs/releases/sprint-04-signoff.md`) |
