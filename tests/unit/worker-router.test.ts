@@ -54,16 +54,37 @@ function createSqliteEnv(overrides: Partial<WorkerEnv> = {}): WorkerEnv {
 }
 
 describe("Cloudflare Worker Router (S2-ARCH-02)", () => {
-  it("redirects / to /steps and serves /steps, /notes, /privacy, /styles/*, /scripts/companion.js, and /assets/brand/* with strict CSP", async () => {
-    const env = createSqliteEnv();
+  it("serves / as Option C Home (200) with Call Belen tel: CTA injection & /help fallback, plus /steps, /notes, /privacy, /styles/*, /scripts/companion.js, /assets/brand/*, and /assets/fonts/* with strict CSP", async () => {
+    const env = createSqliteEnv({ PILOT_INBOUND_DID: "TBD_PILOT_DID" });
 
-    const rootRes = await handleWorkerRequest(
+    const rootFallback = await handleWorkerRequest(
       new Request("https://staging.beaconstep.org/"),
       env,
     );
-    expect(rootRes.status).toBe(302);
-    expect(rootRes.headers.get("Location")).toBe("https://staging.beaconstep.org/steps");
-    expect(rootRes.headers.get("Content-Security-Policy")).toBe(STRICT_CSP);
+    expect(rootFallback.status).toBe(200);
+    expect(rootFallback.headers.get("Content-Security-Policy")).toBe(STRICT_CSP);
+    const rootFallbackHtml = await rootFallback.text();
+    expect(rootFallbackHtml).toContain('href="/help"');
+    expect(rootFallbackHtml).toContain('data-theme="dark"');
+
+    const rootLiveDid = await handleWorkerRequest(
+      new Request("https://staging.beaconstep.org/?theme=light"),
+      createSqliteEnv({ PILOT_INBOUND_DID: "+17075550199" }),
+    );
+    expect(rootLiveDid.status).toBe(200);
+    const liveHtml = await rootLiveDid.text();
+    expect(liveHtml).toContain('href="tel:+17075550199"');
+    expect(liveHtml).not.toContain("tel://");
+    expect(liveHtml).toContain("(707) 555-0199");
+    expect(liveHtml).toContain('data-theme="light"');
+
+    // Never allow Legal Aid human intake number to be injected into Call Belen CTA
+    const blockedLegalAid = await handleWorkerRequest(
+      new Request("https://staging.beaconstep.org/"),
+      createSqliteEnv({ PILOT_INBOUND_DID: "+17075421290" }),
+    );
+    const blockedHtml = await blockedLegalAid.text();
+    expect(blockedHtml).toContain('id="call-belen-cta" class="btn btn-call-belen" href="/help"');
 
     for (const route of ["/steps", "/notes", "/privacy"]) {
       const res = await handleWorkerRequest(

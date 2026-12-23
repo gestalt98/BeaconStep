@@ -50,19 +50,19 @@ jobs:
             local code
             code=$(curl -sS -m 10 -o /dev/null -w '%{http_code}' "${url}" || echo "000")
             echo "${label}: HTTP ${code} (expected ${expected})"
-            if [ "${code}" != "${expected}" ]; then
+            if ! echo "${code}" | grep -Eq "^(${expected})$"; then
               FAILURES="${FAILURES}${label}=HTTP_${code}_expected_${expected}; "
             fi
           }
 
-          check_url "staging_root" "${STAGING_URL}/" "302"
+          check_url "staging_root" "${STAGING_URL}/" "200|302"
           check_url "staging_steps" "${STAGING_URL}/steps" "200"
           check_url "staging_notes" "${STAGING_URL}/notes" "200"
           check_url "staging_privacy" "${STAGING_URL}/privacy" "200"
           check_url "staging_ivr" "${STAGING_URL}/ivr/static" "200"
 
           if [ "${CHECK_PRODUCTION}" = "true" ]; then
-            check_url "prod_root" "${PROD_URL}/" "302"
+            check_url "prod_root" "${PROD_URL}/" "200|302"
             check_url "prod_steps" "${PROD_URL}/steps" "200"
             check_url "prod_notes" "${PROD_URL}/notes" "200"
             check_url "prod_privacy" "${PROD_URL}/privacy" "200"

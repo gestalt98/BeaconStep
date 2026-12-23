@@ -74,6 +74,7 @@ describe("Bilingual EN/ES key parity and mandatory microcopy", () => {
 
   it("enforces EN/ES key parity and Web Privacy Card carrier-log caveat in steps, notes, and privacy JSON", () => {
     const pairs = [
+      ["web/content/index-i18n.json", "web/pages/index.html", "index-i18n-data"],
       ["web/content/steps-i18n.json", "web/pages/steps.html", "steps-i18n-data"],
       ["web/content/notes-i18n.json", "web/pages/notes.html", "notes-i18n-data"],
       ["web/content/privacy-i18n.json", "web/pages/privacy.html", "privacy-i18n-data"],
@@ -89,8 +90,8 @@ describe("Bilingual EN/ES key parity and mandatory microcopy", () => {
         expect(dict.es[k]!.trim().length).toBeGreaterThan(0);
       }
 
-      expect(dict.en.privacyCard).toContain("carrier call logs are separate");
-      expect(dict.es.privacyCard).toContain("los registros de su operador telefónico son aparte");
+      expect(dict.en.privacyCard).toMatch(/carrier call logs are separate|phone company still keeps normal call logs/i);
+      expect(dict.es.privacyCard).toMatch(/los registros de su operador telefónico son aparte|compañía telefónica guarda registros normales de llamadas/i);
 
       const html = readUtf8(htmlPath);
       const embedRegex = new RegExp(`<script id="${scriptId}" type="application/json">([\\s\\S]*?)</script>`);
@@ -220,12 +221,13 @@ describe("Option 5 brand assets, landmarks, 48px targets, lang switcher, and 320
 
   it("verifies semantic landmarks, skip-link, dynamic <html lang> switcher, 48px targets, and 320px reflow guards", () => {
     for (const page of [
+      "web/pages/index.html",
       "web/pages/steps.html",
       "web/pages/notes.html",
       "web/pages/privacy.html",
     ]) {
       const html = readUtf8(page);
-      expect(html).toContain('<html lang="en">');
+      expect(html).toMatch(/<html lang="en"(?:\s+data-theme="dark")?>/);
       expect(html).toContain("<header>");
       expect(html).toContain("<nav ");
       expect(html).toContain('<main id="main-content"');

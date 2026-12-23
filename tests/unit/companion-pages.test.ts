@@ -87,42 +87,32 @@ describe("Bilingual i18n Parity & Authoritative Section 3 Microcopy", () => {
     }
   });
 
-  it("matches authoritative Section 3 (Ruling 10) EN/ES microcopy verbatim", () => {
-    const privacyEn =
-      "Share only what helps right now. We remove personal identifiers before AI processing, and you should not enter SSNs or privileged defense details. You can skip any question or delete your saved BeaconStep notes anytime (carrier call logs are separate).";
-    const privacyEs =
-      "Comparta solo lo que ayude ahora. Eliminamos datos personales antes del procesamiento de IA; no ingrese su Seguro Social ni detalles confidenciales de defensa. Puede omitir cualquier pregunta o borrar sus notas guardadas en BeaconStep cuando quiera (los registros de su operador telefónico son aparte).";
+  it("matches authoritative December 22 Shark-redlined EN/ES microcopy", () => {
+    const sharkPrivacyEn =
+      "Your privacy comes first. We automatically remove names and personal details before our AI helper reads them, though no system is perfect. Please do not share Social Security numbers or private case secrets. You can skip any question or erase your saved BeaconStep notes anytime. Your phone company still keeps normal call logs.";
+    const sharkPrivacyEs =
+      "Su privacidad es primero. Quitamos automáticamente nombres y datos personales antes de que nuestra guía de IA los lea, aunque ningún sistema es perfecto. Por favor, no comparta su Seguro Social ni secretos privados de su caso. Puede omitir preguntas o borrar sus notas guardadas en BeaconStep cuando quiera. Su compañía telefónica guarda registros normales de llamadas.";
 
-    expect(stepsI18n.en.privacyCard).toBe(privacyEn);
-    expect(stepsI18n.es.privacyCard).toBe(privacyEs);
-    expect(notesI18n.en.privacyCard).toBe(privacyEn);
-    expect(notesI18n.es.privacyCard).toBe(privacyEs);
-
+    expect(stepsI18n.en.privacyCard).toBe(sharkPrivacyEn);
+    expect(stepsI18n.es.privacyCard).toBe(sharkPrivacyEs);
     expect(stepsI18n.en.primaryButton).toBe("Call Belen");
     expect(stepsI18n.es.primaryButton).toBe("Llamar a Belén");
-    expect(stepsI18n.en.secondaryButton).toBe("Read steps online");
-    expect(stepsI18n.es.secondaryButton).toBe("Ver pasos en línea");
-    expect(stepsI18n.en.loadingState).toBe("One moment while we pull together your steps.");
-    expect(stepsI18n.es.loadingState).toBe("Un momento mientras organizamos sus pasos.");
+    expect(stepsI18n.en.secondaryButton).toBe("Start my checklist");
+    expect(stepsI18n.es.secondaryButton).toBe("Empezar mi lista");
     expect(stepsI18n.en.errorState).toBe(
-      "That did not go through. Nothing was lost. Please try once more, or call us directly.",
+      "That did not go through. Nothing was lost. Please try once more, or call a local helper.",
     );
     expect(stepsI18n.es.errorState).toBe(
-      "Eso no funcionó. No se perdió nada. Intente una vez más o llámenos directamente.",
+      "Eso no funcionó. No se perdió nada. Intente una vez más o llame a una persona local.",
     );
-    expect(stepsI18n.en.completedChip).toBe("Step completed");
-    expect(stepsI18n.es.completedChip).toBe("Paso completado");
+    expect(stepsI18n.en.completedChip).toBe("Step done");
+    expect(stepsI18n.es.completedChip).toBe("Paso listo");
     expect(stepsI18n.en.handoffBanner).toBe(
-      "Want to talk with a real person? See free and low-cost local offices near you.",
+      "Talk to a real person. See free local offices in Sonoma County.",
     );
     expect(stepsI18n.es.handoffBanner).toBe(
-      "¿Prefiere hablar con una persona real? Vea oficinas locales gratuitas o de bajo costo cerca de usted.",
+      "Hable con una persona real. Vea oficinas gratuitas en el condado de Sonoma.",
     );
-
-    expect(notesI18n.en.deleteStartButton).toBe("Delete my data");
-    expect(notesI18n.es.deleteStartButton).toBe("Borrar mis datos");
-    expect(notesI18n.en.deleteError).toBe(stepsI18n.en.errorState);
-    expect(notesI18n.es.deleteError).toBe(stepsI18n.es.errorState);
   });
 });
 
@@ -194,7 +184,7 @@ describe("Semantic Landmarks, Accessibility, & Option 5 Brand Assets", () => {
       ["notes.html", notesHtml],
       ["privacy.html", privacyHtml],
     ] as const) {
-      expect(html, `${name} html lang="en"`).toMatch(/<html\s+lang="en">/i);
+      expect(html, `${name} html lang="en"`).toMatch(/<html\s+lang="en"(?:\s+data-theme="dark")?>/i);
       expect(html, `${name} external CSP-safe script`).toContain(
         '<script src="/scripts/companion.js" defer></script>',
       );

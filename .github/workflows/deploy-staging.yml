@@ -97,17 +97,20 @@ jobs:
           BASE="${STAGING_WORKER_URL%/}"
 
           ROOT_CODE=$(curl -sS -o /dev/null -w '%{http_code}' "${BASE}/")
-          test "${ROOT_CODE}" = "302"
+          test "${ROOT_CODE}" = "200"
 
-          for route in /steps /notes /privacy /styles/base.css /scripts/companion.js; do
+          for route in / /steps /notes /privacy /styles/base.css /scripts/companion.js; do
             HEADERS=$(curl -sS -D - -o /dev/null "${BASE}${route}")
             echo "${HEADERS}" | head -n 1 | grep -q "200"
             echo "${HEADERS}" | grep -iq "content-security-policy:.*script-src 'self'"
+            echo "${HEADERS}" | grep -iq "content-security-policy:.*font-src 'self'"
           done
 
-          BRAND_HEADERS=$(curl -sS -D - -o /dev/null "${BASE}/assets/brand/beaconstep-mark-180.png")
-          echo "${BRAND_HEADERS}" | head -n 1 | grep -q "200"
-          echo "${BRAND_HEADERS}" | grep -iq "cache-control:.*immutable"
+          for asset in /assets/brand/beaconstep-mark-180.png /assets/fonts/atkinson-hyperlegible-next-latin-400.woff2; do
+            ASSET_HEADERS=$(curl -sS -D - -o /dev/null "${BASE}${asset}")
+            echo "${ASSET_HEADERS}" | head -n 1 | grep -q "200"
+            echo "${ASSET_HEADERS}" | grep -iq "cache-control:.*immutable"
+          done
 
           IVR_BODY=$(curl -sS "${BASE}/ivr/static")
           echo "${IVR_BODY}" | grep -q "<Response>"

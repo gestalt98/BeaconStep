@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BeaconStep | One Clear Next Step</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/beaconstep-mark-180.png">
+  <link rel="stylesheet" href="/styles/beaconstep-tokens-v1.1.css">
+  <link rel="stylesheet" href="/styles/base.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content" data-i18n="skipToMain">Skip to main content</a>
+
+  <header>
+    <div class="header-inner">
+      <a class="brand-link" href="/">
+        <img
+          data-brand-lockup
+          src="/assets/brand/beaconstep-lockup-dark.png"
+          width="240"
+          height="60"
+          alt="BeaconStep"
+        >
+      </a>
+      <nav id="primary-nav" aria-label="Primary navigation">
+        <ul class="nav-list">
+          <li><a class="btn btn-ghost-dark" href="/steps" data-i18n="navSteps">All steps</a></li>
+          <li><a class="btn btn-ghost-dark" href="/help" data-i18n="navHelp">Local help</a></li>
+          <li><a class="btn btn-ghost-dark" href="/notes" data-i18n="navNotes">My notes</a></li>
+          <li>
+            <button type="button" id="theme-toggle" class="btn-ghost-dark mono" aria-label="Switch to light mode">Light</button>
+          </li>
+          <li>
+            <button type="button" id="lang-toggle" class="btn-handoff mono" aria-label="Switch language to Spanish" data-i18n="langToggleLabel">ES</button>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <section class="call-belen-hero" aria-labelledby="hero-heading">
+      <a id="call-belen-cta" class="btn btn-call-belen" href="{{CALL_BELEN_HREF}}">
+        <span data-i18n="callBelenCta">Call Belen Now</span>
+        <span class="mono phone-digits">{{CALL_BELEN_NUMBER}}</span>
+      </a>
+      <p class="text-meta call-belen-note">
+        <span data-i18n="callBelenDisclosure">Belen is a free AI voice helper, not a lawyer. Prefer a live person?</span>
+        <a href="/help" data-i18n="callBelenHelpLink">See local human help</a>
+      </p>
+      <h1 id="hero-heading" data-i18n="heroHeading">One clear next step at a time.</h1>
+      <p data-i18n="heroIntro">Take your time. Get help sorting out court dates, paperwork, and local support by phone or online.</p>
+    </section>
+
+    <section class="ledger-section" aria-labelledby="steps-heading">
+      <div class="ledger-header">
+        <h2 id="steps-heading" data-i18n="stepsHeading">Simple steps to get ready</h2>
+        <span id="step-counter" class="mono text-meta" aria-live="polite">01 / 03</span>
+      </div>
+
+      <div class="ledger-stack">
+        <article class="step-card ledger-card" data-ledger-step="0">
+          <span class="mono step-index" data-i18n="step1Index">01</span>
+          <h3 data-i18n="step1Title">01. Find your date and room.</h3>
+          <p data-i18n="step1Body">Check your court paper for the date, time, and address. Try to arrive early.</p>
+        </article>
+        <article class="step-card ledger-card" data-ledger-step="1" hidden>
+          <span class="mono step-index" data-i18n="step2Index">02</span>
+          <h3 data-i18n="step2Title">02. Bring what you have.</h3>
+          <p data-i18n="step2Body">Pack your court paper, a photo ID if you have one, and a pen.</p>
+        </article>
+        <article class="step-card ledger-card" data-ledger-step="2" hidden>
+          <span class="mono step-index" data-i18n="step3Index">03</span>
+          <h3 data-i18n="step3Title">03. Talk to a real lawyer for free.</h3>
+          <p data-i18n="step3Body">Ask the court for a public defender, or call a free local legal aid office.</p>
+        </article>
+      </div>
+
+      <div class="action-bar no-print">
+        <button type="button" id="step-prev-btn" class="btn-secondary" data-i18n="prevStepButton" disabled>Previous</button>
+        <button type="button" id="step-done-btn" class="btn-secondary" aria-pressed="false" data-i18n="markDoneButton">Mark step done</button>
+        <button type="button" id="step-next-btn" class="btn-primary" data-i18n="nextStepButton">Next step</button>
+      </div>
+      <p><a class="touch-link" href="/steps" data-i18n="allStepsLink">View printable 3-step checklist</a></p>
+    </section>
+
+    <section aria-label="Privacy details">
+      <details class="privacy-drawer">
+        <summary data-i18n="privacySummary">Your privacy comes first (read details)</summary>
+        <p data-i18n="privacyCard">Your privacy comes first. We automatically remove names and personal details before our AI helper reads them, though no system is perfect. Please do not share Social Security numbers or private case secrets. You can skip any question or erase your saved BeaconStep notes anytime. Your phone company still keeps normal call logs.</p>
+        <p><a class="touch-link" href="/privacy" data-i18n="privacyLinkText">Read our full privacy notice</a></p>
+      </details>
+    </section>
+
+    <section id="help-handoff" aria-labelledby="handoff-heading">
+      <h2 id="handoff-heading" data-i18n="handoffHeading">Talk to a real person</h2>
+      <div class="banner-dark-accent">
+        <p data-i18n="handoffBanner">Talk to a real person. See free local offices in Sonoma County.</p>
+      </div>
+      <div class="card">
+        <p data-i18n="legalAidIntro">Legal Aid of Sonoma County human intake lines (separate from BeaconStep's AI voice helper):</p>
+        <div class="action-bar">
+          <a class="btn btn-handoff" href="tel:+17075421290" data-i18n-aria="legalAidMainAria" aria-label="Call Legal Aid of Sonoma County main intake at 707 542 1290">
+            <span data-i18n="legalAidMainLabel">Main intake:</span> <span class="mono phone-digits">(707) 542-1290</span>
+          </a>
+          <a class="btn btn-secondary" href="tel:+17078434432" data-i18n-aria="legalAidHousingAria" aria-label="Call Legal Aid of Sonoma County housing line at 707 843 4432">
+            <span data-i18n="legalAidHousingLabel">Housing line:</span> <span class="mono phone-digits">(707) 843-4432</span>
+          </a>
+          <a class="btn btn-secondary" href="tel:+17073405610" data-i18n-aria="legalAidElderAria" aria-label="Call Legal Aid of Sonoma County elder 60 plus line at 707 340 5610">
+            <span data-i18n="legalAidElderLabel">Elder 60+ line:</span> <span class="mono phone-digits">(707) 340-5610</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="disclaimer-heading">
+      <div class="card">
+        <h2 id="disclaimer-heading" data-i18n="disclaimerHeading">Important to know</h2>
+        <p data-i18n="disclaimerBody">Important to know: BeaconStep is not a law firm, and Belen is an AI helper, not a lawyer. We share general steps and connect you to local help. We do not give legal advice, represent you in court, or create an attorney-client relationship. What you share here is not legally privileged.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <img
+        data-brand-seal
+        src="/assets/brand/beaconstep-seal-dark.png"
+        width="48"
+        height="48"
+        loading="lazy"
+        decoding="async"
+        alt="BeaconStep"
+      >
+      <p class="text-meta" data-i18n="footerText">BeaconStep offers calm, plain-language steps in English and Spanish.</p>
+      <div class="action-bar">
+        <a class="btn btn-ghost-dark" href="/how-it-works" data-i18n="navHow">How it works</a>
+        <a class="btn btn-ghost-dark" href="/about" data-i18n="navAbout">About</a>
+        <a class="btn btn-ghost-dark" href="/privacy" data-i18n="footerPrivacyLink">Privacy notice</a>
+      </div>
+    </div>
+  </footer>
+
+  <script id="index-i18n-data" type="application/json">
+{
+  "en": {
+    "pageTitle": "BeaconStep | One Clear Next Step",
+    "skipToMain": "Skip to main content",
+    "navLabel": "Primary navigation",
+    "navSteps": "All steps",
+    "navHelp": "Local help",
+    "navNotes": "My notes",
+    "navHow": "How it works",
+    "navAbout": "About",
+    "langToggleLabel": "ES",
+    "langToggleAria": "Switch language to Spanish",
+    "themeLightLabel": "Light",
+    "themeLightAria": "Switch to light mode",
+    "themeDarkLabel": "Dark",
+    "themeDarkAria": "Switch to dark mode",
+    "callBelenCta": "Call Belen Now",
+    "callBelenDisclosure": "Belen is a free AI voice helper, not a lawyer. Prefer a live person?",
+    "callBelenHelpLink": "See local human help",
+    "heroHeading": "One clear next step at a time.",
+    "heroIntro": "Take your time. Get help sorting out court dates, paperwork, and local support by phone or online.",
+    "stepsHeading": "Simple steps to get ready",
+    "step1Index": "01",
+    "step1Title": "01. Find your date and room.",
+    "step1Body": "Check your court paper for the date, time, and address. Try to arrive early.",
+    "step2Index": "02",
+    "step2Title": "02. Bring what you have.",
+    "step2Body": "Pack your court paper, a photo ID if you have one, and a pen.",
+    "step3Index": "03",
+    "step3Title": "03. Talk to a real lawyer for free.",
+    "step3Body": "Ask the court for a public defender, or call a free local legal aid office.",
+    "prevStepButton": "Previous",
+    "nextStepButton": "Next step",
+    "markDoneButton": "Mark step done",
+    "completedChip": "Step done",
+    "allStepsLink": "View printable 3-step checklist",
+    "privacySummary": "Your privacy comes first (read details)",
+    "privacyCard": "Your privacy comes first. We automatically remove names and personal details before our AI helper reads them, though no system is perfect. Please do not share Social Security numbers or private case secrets. You can skip any question or erase your saved BeaconStep notes anytime. Your phone company still keeps normal call logs.",
+    "privacyLinkText": "Read our full privacy notice",
+    "handoffHeading": "Talk to a real person",
+    "handoffBanner": "Talk to a real person. See free local offices in Sonoma County.",
+    "legalAidIntro": "Legal Aid of Sonoma County human intake lines (separate from BeaconStep's AI voice helper):",
+    "legalAidMainLabel": "Main intake:",
+    "legalAidHousingLabel": "Housing line:",
+    "legalAidElderLabel": "Elder 60+ line:",
+    "legalAidMainAria": "Call Legal Aid of Sonoma County main intake at 707 542 1290",
+    "legalAidHousingAria": "Call Legal Aid of Sonoma County housing line at 707 843 4432",
+    "legalAidElderAria": "Call Legal Aid of Sonoma County elder 60 plus line at 707 340 5610",
+    "disclaimerHeading": "Important to know",
+    "disclaimerBody": "Important to know: BeaconStep is not a law firm, and Belen is an AI helper, not a lawyer. We share general steps and connect you to local help. We do not give legal advice, represent you in court, or create an attorney-client relationship. What you share here is not legally privileged.",
+    "footerText": "BeaconStep offers calm, plain-language steps in English and Spanish.",
+    "footerPrivacyLink": "Privacy notice"
+  },
+  "es": {
+    "pageTitle": "BeaconStep | Un paso claro a la vez",
+    "skipToMain": "Ir al contenido principal",
+    "navLabel": "Navegación principal",
+    "navSteps": "Todos los pasos",
+    "navHelp": "Ayuda local",
+    "navNotes": "Mis notas",
+    "navHow": "Cómo funciona",
+    "navAbout": "Acerca de",
+    "langToggleLabel": "EN",
+    "langToggleAria": "Cambiar idioma a inglés",
+    "themeLightLabel": "Claro",
+    "themeLightAria": "Cambiar a modo claro",
+    "themeDarkLabel": "Oscuro",
+    "themeDarkAria": "Cambiar a modo oscuro",
+    "callBelenCta": "Llamar a Belén Ahora",
+    "callBelenDisclosure": "Belén es una guía de voz de IA gratuita, no una abogada. ¿Prefiere una persona real?",
+    "callBelenHelpLink": "Ver ayuda humana local",
+    "heroHeading": "Un paso claro a la vez.",
+    "heroIntro": "Tómese su tiempo. Reciba ayuda para ordenar fechas de corte, papeles y apoyo local por teléfono o en línea.",
+    "stepsHeading": "Pasos sencillos para prepararse",
+    "step1Index": "01",
+    "step1Title": "01. Busque su fecha y sala.",
+    "step1Body": "Revise su papel de corte para ver la fecha, hora y dirección. Intente llegar temprano.",
+    "step2Index": "02",
+    "step2Title": "02. Lleve lo que tenga.",
+    "step2Body": "Empaque su papel de corte, una identificación con foto si tiene una y un lápiz.",
+    "step3Index": "03",
+    "step3Title": "03. Hable gratis con un abogado real.",
+    "step3Body": "Pida un defensor público en la corte o llame a asistencia legal local.",
+    "prevStepButton": "Anterior",
+    "nextStepButton": "Siguiente paso",
+    "markDoneButton": "Marcar paso listo",
+    "completedChip": "Paso listo",
+    "allStepsLink": "Ver lista imprimible de 3 pasos",
+    "privacySummary": "Su privacidad es primero (ver detalles)",
+    "privacyCard": "Su privacidad es primero. Quitamos automáticamente nombres y datos personales antes de que nuestra guía de IA los lea, aunque ningún sistema es perfecto. Por favor, no comparta su Seguro Social ni secretos privados de su caso. Puede omitir preguntas o borrar sus notas guardadas en BeaconStep cuando quiera. Su compañía telefónica guarda registros normales de llamadas.",
+    "privacyLinkText": "Leer nuestro aviso de privacidad completo",
+    "handoffHeading": "Hable con una persona real",
+    "handoffBanner": "Hable con una persona real. Vea oficinas gratuitas en el condado de Sonoma.",
+    "legalAidIntro": "Líneas de atención humana de Legal Aid of Sonoma County (aparte de la guía de voz de IA de BeaconStep):",
+    "legalAidMainLabel": "Línea principal:",
+    "legalAidHousingLabel": "Línea de vivienda:",
+    "legalAidElderLabel": "Adultos mayores de 60 años:",
+    "legalAidMainAria": "Llamar a la línea principal de Legal Aid of Sonoma County al 707 542 1290",
+    "legalAidHousingAria": "Llamar a la línea de vivienda de Legal Aid of Sonoma County al 707 843 4432",
+    "legalAidElderAria": "Llamar a la línea para adultos mayores de 60 años de Legal Aid of Sonoma County al 707 340 5610",
+    "disclaimerHeading": "Importante",
+    "disclaimerBody": "Importante: BeaconStep no es un bufete de abogados y Belén es una guía de inteligencia artificial, no una abogada. Compartimos pasos generales y le conectamos con ayuda local. No damos asesoría legal, no le representamos en corte ni creamos una relación de abogado y cliente. Lo que comparta aquí no tiene secreto profesional legal.",
+    "footerText": "BeaconStep ofrece pasos claros y sencillos en inglés y español.",
+    "footerPrivacyLink": "Aviso de privacidad"
+  }
+}
+  </script>
+
+  <script src="/scripts/companion.js" defer></script>
+</body>
+</html>

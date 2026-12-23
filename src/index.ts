@@ -55,6 +55,7 @@ export interface WorkerEnv {
   readonly DB?: D1DatabaseLike;
   readonly ASSETS?: AssetsBindingLike;
   readonly PUBLIC_ORIGIN?: string;
+  readonly PILOT_INBOUND_DID?: string;
   readonly BRAND_ASSET_CACHE_CONTROL?: string;
   readonly REDACTOR_BASE_URL?: string;
   readonly REDACTOR_AUTH_TOKEN?: string;
@@ -128,6 +129,7 @@ function safeTryDeriveAnonId(rawFrom: string | null, hmacKey: string | undefined
 }
 
 const PAGE_REWRITES: Readonly<Record<string, string>> = {
+  "/": "/pages/index.html",
   "/steps": "/pages/steps.html",
   "/steps/": "/pages/steps.html",
   "/notes": "/pages/notes.html",
@@ -135,6 +137,22 @@ const PAGE_REWRITES: Readonly<Record<string, string>> = {
   "/privacy": "/pages/privacy.html",
   "/privacy/": "/pages/privacy.html",
 };
+
+const BLOCKED_BELEN_CTA_DIDS = new Set([
+  "+17075421290",
+  "+17078434432",
+  "+17073405610",
+]);
+
+function resolvePilotDidCta(rawDid: string | undefined): { href: string; display: string } {
+  const cleaned = (rawDid ?? "").trim();
+  if (!/^\+1[2-9]\d{9}$/.test(cleaned) || BLOCKED_BELEN_CTA_DIDS.has(cleaned)) {
+    return { href: "/help", display: "" };
+  }
+  const digits = cleaned.slice(2);
+  const display = `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+  return { href: `tel:${cleaned}`, display };
+}
 
 export function withSecurityHeaders(
   response: Response,
@@ -216,20 +234,7 @@ export async function handleWorkerRequest(
   const pathname = url.pathname;
   const origin = resolveOrigin(request, env);
 
-  // Root redirect to /steps (Ruling S2-1)
-  if (pathname === "/") {
-    if (request.method !== "GET" && request.method !== "HEAD") {
-      return jsonResponse({ error: "method_not_allowed" }, 405);
-    }
-    return withSecurityHeaders(
-      new Response(null, {
-        status: 302,
-        headers: { Location: `${origin}/steps` },
-      }),
-    );
-  }
-
-  // Companion HTML pages (/steps, /notes, /privacy)
+  // Companion HTML pages (/, /steps, /notes, /privacy)
   const pageTarget = PAGE_REWRITES[pathname];
   if (pageTarget) {
     if (request.method !== "GET" && request.method !== "HEAD") {
@@ -240,8 +245,17 @@ export async function handleWorkerRequest(
     }
     const assetUrl = new URL(pageTarget, url.origin).toString();
     const assetRes = await env.ASSETS.fetch(new Request(assetUrl, { method: request.method }));
-    if (request.method === "GET" && url.searchParams.get("theme") === "light") {
-      const html = (await assetRes.text()).replace('data-theme="dark"', 'data-theme="light"');
+    if (request.method === "GET") {
+      let html = await assetRes.text();
+      if (url.searchParams.get("theme") === "light") {
+        html = html.replace('data-theme="dark"', 'data-theme="light"');
+      }
+      if (pathname === "/") {
+        const cta = resolvePilotDidCta(env.PILOT_INBOUND_DID);
+        html = html
+          .replace("{{CALL_BELEN_HREF}}", cta.href)
+          .replace("{{CALL_BELEN_NUMBER}}", cta.display);
+      }
       return withSecurityHeaders(
         new Response(html, {
           status: assetRes.status,
