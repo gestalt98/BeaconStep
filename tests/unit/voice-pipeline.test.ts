@@ -658,7 +658,7 @@ describe("Speech Adapters & Local Stub (S1-VOICE-04)", () => {
     expect(dir).toContain("<Hangup/>");
 
     const optOut = buildStaticIvrTwiml({ actionUrl: "https://staging.beaconstep.org/ivr/static/dtmf", digit: "9", locale: "es-US" });
-    expect(optOut).toContain("No hemos grabado ni guardado esta llamada.");
+    expect(optOut).toContain("BeaconStep no ha grabado ni guardado esta llamada.");
     expect(optOut).toContain("<Hangup/>");
   });
 

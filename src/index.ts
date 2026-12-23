@@ -119,6 +119,20 @@ function isSpanishSwitchIntent(speech: string, digit: string): boolean {
   return /\b(?:espa[nñ]ol|spanish)\b/i.test(speech);
 }
 
+function isConsentRefusal(speech: string): boolean {
+  return /\b(?:no|no acepto|no quiero|do not agree|don't agree|decline|stop|cancel|hang up)\b/i.test(
+    speech,
+  );
+}
+
+function isConsentAffirmative(speech: string, digit: string): boolean {
+  if (digit === "1") return true;
+  if (!speech.trim() || isConsentRefusal(speech)) return false;
+  return /\b(?:yes|yeah|yep|sure|okay|ok|agree|continue|s[ií]|acepto|de acuerdo|continuar|claro)\b/i.test(
+    speech,
+  );
+}
+
 function safeTryDeriveAnonId(rawFrom: string | null, hmacKey: string | undefined): string | null {
   if (!rawFrom || !hmacKey) return null;
   try {
@@ -575,6 +589,59 @@ export async function handleWorkerRequest(
           200,
         );
       }
+
+      // S4-VOICE-00: Affirmative opt-in gate (check negation FIRST, then Press 1 or spoken yes/sí)
+      if (isConsentRefusal(speech)) {
+        log({ cid: "turn_opt_out", stage: "consent", status: "opt_out", ms: 0 });
+        return xmlResponse(buildHangupTwiml(scriptE(state.locale), state.locale), 200);
+      }
+
+      if (isConsentAffirmative(speech, digit)) {
+        log({ cid: "turn_consent_granted", stage: "consent", status: "ok", ms: 0 });
+        const promptText =
+          state.locale === "es-US"
+            ? "Gracias. ¿Con qué le sería más útil empezar hoy?"
+            : "Thank you. What would be most helpful to look at today?";
+        return xmlResponse(
+          buildTurnTwiml({
+            text: promptText,
+            locale: state.locale,
+            actionUrl: signNextUrl({
+              locale: state.locale,
+              consented: true,
+              retryCount: 0,
+              lastAction: "consent_granted",
+              lastReplyKey: "continuePrompt",
+            }),
+          }),
+          200,
+        );
+      }
+
+      const nextRetry = state.retryCount + 1;
+      if (nextRetry >= 2) {
+        log({ cid: "turn_consent_timeout", stage: "consent", status: "opt_out", ms: 0 });
+        return xmlResponse(buildHangupTwiml(scriptE(state.locale), state.locale), 200);
+      }
+
+      const repromptText =
+        state.locale === "es-US"
+          ? "Para aceptar y continuar, presione 1 o diga 'sí'. Si prefiere no continuar, presione 9 para nuestra guía escrita en beaconstep.org."
+          : "To agree and continue, press 1 or say 'yes'. If you would rather not continue, press 9 for our written guide at beaconstep.org.";
+      return xmlResponse(
+        buildTurnTwiml({
+          text: repromptText,
+          locale: state.locale,
+          actionUrl: signNextUrl({
+            locale: state.locale,
+            consented: false,
+            retryCount: nextRetry,
+            lastAction: "consent_reprompt",
+            lastReplyKey: state.lastReplyKey,
+          }),
+        }),
+        200,
+      );
     }
 
     // Caller stayed on the line past disclosure -> consented=true

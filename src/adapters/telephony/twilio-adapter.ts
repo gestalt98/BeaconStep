@@ -51,6 +51,11 @@ export interface TurnTwimlOptions {
 }
 
 export const DEFAULT_SPEECH_HINTS: readonly string[] = [
+  "yes",
+  "sí",
+  "no",
+  "agree",
+  "acepto",
   "español",
   "Spanish",
   "delete my data",

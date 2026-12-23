@@ -124,7 +124,7 @@ describe("Live Multi-Turn /webhooks/turn Orchestration (S3-VOICE-01)", () => {
     expect(esRes.status).toBe(200);
     const esXml = await esRes.text();
     expect(esXml).toContain("Mi nombre es Belén");
-    expect(esXml).toContain("no grabamos el audio");
+    expect(esXml).toContain("no graba su voz de forma predeterminada");
     const afterEsUrl = extractActionUrl(esXml);
     const stParam = new URL(afterEsUrl).searchParams.get("st");
     const verified = verifyTurnStateToken(stParam, TURN_SECRET, "CA_RET");
@@ -134,6 +134,69 @@ describe("Live Multi-Turn /webhooks/turn Orchestration (S3-VOICE-01)", () => {
       expect(verified.payload.consented).toBe(false);
       expect(verified.payload.lastReplyKey).toBe("scriptB");
     }
+
+    // 2b. Unrelated speech / silence while unconsented MUST keep consented=false (no implicit consent)
+    const unconsentedBody = "CallSid=CA_RET&From=%2B17075550199&SpeechResult=hmm+maybe";
+    const unconsentedRes = await handleWorkerRequest(
+      new Request(afterEsUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "X-Twilio-Signature": signTwilio(afterEsUrl, unconsentedBody),
+        },
+        body: unconsentedBody,
+      }),
+      env,
+      undefined,
+      fetchMock,
+    );
+    const unconsentedXml = await unconsentedRes.text();
+    const retryUrl = extractActionUrl(unconsentedXml);
+    const retrySt = verifyTurnStateToken(new URL(retryUrl).searchParams.get("st"), TURN_SECRET, "CA_RET");
+    expect(retrySt.ok && retrySt.payload.consented).toBe(false);
+
+    // 2c. Spoken refusal ("no acepto") opts out cleanly with Script E hangup
+    const refuseBody = "CallSid=CA_RET&From=%2B17075550199&SpeechResult=no+acepto";
+    const refuseRes = await handleWorkerRequest(
+      new Request(retryUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "X-Twilio-Signature": signTwilio(retryUrl, refuseBody),
+        },
+        body: refuseBody,
+      }),
+      env,
+      undefined,
+      fetchMock,
+    );
+    const refuseXml = await refuseRes.text();
+    expect(refuseXml).toContain("BeaconStep no ha grabado ni guardado esta llamada");
+    expect(refuseXml).toContain("<Hangup/>");
+
+    // 2d. Affirmative "sí" (or Press 1) grants consented=true
+    const yesBody = "CallSid=CA_RET&From=%2B17075550199&SpeechResult=s%C3%AD+acepto";
+    const yesRes = await handleWorkerRequest(
+      new Request(afterEsUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "X-Twilio-Signature": signTwilio(afterEsUrl, yesBody),
+        },
+        body: yesBody,
+      }),
+      env,
+      undefined,
+      fetchMock,
+    );
+    const yesXml = await yesRes.text();
+    const consentedUrl = extractActionUrl(yesXml);
+    const consentedSt = verifyTurnStateToken(
+      new URL(consentedUrl).searchParams.get("st"),
+      TURN_SECRET,
+      "CA_RET",
+    );
+    expect(consentedSt.ok && consentedSt.payload.consented).toBe(true);
 
     // 3. Tampered ?st= fails closed to static IVR with zero LLM calls
     const tamperedUrl = "https://staging.beaconstep.org/webhooks/turn?st=tampered.token";

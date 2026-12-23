@@ -1,9 +1,10 @@
-// BeaconStep Bilingual EN/ES Voice Scripts A-E & SMS Microcopy (S1-VOICE-01, S2-VOICE-01)
+// BeaconStep Bilingual EN/ES Voice Scripts A-E & SMS Microcopy (S1-VOICE-01, S2-VOICE-01, S4-VOICE-00)
 //
-// LEGAL SIGN-OFF GATE (Ruling 9 & Ruling S2-2):
+// LEGAL SIGN-OFF GATE (Ruling 9, Ruling S2-2, S4-VOICE-00):
 // Legal Aid of Sonoma County intake numbers below are external human referral lines,
-// strictly separated from BeaconStep's PILOT_INBOUND_DID. California counsel delta
-// confirmation remains required before live public caller activation.
+// strictly separated from BeaconStep's PILOT_INBOUND_DID. Plain-language scripts synced
+// to December 22, 2026 Shark-redlined copy; confirm final verbatim wording with
+// California pro bono compliance counsel before live public caller activation.
 //
 // Zero vendor SDK imports permitted in this module.
 
@@ -50,6 +51,33 @@ export const VERIFIED_INTAKE_ALLOWLIST: readonly string[] = [
   LEGAL_AID_INTAKE_NUMBERS.elder.display,
 ] as const;
 
+// GSM 03.38 basic character set (single-segment SMS supports up to 160 chars).
+// Preserves é (Belén), ñ, ¿, ¡ while normalizing á, í, ó, ú in SMS transport only (Option A).
+const GSM7_BASIC_CHARS = new Set(
+  "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà",
+);
+
+export function normalizeGsm7Sms(text: string): string {
+  return text
+    .replaceAll("á", "a")
+    .replaceAll("í", "i")
+    .replaceAll("ó", "o")
+    .replaceAll("ú", "u")
+    .replaceAll("Á", "A")
+    .replaceAll("Í", "I")
+    .replaceAll("Ó", "O")
+    .replaceAll("Ú", "U");
+}
+
+export function isGsm7Safe(text: string): boolean {
+  for (const ch of text) {
+    if (!GSM7_BASIC_CHARS.has(ch)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export type ScriptKey =
   | "opening"
   | "returnCaller"
@@ -68,27 +96,27 @@ export type BilingualScriptCatalog = Readonly<
 export const SCRIPTS: BilingualScriptCatalog = {
   opening: {
     "en-US":
-      "Hello, and welcome to BeaconStep. My name is Belen, pronounced beh-LEHN, and I am an automated AI voice assistant, not a live person, here to help you organize next steps. Para español, diga 'español' o presione 2. Before we begin, two important notes. First, we do not audio-record calls by default, and we do not log anything until you agree to continue. Once we begin, your speech is transcribed in real time and personal identifiers are automatically removed before our AI software processes it, though we do not yet operate on enterprise zero-data-retention systems during this pilot. Please do not share sensitive defense secrets or Social Security numbers. If you prefer not to use automated transcription, hang up now or press 9 for our written guide at beaconstep.org. You can also say 'delete my data' anytime to remove saved BeaconStep notes. Second, BeaconStep is not a law firm. I do not give legal advice, cannot represent you, and talking with me does not create an attorney-client relationship. I share general legal information, help organize paperwork checklists, and connect you with local human support. By staying on the line, you agree to these terms. Take your time. What would be most helpful to look at today?",
+      "Hello, and welcome to BeaconStep. My name is Belen. I am an AI voice helper, not a real person or a lawyer, here to help you sort out your next steps. Para español, diga 'español' o presione 2. Before we start, two quick notes. First, BeaconStep does not record your voice by default, and we do not save notes until you agree to continue. Once you agree, our system turns your words into text right away and automatically removes names and personal details before our AI helper reads them, though no system is perfect. Because this is a small local pilot, we do not yet use enterprise zero-retention systems, and your phone company still keeps normal call logs. Please do not share Social Security numbers or private secrets about your case. You can say 'delete my data' anytime to erase your saved BeaconStep notes. Second, BeaconStep is not a law firm. I do not give legal advice, I cannot speak for you in court, and talking with me does not make me your lawyer or keep your words legally privileged. I share general steps, help you make checklists, and connect you with free local human help. To agree and continue, press 1 or say 'yes'. If you would rather not use this voice helper, hang up now or press 9 for our written guide at beaconstep.org.",
     "es-US":
-      "Hola, y bienvenido a BeaconStep. Mi nombre es Belén, y soy una asistente de voz automatizada de inteligencia artificial, no una persona real, aquí para ayudarle a organizar sus próximos pasos. Antes de comenzar, dos avisos importantes. Primero, no grabamos el audio de las llamadas de forma predeterminada y no guardamos nada hasta que usted acepte continuar. Cuando comencemos, su voz se transcribirá en tiempo real y los datos personales identificables se eliminarán automáticamente antes de ser procesados por nuestro sistema de inteligencia artificial; durante este piloto todavía no usamos sistemas empresariales de retención cero de datos. Por favor, no comparta secretos confidenciales de defensa ni su número de Seguro Social. Si prefiere no usar transcripción automatizada, cuelgue ahora o presione 9 para acceder a nuestra guía escrita en beaconstep.org. También puede decir 'borrar mis datos' en cualquier momento para eliminar sus notas guardadas en BeaconStep. Segundo, BeaconStep no es un bufete de abogados. No doy asesoría legal, no puedo representarle y hablar conmigo no crea una relación de abogado y cliente. Comparto información legal general, le ayudo a ordenar listas de trámites y le conecto con apoyo humano local. Al continuar en la línea, usted acepta estos términos. Tómese su tiempo. ¿Con qué le sería más útil empezar hoy?",
+      "Hola, y bienvenido a BeaconStep. Mi nombre es Belén. Soy una guía de voz de inteligencia artificial, no una persona real ni una abogada, y estoy aquí para ayudarle a ordenar sus próximos pasos. Antes de empezar, dos avisos breves. Primero, BeaconStep no graba su voz de forma predeterminada y no guardamos notas hasta que usted acepte continuar. Cuando acepte, nuestro sistema convierte sus palabras en texto al momento y quita automáticamente nombres y datos personales antes de que nuestra guía de IA los lea, aunque ningún sistema es perfecto. Como este es un piloto local, todavía no usamos sistemas empresariales de retención cero, y su compañía telefónica guarda registros normales de llamadas. Por favor, no comparta su número de Seguro Social ni secretos privados de su caso. Puede decir 'borrar mis datos' en cualquier momento para borrar sus notas guardadas en BeaconStep. Segundo, BeaconStep no es un bufete de abogados. No doy asesoría legal, no puedo representarle en corte, y hablar conmigo no me convierte en su abogada ni tiene secreto profesional legal. Comparto pasos generales, le ayudo a hacer listas de tareas y le conecto con ayuda humana local y gratuita. Para aceptar y continuar, presione 1 o diga 'sí'. Si prefiere no usar esta guía de voz, cuelgue ahora o presione 9 para leer nuestra guía escrita en beaconstep.org.",
   },
   returnCaller: {
     "en-US":
-      "Welcome back to BeaconStep. This is Belen, your automated AI assistant, not a live person. As a fresh reminder, speech is transcribed in real time after personal details are removed, and I share general legal information, not legal advice, with no attorney-client relationship. Press 9 anytime for the written guide, or say 'delete my data' to clear saved notes. By staying on the line, you agree to these terms. Ready to pick up where we left off, or is something new on your mind?",
+      "Welcome back to BeaconStep. This is Belen, your AI voice helper, not a real person or a lawyer. As a quick reminder, BeaconStep does not record audio by default. We turn your words into text and automatically remove personal details before our AI helper reads them. I share general steps, not legal advice, and talking with me is not legally privileged. Press 9 anytime for our written guide, or say 'delete my data' to erase saved notes. Press 1 or say 'yes' to continue.",
     "es-US":
-      "Bienvenido de nuevo a BeaconStep. Soy Belén, su asistente automatizada de inteligencia artificial, no una persona real. Como recordatorio, su voz se transcribirá en tiempo real después de eliminar datos personales, y comparto información legal general, no asesoría legal, sin crear relación de abogado y cliente. Presione 9 en cualquier momento para la guía escrita, o diga 'borrar mis datos' para eliminar sus notas guardadas. Al continuar en la línea, usted acepta estos términos. ¿Quiere continuar donde lo dejamos o hay algo nuevo en lo que pueda ayudarle?",
+      "Bienvenido de nuevo a BeaconStep. Soy Belén, su guía de voz de inteligencia artificial, no una persona real ni una abogada. Como recordatorio, BeaconStep no graba audio de forma predeterminada. Convertimos sus palabras en texto y quitamos datos personales automáticamente antes de que nuestra guía de IA los lea. Comparto pasos generales, no asesoría legal, y hablar conmigo no tiene secreto profesional legal. Presione 9 en cualquier momento para la guía escrita, o diga 'borrar mis datos' para borrar sus notas. Presione 1 o diga 'sí' para continuar.",
   },
   uplPivot: {
     "en-US":
-      "I hear how stressful that decision feels, and I want to give you honest help. Because I am an AI navigation tool, I cannot give legal advice or tell you what to decide or how to argue your case. What I can do right now is walk you through the general steps that usually happen at that hearing, write down questions to bring to a licensed attorney, legal aid clinic, or public defender, or help you reach local Sonoma County legal aid or public defense intake. Which of those would help most?",
+      "I hear how stressful that choice feels, and I want to be honest with you. Because I am an AI helper, I cannot give legal advice or tell you what to decide or how to argue your case. What I can do right now is walk through what usually happens at that court date, help you write down questions for a real lawyer or public defender, or give you the phone number for free local legal aid in Sonoma County. Which of those would help most?",
     "es-US":
-      "Entiendo lo difícil que se siente esa decisión y quiero darle ayuda honesta. Como soy una herramienta de orientación de inteligencia artificial, no puedo darle asesoría legal ni decirle qué decidir o cómo presentar su caso. Lo que sí puedo hacer ahora mismo es repasar los pasos generales que suelen ocurrir en esa audiencia, anotar preguntas para un abogado con licencia, una clínica de asistencia legal o la defensoría pública, o ayudarle a comunicarse con asistencia legal gratuita o la oficina de defensoría pública del condado de Sonoma. ¿Cuál de esas opciones le ayudaría más?",
+      "Entiendo lo difícil que se siente esa decisión y quiero ser honesta con usted. Como soy una guía de inteligencia artificial, no puedo darle asesoría legal ni decirle qué decidir o cómo defender su caso. Lo que sí puedo hacer ahora es repasar lo que suele pasar en esa fecha de corte, ayudarle a anotar preguntas para un abogado real o defensor público, o darle el número de asistencia legal gratuita en el condado de Sonoma. ¿Cuál de esas opciones le ayudaría más?",
   },
   optOutHandoff: {
     "en-US":
-      `No problem at all. We have not recorded or saved this call. If you are calling from a mobile phone, I will send a plain-text link to beaconstep.org/steps so you can read at your own pace. If you are on a landline, you can visit beaconstep.org/steps anytime from any computer or library, or call Legal Aid of Sonoma County main intake at ${LEGAL_AID_INTAKE_NUMBERS.main.display}, housing at ${LEGAL_AID_INTAKE_NUMBERS.housing.display}, or elder 60+ at ${LEGAL_AID_INTAKE_NUMBERS.elder.display}. Take care, and reach out anytime.`,
+      `No problem at all. BeaconStep has not recorded or saved this call. You can read our written steps anytime at beaconstep.org/steps from any phone, computer, or library. If you want to talk with a real person for free legal help, you can call Legal Aid of Sonoma County at ${LEGAL_AID_INTAKE_NUMBERS.main.display}. For housing help, call ${LEGAL_AID_INTAKE_NUMBERS.housing.display}. For adults 60 and older, call ${LEGAL_AID_INTAKE_NUMBERS.elder.display}. Press 8 if you would like me to repeat those numbers. Take care, and reach out anytime.`,
     "es-US":
-      `No hay ningún problema. No hemos grabado ni guardado esta llamada. Si llama desde un teléfono celular, le enviaré un enlace por mensaje de texto a beaconstep.org/steps para que pueda leer a su propio ritmo. Si llama desde un teléfono fijo, puede visitar beaconstep.org/steps desde cualquier computadora o biblioteca, o llamar a Legal Aid of Sonoma County al ${LEGAL_AID_INTAKE_NUMBERS.main.display} (principal), ${LEGAL_AID_INTAKE_NUMBERS.housing.display} (vivienda) o ${LEGAL_AID_INTAKE_NUMBERS.elder.display} (mayores de 60 años). Cuídese y comuníquese cuando lo necesite.`,
+      `No hay ningún problema. BeaconStep no ha grabado ni guardado esta llamada. Puede leer nuestros pasos escritos en cualquier momento en beaconstep.org/steps desde cualquier teléfono, computadora o biblioteca. Si quiere hablar con una persona real para recibir ayuda legal gratuita, puede llamar a Legal Aid of Sonoma County al ${LEGAL_AID_INTAKE_NUMBERS.main.display}. Para ayuda de vivienda, llame al ${LEGAL_AID_INTAKE_NUMBERS.housing.display}. Para adultos de 60 años o más, llame al ${LEGAL_AID_INTAKE_NUMBERS.elder.display}. Presione 8 si quiere que repita esos números. Cuídese y comuníquese cuando lo necesite.`,
   },
   safeFallback: {
     "en-US":
@@ -98,27 +126,33 @@ export const SCRIPTS: BilingualScriptCatalog = {
   },
   deleteDataGuidance: {
     "en-US":
-      "Understood. I am removing your saved BeaconStep notes now. If you are calling from a mobile phone, we can also send a one-time confirmation link to finish deleting any saved milestones, or you can visit beaconstep.org/notes anytime to manage your notes. We do not audio-record calls by default. Would you like to continue with general information, press 9 for our written guide, or end the call?",
+      "Understood. I am erasing your saved BeaconStep notes now. You can also visit beaconstep.org/notes anytime to manage or erase your notes. BeaconStep does not record your voice by default. Would you like to continue with general steps, press 9 for our written guide, or end the call?",
     "es-US":
-      "Entendido. Estoy eliminando sus notas guardadas en BeaconStep ahora mismo. Si llama desde un teléfono celular, también podemos enviarle un enlace de confirmación de un solo uso para terminar de borrar cualquier paso guardado, o puede visitar beaconstep.org/notes en cualquier momento para administrar sus notas. No grabamos el audio de las llamadas de forma predeterminada. ¿Le gustaría continuar con información general, presionar 9 para nuestra guía escrita o terminar la llamada?",
+      "Entendido. Estoy borrando sus notas guardadas en BeaconStep ahora mismo. También puede visitar beaconstep.org/notes en cualquier momento para ver o borrar sus notas. BeaconStep no graba su voz de forma predeterminada. ¿Le gustaría continuar con pasos generales, presionar 9 para nuestra guía escrita o terminar la llamada?",
   },
   welcomeSms: {
-    "en-US":
-      "BeaconStep: Here is your plain-text written guide at https://beaconstep.org/steps. General legal information only, not legal advice. Reply STOP to opt out of texts.",
-    "es-US":
-      "BeaconStep: Aquí tiene su guía escrita en texto simple en https://beaconstep.org/steps. Solo información legal general, no asesoría legal. Responda STOP para cancelar los mensajes.",
+    "en-US": normalizeGsm7Sms(
+      "BeaconStep: Hi, this is Belen (AI helper). Your checklist: https://beaconstep.org/steps. General steps only, not legal advice. Reply STOP to opt out.",
+    ),
+    "es-US": normalizeGsm7Sms(
+      "BeaconStep: Hola, soy Belén (guía IA). Su lista: https://beaconstep.org/steps. Solo información general, no asesoría legal. Responda STOP para cancelar.",
+    ),
   },
   summarySms: {
-    "en-US":
-      "BeaconStep checklist update: Your next general steps are ready at https://beaconstep.org/steps. General legal information only, not legal advice. Reply STOP to opt out.",
-    "es-US":
-      "BeaconStep actualización de lista: Sus próximos pasos generales están disponibles en https://beaconstep.org/steps. Solo información legal general, no asesoría legal. Responda STOP para cancelar.",
+    "en-US": normalizeGsm7Sms(
+      "BeaconStep notes: https://beaconstep.org/notes General steps only, not legal advice. Reply STOP to opt out.",
+    ),
+    "es-US": normalizeGsm7Sms(
+      "Notas BeaconStep: https://beaconstep.org/notes Solo información general, no asesoría legal. Responda STOP para cancelar.",
+    ),
   },
   reminderSms: {
-    "en-US":
-      `BeaconStep reminder: Check your checklist at https://beaconstep.org/steps or call Legal Aid of Sonoma County at ${LEGAL_AID_INTAKE_NUMBERS.main.display} for human support. Reply STOP to opt out.`,
-    "es-US":
-      `BeaconStep recordatorio: Revise su lista en https://beaconstep.org/steps o llame a Legal Aid of Sonoma County al ${LEGAL_AID_INTAKE_NUMBERS.main.display} para apoyo humano. Responda STOP para cancelar.`,
+    "en-US": normalizeGsm7Sms(
+      `BeaconStep reminder: Check your steps at https://beaconstep.org/steps or call Legal Aid ${LEGAL_AID_INTAKE_NUMBERS.main.display} for human help. Reply STOP to opt out.`,
+    ),
+    "es-US": normalizeGsm7Sms(
+      `Recordatorio BeaconStep: Revise https://beaconstep.org/steps o llame a Legal Aid al ${LEGAL_AID_INTAKE_NUMBERS.main.display} para apoyo humano. Responda STOP para cancelar.`,
+    ),
   },
 } as const;
 
@@ -178,8 +212,20 @@ export function welcomeSms(locale: CallLocale = "en-US"): string {
   return SCRIPTS.welcomeSms[locale];
 }
 
-export function summarySms(locale: CallLocale = "en-US"): string {
-  return SCRIPTS.summarySms[locale];
+export function summarySms(locale: CallLocale = "en-US", noteCode?: string): string {
+  const cleanCode = noteCode?.trim();
+  if (!cleanCode) {
+    return SCRIPTS.summarySms[locale];
+  }
+  const url = `https://beaconstep.org/notes#c=${cleanCode}`;
+  if (locale === "es-US") {
+    return normalizeGsm7Sms(
+      `Notas BeaconStep: ${url} Solo información general, no asesoría legal. Responda STOP para cancelar.`,
+    );
+  }
+  return normalizeGsm7Sms(
+    `BeaconStep notes: ${url} General steps only, not legal advice. Reply STOP to opt out.`,
+  );
 }
 
 export function reminderSms(locale: CallLocale = "en-US"): string {
@@ -190,6 +236,8 @@ export const scripts = {
   SCRIPTS,
   LEGAL_AID_INTAKE_NUMBERS,
   VERIFIED_INTAKE_ALLOWLIST,
+  normalizeGsm7Sms,
+  isGsm7Safe,
   intakeDirectory,
   scriptA,
   scriptB,

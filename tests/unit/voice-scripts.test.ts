@@ -66,22 +66,22 @@ describe("BeaconStep Bilingual Voice Scripts A-E (S1-VOICE-01)", () => {
     expect(scripts.scriptA("en-US")).toBe(en);
 
     // 1. AI identity notice + Spanish toggle
-    expect(en).toContain("Belen, pronounced beh-LEHN");
-    expect(en).toContain("not a live person");
+    expect(en).toContain("My name is Belen");
+    expect(en).toContain("AI voice helper, not a real person or a lawyer");
     expect(en).toContain("Para español, diga 'español' o presione 2");
 
     // 2. Recording OFF by default + non-ZDR pilot caveat + Press 9 + delete trigger
-    expect(en).toContain("we do not audio-record calls by default");
-    expect(en).toContain("do not log anything until you agree to continue");
-    expect(en).toContain("do not yet operate on enterprise zero-data-retention systems during this pilot");
+    expect(en).toContain("BeaconStep does not record your voice by default");
+    expect(en).toContain("do not save notes until you agree to continue");
+    expect(en).toContain("do not yet use enterprise zero-retention systems");
     expect(en).toContain("press 9 for our written guide at beaconstep.org");
     expect(en).toContain("say 'delete my data' anytime");
 
-    // 3. Non-advisory / UPL boundary
+    // 3. Non-advisory / UPL boundary + affirmative opt-in
     expect(en).toContain("BeaconStep is not a law firm");
     expect(en).toContain("do not give legal advice");
-    expect(en).toContain("does not create an attorney-client relationship");
-    expect(en).toContain("By staying on the line, you agree to these terms");
+    expect(en).toContain("legally privileged");
+    expect(en).toContain("To agree and continue, press 1 or say 'yes'");
   });
 
   it("delivers all 3 mandatory opening notices in Script B (es-US) and routes scriptA('es-US') to Script B", () => {
@@ -92,20 +92,20 @@ describe("BeaconStep Bilingual Voice Scripts A-E (S1-VOICE-01)", () => {
 
     // 1. AI identity notice
     expect(es).toContain("Mi nombre es Belén");
-    expect(es).toContain("no una persona real");
+    expect(es).toContain("no una persona real ni una abogada");
 
     // 2. Recording OFF by default + non-ZDR pilot caveat + Press 9 + delete trigger
-    expect(es).toContain("no grabamos el audio de las llamadas de forma predeterminada");
-    expect(es).toContain("no guardamos nada hasta que usted acepte continuar");
-    expect(es).toContain("todavía no usamos sistemas empresariales de retención cero de datos");
-    expect(es).toContain("presione 9 para acceder a nuestra guía escrita en beaconstep.org");
+    expect(es).toContain("BeaconStep no graba su voz de forma predeterminada");
+    expect(es).toContain("no guardamos notas hasta que usted acepte continuar");
+    expect(es).toContain("todavía no usamos sistemas empresariales de retención cero");
+    expect(es).toContain("presione 9 para leer nuestra guía escrita en beaconstep.org");
     expect(es).toContain("decir 'borrar mis datos' en cualquier momento");
 
-    // 3. Non-advisory / UPL boundary
+    // 3. Non-advisory / UPL boundary + affirmative opt-in
     expect(es).toContain("BeaconStep no es un bufete de abogados");
     expect(es).toContain("No doy asesoría legal");
-    expect(es).toContain("no crea una relación de abogado y cliente");
-    expect(es).toContain("Al continuar en la línea, usted acepta estos términos");
+    expect(es).toContain("secreto profesional legal");
+    expect(es).toContain("Para aceptar y continuar, presione 1 o diga 'sí'");
   });
 
   it("exposes Script C (return-caller opening) with bilingual parity via direct and namespace exports", () => {
@@ -115,17 +115,19 @@ describe("BeaconStep Bilingual Voice Scripts A-E (S1-VOICE-01)", () => {
     expect(scripts.scriptC("en-US")).toBe(en);
     expect(scripts.scriptC("es-US")).toBe(es);
 
-    expect(en).toContain("not a live person");
+    expect(en).toContain("not a real person or a lawyer");
     expect(en).toContain("not legal advice");
-    expect(en).toContain("no attorney-client relationship");
+    expect(en).toContain("not legally privileged");
     expect(en).toContain("Press 9 anytime");
     expect(en).toContain("'delete my data'");
+    expect(en).toMatch(/Press 1 or say 'yes' to continue\.$/);
 
-    expect(es).toContain("no una persona real");
+    expect(es).toContain("no una persona real ni una abogada");
     expect(es).toContain("no asesoría legal");
-    expect(es).toContain("sin crear relación de abogado y cliente");
+    expect(es).toContain("no tiene secreto profesional legal");
     expect(es).toContain("Presione 9 en cualquier momento");
     expect(es).toContain("'borrar mis datos'");
+    expect(es).toMatch(/Presione 1 o diga 'sí' para continuar\.$/);
   });
 
   it("exposes Script D (UPL boundary pivot) with EN/ES parity and Sonoma County referral options", () => {
@@ -136,13 +138,11 @@ describe("BeaconStep Bilingual Voice Scripts A-E (S1-VOICE-01)", () => {
     expect(scripts.scriptD("es-US")).toBe(es);
 
     expect(en).toContain("cannot give legal advice");
-    expect(en).toContain("general steps");
-    expect(en).toContain("licensed attorney, legal aid clinic, or public defender");
+    expect(en).toContain("real lawyer or public defender");
     expect(en).toContain("Sonoma County");
 
     expect(es).toContain("no puedo darle asesoría legal");
-    expect(es).toContain("pasos generales");
-    expect(es).toContain("abogado con licencia, una clínica de asistencia legal o la defensoría pública");
+    expect(es).toContain("abogado real o defensor público");
     expect(es).toContain("condado de Sonoma");
   });
 
@@ -153,7 +153,7 @@ describe("BeaconStep Bilingual Voice Scripts A-E (S1-VOICE-01)", () => {
     expect(scripts.scriptE("en-US")).toBe(en);
     expect(scripts.scriptE("es-US")).toBe(es);
 
-    expect(en).toContain("We have not recorded or saved this call.");
+    expect(en).toContain("BeaconStep has not recorded or saved this call.");
     expect(en.toLowerCase()).not.toContain("end the recording");
     expect(en).toContain("beaconstep.org/steps");
     expect(en).not.toContain("[insert verified intake number]");
@@ -161,7 +161,7 @@ describe("BeaconStep Bilingual Voice Scripts A-E (S1-VOICE-01)", () => {
     expect(en).toContain("(707) 843-4432");
     expect(en).toContain("(707) 340-5610");
 
-    expect(es).toContain("No hemos grabado ni guardado esta llamada.");
+    expect(es).toContain("BeaconStep no ha grabado ni guardado esta llamada.");
     expect(es.toLowerCase()).not.toContain("end the recording");
     expect(es.toLowerCase()).not.toContain("terminar la grabación");
     expect(es).toContain("beaconstep.org/steps");
@@ -171,7 +171,7 @@ describe("BeaconStep Bilingual Voice Scripts A-E (S1-VOICE-01)", () => {
     expect(es).toContain("(707) 340-5610");
   });
 
-  it("provides calm bilingual safeFallback, deleteDataGuidance, intakeDirectory, and Section 3 SMS microcopy", () => {
+  it("provides calm bilingual safeFallback, deleteDataGuidance, intakeDirectory, and single-segment GSM-7 <= 160-char SMS microcopy", () => {
     for (const locale of LOCALES) {
       expect(safeFallback(locale)).toBe(SCRIPTS.safeFallback[locale]);
       expect(scripts.safeFallback(locale)).toBe(SCRIPTS.safeFallback[locale]);
@@ -185,12 +185,20 @@ describe("BeaconStep Bilingual Voice Scripts A-E (S1-VOICE-01)", () => {
       expect(safeFallback(locale)).toContain("beaconstep.org/steps");
       expect(safeFallback(locale)).toContain(LEGAL_AID_INTAKE_NUMBERS.main.display);
       expect(safeFallback(locale)).not.toContain("[insert verified intake number]");
-      expect(welcomeSms(locale)).toContain("https://beaconstep.org/steps");
-      expect(welcomeSms(locale)).toContain("STOP");
-      expect(summarySms(locale)).toContain("https://beaconstep.org/steps");
-      expect(summarySms(locale)).toContain("STOP");
-      expect(reminderSms(locale)).toContain("https://beaconstep.org/steps");
-      expect(reminderSms(locale)).toContain("STOP");
+
+      const smsMessages = [
+        welcomeSms(locale),
+        summarySms(locale),
+        summarySms(locale, "abcd1234efgh5678"),
+        reminderSms(locale),
+      ];
+      for (const msg of smsMessages) {
+        expect(msg.length, `SMS exceeds 160 chars: ${msg}`).toBeLessThanOrEqual(160);
+        expect(scripts.isGsm7Safe(msg), `SMS contains non-GSM-7 char: ${msg}`).toBe(true);
+        expect(msg).toContain("https://beaconstep.org");
+        expect(msg).toContain("STOP");
+      }
+      expect(summarySms(locale, "abcd1234efgh5678")).toContain("https://beaconstep.org/notes#c=abcd1234efgh5678");
       expect(reminderSms(locale)).toContain(LEGAL_AID_INTAKE_NUMBERS.main.display);
       expect(reminderSms(locale)).not.toContain("[insert verified intake number]");
 
@@ -202,6 +210,7 @@ describe("BeaconStep Bilingual Voice Scripts A-E (S1-VOICE-01)", () => {
       expect(dir).not.toContain("\u2013");
     }
 
+    expect(welcomeSms("es-US")).toContain("Belén");
     expect(formatSpokenPhoneNumber("(707) 542-1290", "es-US")).toBe("7 0 7... 5 4 2... 1 2 9 0");
   });
 
