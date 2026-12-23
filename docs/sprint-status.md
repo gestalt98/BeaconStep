@@ -6,7 +6,7 @@
 - **Governance Active:** Covenants v1.2, Agent GitOps Policy v1.1, ADR-001 + Addenda v2, v3, and v4
 - **Budget Lock:** `$0` unapproved spend, `$0` overages, `$0` paid API spend; sole human-owner-approved exception (`Ruling S4-5`): `<= $25` one-time + `$2/mo` Sole Proprietor A2P 10DLC operator identity vetting on existing `707` Voice+SMS DID (enterprise ZDR stays `enabled: false` pending `#7`)
 - **Held / Tracked Backlog:** `#7` (carrier/ZDR credit gates), `#87` (optional staging `-staging` hostname cleanup)
-- **Sprint State:** **`WAVE 1 CLEARED (CP-S4-1) -> READY FOR WAVE 2`**
+- **Sprint State:** **`WAVE 2 CLEARED (CP-S4-2) -> READY FOR WAVE 3`**
 - **Last Updated:** December 23, 2026
 
 ---
@@ -17,7 +17,7 @@
 | --- | --- | --- |
 | `CP-S4-0` | Wave 0: Sprint 3 milestone & `#63` closed, Sprint 4 board mirrored (`S4-LEAD-01`), ADR-001 Addendum v4 + Rulings `S4-1..S4-10` merged (`S4-ARCH-01`) | `CLEARED` |
 | `CP-S4-1` | Wave 1: Option C dark-mode-first 7-route site (`S4-A11Y-01a..f`), `< 25 KB` brand PNGs, `< 120 KB` WOFF2 fonts (`#66`), `#85` entity guard, `/notes#c=` short codes (`S4-ARCH-02`) | `CLEARED` |
-| `CP-S4-2` | Wave 2: Shark scripts (`S4-VOICE-00`), Groq Primary failover (`S4-ARCH-03`), `BELEN_COMPILED_PROMPT` Worker secret (`S4-VOICE-03`), quiet `*` PIN gate (`S4-VOICE-04`), `18s` Press-0 `<Dial>` (`S4-VOICE-02`), SMS (`S4-VOICE-01`) | `PENDING` |
+| `CP-S4-2` | Wave 2: Shark scripts (`S4-VOICE-00`), Groq Primary failover (`S4-ARCH-03`), `BELEN_COMPILED_PROMPT` Worker secret (`S4-VOICE-03`), quiet `*` PIN gate (`S4-VOICE-04`), `18s` Press-0 `<Dial>` (`S4-VOICE-02`), SMS (`S4-VOICE-01`) | `CLEARED` |
 | `CP-S4-3` | Wave 3: Playwright/axe 7-route gate (`S4-A11Y-01g`), staging/prod deploys (`S4-OPS-01`), live Groq-primary smoke, PIN-gated unfettered PSTN QA, Press-0 fallback & 4-surface zero-PII audit (`S4-QA-01`) | `PENDING` |
 | `CP-S4-4` | Wave 4: 5-axis `lead-swe` release sign-off (`S4-LEAD-02`), budget/rollback proof, `#65` public voice cutover ruling | `PENDING` |
 
@@ -46,13 +46,13 @@
 | 1 | `S4-A11Y-01e` | `#121` | `beaconstep-frontend-a11y` | `local` | `Done` | PR `#140` (`/help`, `/how-it-works`, `/about` + `TBD_VERIFY` guard; Closes `#85`) |
 | 1 | `S4-A11Y-01f` | `#122` | `beaconstep-frontend-a11y` | `local` | `Done` | `/privacy` & `/notes` dark-mode polish + Shark copy + `#c=`/`#token=` scrub |
 | 1 | `S4-ARCH-02` | `#123` | `beaconstep-architect` | `local` | `Done` | PR `#136` (`0003_short_note_codes.sql` + `/notes#c=` 16-char SMS capability code) |
-| 2 | `S4-VOICE-00` | `#124` | `beaconstep-voice-telephony` | `local` | `Ready` | Dec 22 Shark EN/ES scripts + affirmative `Press 1 / say yes` opt-in |
-| 2 | `S4-ARCH-03` | `#125` | `beaconstep-architect` | `redacted_non_zdr` | `Ready` | `LLM_PRIMARY_PROVIDER="groq_free"` (`0.48`) -> `gemini_free` failover |
-| 2 | `S4-VOICE-03` | `#126` | `beaconstep-voice-telephony` | `redacted_non_zdr` | `Ready` | Build-time prompt compiler -> `BELEN_COMPILED_PROMPT` Worker secret |
-| 2 | `S4-VOICE-04` | `#127` | `beaconstep-voice-telephony` | `redacted_non_zdr` | `Ready` | Encrypted JSON Invite PIN secret + quiet `*` DTMF unfettered inference |
-| 2 | `S4-VOICE-02` | `#128` | `beaconstep-voice-telephony` | `local` | `Ready` | Press-0 `<Dial timeout="18">` interim warm handoff + kill switch |
-| 2 | `S4-VOICE-01` | `#129` | `beaconstep-voice-telephony` | `redacted_non_zdr` | `Ready` | Feature-flagged `< 160`-char `/notes#c=` SMS on unified `707` DID (`#60`) |
-| 3 | `S4-A11Y-01g` | `#130` | `beaconstep-qa-evals` | `local` | `Backlog` | Playwright + axe-core WCAG 2.1 AA/AAA 7-route CI regression gate |
-| 3 | `S4-OPS-01` | `#131` | `beaconstep-devops-deploy` | `local` | `Backlog` | Staging/prod deploys, `0003` D1 migration, `pilot-voice-activation.md` |
-| 3 | `S4-QA-01` | `#132` | `beaconstep-qa-evals` | `redacted_non_zdr` | `Backlog` | Live Groq-primary smoke, PIN PSTN QA, Press-0 fallback & zero-PII audit |
+| 2 | `S4-VOICE-00` | `#124` | `beaconstep-voice-telephony` | `local` | `Done` | PR `#142` (Dec 22 Shark EN/ES scripts + GSM-7 SMS + affirmative opt-in) |
+| 2 | `S4-ARCH-03` | `#125` | `beaconstep-architect` | `redacted_non_zdr` | `Done` | PR `#143` (`LLM_PRIMARY_PROVIDER="groq_free"` `0.48` -> `gemini_free` failover) |
+| 2 | `S4-VOICE-03` | `#126` | `beaconstep-voice-telephony` | `redacted_non_zdr` | `Done` | PR `#144` (Build-time prompt compiler -> `BELEN_COMPILED_PROMPT` + 8-gram leak guard) |
+| 2 | `S4-VOICE-04` | `#127` | `beaconstep-voice-telephony` | `redacted_non_zdr` | `Done` | PR `#145` (Encrypted JSON Invite PIN secret + quiet `*` DTMF unfettered inference) |
+| 2 | `S4-VOICE-02` | `#128` | `beaconstep-voice-telephony` | `local` | `Done` | Press-0 `<Dial timeout="18">` interim warm handoff + `/webhooks/handoff-status` |
+| 2 | `S4-VOICE-01` | `#129` | `beaconstep-voice-telephony` | `redacted_non_zdr` | `Done` | Feature-flagged `<= 160`-char `/notes#c=` SMS + D1 dedupe + Twilio `21614` handling |
+| 3 | `S4-A11Y-01g` | `#130` | `beaconstep-qa-evals` | `local` | `Ready` | Playwright + axe-core WCAG 2.1 AA/AAA 7-route CI regression gate |
+| 3 | `S4-OPS-01` | `#131` | `beaconstep-devops-deploy` | `local` | `Ready` | Staging/prod deploys, `0003` D1 migration, `pilot-voice-activation.md` |
+| 3 | `S4-QA-01` | `#132` | `beaconstep-qa-evals` | `redacted_non_zdr` | `Ready` | Live Groq-primary smoke, PIN PSTN QA, Press-0 fallback & zero-PII audit |
 | 4 | `S4-LEAD-02` | `#133` | `lead-swe` | `local` | `Backlog` | 5-axis Sprint 4 release sign-off (`docs/releases/sprint-04-signoff.md`) |

@@ -131,6 +131,32 @@ export function buildPressZeroDirectoryTwiml(options: {
   });
 }
 
+export function buildWarmHandoffTwiml(options: {
+  readonly targetE164: string;
+  readonly locale: CallLocale;
+  readonly actionUrl: string;
+  readonly timeoutSec?: number;
+}): string {
+  const sayLang: CallLocale = options.locale === "es-US" ? "es-US" : "en-US";
+  const voice = sayLang === "es-US" ? "Polly.Lupe-Neural" : "Polly.Joanna-Neural";
+  const timeoutSec = options.timeoutSec ?? 18;
+  const disclosure =
+    sayLang === "es-US"
+      ? "Un momento mientras intento conectarle con un coordinador del piloto de BeaconStep. No es abogado ni puede dar asesoría legal. Si nadie contesta, le leeré los números gratuitos de Legal Aid of Sonoma County."
+      : "One moment while I try to connect you with a BeaconStep pilot coordinator. They are not a lawyer and cannot give legal advice. If no one answers, I will read the free Legal Aid of Sonoma County phone numbers.";
+  const actionUrl = escapeXml(options.actionUrl);
+  const target = escapeXml(options.targetE164.trim());
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    "<Response>",
+    `  <Say voice="${voice}" language="${sayLang}">${formatBelenSsml(disclosure, true)}</Say>`,
+    `  <Dial timeout="${timeoutSec}" record="do-not-record" action="${actionUrl}" method="POST">`,
+    `    <Number>${target}</Number>`,
+    "  </Dial>",
+    "</Response>",
+  ].join("\n");
+}
+
 export function buildPinGatherTwiml(options: {
   readonly actionUrl: string;
   readonly locale?: CallLocale;
@@ -422,6 +448,20 @@ export class TwilioAdapter implements TelephonyAdapter {
     });
 
     if (!response.ok) {
+      // Twilio error 21614 = "To number is not a valid mobile number" (landline caller); handle non-fatally.
+      let twilioCode: number | null = null;
+      try {
+        const errJson = (await response.json()) as { code?: unknown };
+        if (typeof errJson?.code === "number") {
+          twilioCode = errJson.code;
+        }
+      } catch {
+        twilioCode = null;
+      }
+      if (twilioCode === 21614) {
+        this.sentIdemKeys.add(idemKey);
+        return;
+      }
       throw new Error(`Twilio SMS dispatch failed with HTTP ${response.status}`);
     }
 

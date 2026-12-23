@@ -1,7 +1,7 @@
 // BeaconStep Cloudflare Worker Runtime Entrypoint (S2-ARCH-02, Ruling S2-1)
 // Zero vendor SDK imports; stays within CF Workers Free (128 MB RAM / 10 ms CPU).
 
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { createGeminiGroqFailoverAdapter } from "./adapters/llm/failover-llm.js";
 import { createHttpRedactionGate } from "./adapters/redaction/http-redaction-gate.js";
 import {
@@ -15,12 +15,13 @@ import {
   buildPressZeroDirectoryTwiml,
   buildStaticIvrTwiml,
   buildTurnTwiml,
+  buildWarmHandoffTwiml,
   prewarmRedactor,
 } from "./adapters/telephony/twilio-adapter.js";
 import { createPersistentQuotaGovernor, createQuotaGovernor } from "./core/quota-governor.js";
 import { createTurnHandler } from "./core/turn-handler.js";
 import { createPiiFreeLogger } from "./observability/logger.js";
-import type { CallLocale } from "./ports/index.js";
+import type { CallLocale, TurnLog } from "./ports/index.js";
 import {
   createNotesDeleteHandler,
   createNotesSummaryHandler,
@@ -43,6 +44,8 @@ import {
   scriptC,
   scriptD,
   scriptE,
+  summarySms,
+  welcomeSms,
 } from "./voice/scripts.js";
 import { resolveBelenSystemPrompt } from "./voice/promptLoader.js";
 
@@ -69,6 +72,8 @@ export interface WorkerEnv {
   readonly INVITE_PINS_KEY?: string;
   readonly STATIC_IVR_ONLY?: string;
   readonly SMS_ENABLED?: string;
+  readonly WARM_HANDOFF_ENABLED?: string;
+  readonly WARM_HANDOFF_TARGET_E164?: string;
   readonly REDACTOR_TIMEOUT_MS?: string;
   readonly LLM_PRIMARY_PROVIDER?: string;
   readonly LLM_PRIMARY_BUDGET_RATIO?: string;
@@ -139,6 +144,51 @@ function isConsentAffirmative(speech: string, digit: string): boolean {
   return /\b(?:yes|yeah|yep|sure|okay|ok|agree|continue|s[ií]|acepto|de acuerdo|continuar|claro)\b/i.test(
     speech,
   );
+}
+
+function isValidUsE164(raw: string | undefined | null): raw is string {
+  return typeof raw === "string" && /^\+1[2-9]\d{9}$/.test(raw.trim());
+}
+
+async function tryDispatchSms(params: {
+  readonly env: WorkerEnv;
+  readonly store: D1MilestoneStore | null;
+  readonly adapter: TwilioAdapter;
+  readonly to: string | null;
+  readonly body: string;
+  readonly idemKey: string;
+  readonly ctx?: ExecutionContextLike;
+  readonly log: (entry: TurnLog) => void;
+}): Promise<void> {
+  if (
+    params.env.SMS_ENABLED !== "true" ||
+    !params.env.TWILIO_ACCOUNT_SID ||
+    !params.env.TWILIO_AUTH_TOKEN ||
+    !params.env.TWILIO_FROM_NUMBER ||
+    !isValidUsE164(params.to) ||
+    !params.store
+  ) {
+    return;
+  }
+  const d1Key = `sms_sent:${params.idemKey}`;
+  const alreadySent = await params.store.getIdemResult(d1Key);
+  if (alreadySent !== null) {
+    return;
+  }
+  await params.store.saveIdemResult(d1Key, 200, 3600);
+  const sendTask = params.adapter
+    .sendSms(params.to.trim(), params.body, params.idemKey)
+    .then(() => {
+      params.log({ cid: "sms", stage: "consent", status: "ok", ms: 0 });
+    })
+    .catch(() => {
+      params.log({ cid: "sms", stage: "consent", status: "fail_closed", ms: 0 });
+    });
+  if (params.ctx) {
+    params.ctx.waitUntil(sendTask);
+  } else {
+    await sendTask;
+  }
 }
 
 function safeTryDeriveAnonId(rawFrom: string | null, hmacKey: string | undefined): string | null {
@@ -378,8 +428,12 @@ export async function handleWorkerRequest(
     return xmlResponse(twiml, 200);
   }
 
-  // Authenticated Twilio inbound call webhook (recording OFF + non-blocking pre-warm)
-  if (pathname === "/webhooks/inbound" || pathname === "/webhooks/turn") {
+  // Authenticated Twilio inbound, turn, and warm-handoff status webhooks
+  if (
+    pathname === "/webhooks/inbound" ||
+    pathname === "/webhooks/turn" ||
+    pathname === "/webhooks/handoff-status"
+  ) {
     if (request.method !== "POST") {
       return jsonResponse({ error: "method_not_allowed" }, 405);
     }
@@ -448,6 +502,27 @@ export async function handleWorkerRequest(
     } catch {
       log({ cid: "hmac_key_reuse", stage: "consent", status: "fail_closed", ms: 0 });
       return jsonResponse({ error: "misconfigured_keys" }, 503);
+    }
+
+    if (pathname === "/webhooks/handoff-status") {
+      const dialStatus = (params.get("DialCallStatus") ?? "").trim().toLowerCase();
+      const handoffLocale: CallLocale =
+        url.searchParams.get("locale") === "es-US" ? "es-US" : "en-US";
+      if (dialStatus === "completed" || dialStatus === "answered") {
+        log({ cid: "handoff_done", stage: "consent", status: "ok", ms: 0 });
+        return xmlResponse(
+          '<?xml version="1.0" encoding="UTF-8"?>\n<Response>\n  <Hangup/>\n</Response>',
+          200,
+        );
+      }
+      log({ cid: "handoff_fallback", stage: "consent", status: "handoff", ms: 0 });
+      return xmlResponse(
+        buildPressZeroDirectoryTwiml({
+          locale: handoffLocale,
+          actionUrl: `${origin}/ivr/static/dtmf?locale=${handoffLocale}`,
+        }),
+        200,
+      );
     }
 
     const pinGateConfigured = Boolean(
@@ -693,6 +768,16 @@ export async function handleWorkerRequest(
     if (!state.consented) {
       if (digit === "9") {
         log({ cid: "turn_opt_out", stage: "consent", status: "opt_out", ms: 0 });
+        await tryDispatchSms({
+          env,
+          store: env.DB ? new D1MilestoneStore(env.DB) : null,
+          adapter,
+          to: rawFrom,
+          body: welcomeSms(state.locale),
+          idemKey: `optout:${callSid}`,
+          ctx,
+          log,
+        });
         return xmlResponse(buildHangupTwiml(scriptE(state.locale), state.locale), 200);
       }
       if (isSpanishSwitchIntent(speech, digit)) {
@@ -715,6 +800,19 @@ export async function handleWorkerRequest(
       }
       if (digit === "0") {
         log({ cid: "turn_dir", stage: "consent", status: "handoff", ms: 0 });
+        if (
+          env.WARM_HANDOFF_ENABLED === "true" &&
+          isValidUsE164(env.WARM_HANDOFF_TARGET_E164)
+        ) {
+          return xmlResponse(
+            buildWarmHandoffTwiml({
+              targetE164: env.WARM_HANDOFF_TARGET_E164,
+              locale: state.locale,
+              actionUrl: `${origin}/webhooks/handoff-status?locale=${state.locale}`,
+            }),
+            200,
+          );
+        }
         return xmlResponse(
           buildPressZeroDirectoryTwiml({
             locale: state.locale,
@@ -905,12 +1003,34 @@ export async function handleWorkerRequest(
     }
 
     if (turnOut.action === "sms_guide") {
-      // Ruling S3-3: SMS_ENABLED defaults "false" in Sprint 3; spoken beaconstep.org/steps fallback only.
+      await tryDispatchSms({
+        env,
+        store,
+        adapter,
+        to: rawFrom,
+        body: welcomeSms(effectiveLocale),
+        idemKey: `optout:${callSid}`,
+        ctx,
+        log,
+      });
       return xmlResponse(buildHangupTwiml(turnOut.reply, effectiveLocale), 200);
     }
 
     if (turnOut.action === "handoff") {
       if (digit === "0") {
+        if (
+          env.WARM_HANDOFF_ENABLED === "true" &&
+          isValidUsE164(env.WARM_HANDOFF_TARGET_E164)
+        ) {
+          return xmlResponse(
+            buildWarmHandoffTwiml({
+              targetE164: env.WARM_HANDOFF_TARGET_E164,
+              locale: effectiveLocale,
+              actionUrl: `${origin}/webhooks/handoff-status?locale=${effectiveLocale}`,
+            }),
+            200,
+          );
+        }
         // Ruling S3-2: Press 0 reads verified Legal Aid directory with repeat-on-request (8)
         return xmlResponse(
           buildPressZeroDirectoryTwiml({
@@ -927,6 +1047,32 @@ export async function handleWorkerRequest(
         );
       }
       return xmlResponse(buildHangupTwiml(turnOut.reply, effectiveLocale), 200);
+    }
+
+    // S4-VOICE-01: Dispatch single-segment /notes#c=<code> summary SMS once per call when SMS_ENABLED="true"
+    if (turnOut.action === "speak" && env.SMS_ENABLED === "true") {
+      const anonId = safeTryDeriveAnonId(rawFrom, env.ANON_ID_HMAC_KEY);
+      if (anonId) {
+        const smsIdemKey = `summary:${callSid}`;
+        const alreadySent = await store.getIdemResult(`sms_sent:${smsIdemKey}`);
+        if (alreadySent === null) {
+          const shortCode = randomBytes(12).toString("base64url").slice(0, 16);
+          const codeHash = createHash("sha256").update(shortCode, "utf8").digest("hex");
+          const jti = randomBytes(12).toString("hex");
+          const expiresAtIso = new Date((nowSec + 86400) * 1000).toISOString();
+          await store.createNoteCode(codeHash, anonId, jti, expiresAtIso).catch(() => {});
+          await tryDispatchSms({
+            env,
+            store,
+            adapter,
+            to: rawFrom,
+            body: summarySms(effectiveLocale, shortCode),
+            idemKey: smsIdemKey,
+            ctx,
+            log,
+          });
+        }
+      }
     }
 
     const nextReplyKey: ReplyTemplateKey =
