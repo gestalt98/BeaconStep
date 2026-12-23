@@ -41,6 +41,7 @@ export interface HmacKeyBundle {
   readonly anonIdKey?: string;
   readonly deleteTokenKey?: string;
   readonly turnStateKey?: string;
+  readonly invitePinsKey?: string;
 }
 
 export function assertDistinctHmacKeys(keys: HmacKeyBundle): void {
@@ -53,6 +54,9 @@ export function assertDistinctHmacKeys(keys: HmacKeyBundle): void {
   }
   if (keys.turnStateKey && keys.turnStateKey.trim().length > 0) {
     entries.push(["TURN_STATE_HMAC_KEY", keys.turnStateKey.trim()]);
+  }
+  if (keys.invitePinsKey && keys.invitePinsKey.trim().length > 0) {
+    entries.push(["INVITE_PINS_KEY", keys.invitePinsKey.trim()]);
   }
 
   for (let i = 0; i < entries.length; i += 1) {

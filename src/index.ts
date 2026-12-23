@@ -11,6 +11,7 @@ import {
 import { D1QuotaStore } from "./adapters/store/d1-quota-store.js";
 import {
   TwilioAdapter,
+  buildPinGatherTwiml,
   buildPressZeroDirectoryTwiml,
   buildStaticIvrTwiml,
   buildTurnTwiml,
@@ -24,8 +25,9 @@ import {
   createNotesDeleteHandler,
   createNotesSummaryHandler,
 } from "./routes/notes-delete.js";
-import { deriveAnonId } from "./security/caller-identity.js";
+import { assertDistinctHmacKeys, deriveAnonId } from "./security/caller-identity.js";
 import { detectPromptInjection, isLegalAdviceRequest } from "./security/injection-guard.js";
+import { verifyInvitePin } from "./security/invite-pins.js";
 import {
   MAX_TURN_STATE_TTL_SEC,
   signTurnStateToken,
@@ -63,6 +65,8 @@ export interface WorkerEnv {
   readonly DELETE_TOKEN_HMAC_KEY?: string;
   readonly ANON_ID_HMAC_KEY?: string;
   readonly TURN_STATE_HMAC_KEY?: string;
+  readonly INVITE_PINS_ENC?: string;
+  readonly INVITE_PINS_KEY?: string;
   readonly STATIC_IVR_ONLY?: string;
   readonly SMS_ENABLED?: string;
   readonly REDACTOR_TIMEOUT_MS?: string;
@@ -432,20 +436,57 @@ export async function handleWorkerRequest(
     const rawFrom = params.get("From");
     const digit = (params.get("Digits") ?? "").trim();
     const speech = (params.get("SpeechResult") ?? "").trim();
+    const nowSec = Math.floor(Date.now() / 1000);
 
-    // Instant zero-AI kill switch (Ruling S3-4: prod defaults STATIC_IVR_ONLY="true" until #65 clears)
-    if (env.STATIC_IVR_ONLY === "true") {
-      log({ cid: "static_ivr", stage: "consent", status: "handoff", ms: 0 });
-      return xmlResponse(
-        buildStaticIvrTwiml({
-          actionUrl: `${origin}/ivr/static/dtmf`,
-          digit: digit || null,
-        }),
-        200,
-      );
+    try {
+      assertDistinctHmacKeys({
+        anonIdKey: env.ANON_ID_HMAC_KEY,
+        deleteTokenKey: env.DELETE_TOKEN_HMAC_KEY,
+        turnStateKey: env.TURN_STATE_HMAC_KEY,
+        invitePinsKey: env.INVITE_PINS_KEY,
+      });
+    } catch {
+      log({ cid: "hmac_key_reuse", stage: "consent", status: "fail_closed", ms: 0 });
+      return jsonResponse({ error: "misconfigured_keys" }, 503);
     }
 
+    const pinGateConfigured = Boolean(
+      env.INVITE_PINS_ENC && env.INVITE_PINS_KEY && env.TURN_STATE_HMAC_KEY,
+    );
+
     if (pathname === "/webhooks/inbound") {
+      // Instant zero-AI kill switch (Ruling S3-4 + Ruling S4-1 quiet '*' PIN trigger)
+      if (env.STATIC_IVR_ONLY === "true") {
+        log({ cid: "static_ivr", stage: "consent", status: "handoff", ms: 0 });
+        const staticActionUrl = pinGateConfigured
+          ? `${origin}/webhooks/turn?st=${encodeURIComponent(
+              signTurnStateToken(
+                {
+                  v: 2,
+                  callSid,
+                  locale: "en-US",
+                  consented: false,
+                  retryCount: 0,
+                  lastAction: "static_ivr",
+                  lastReplyKey: "scriptA",
+                  ivrOnlyOverride: false,
+                  pinMode: false,
+                  exp: nowSec + MAX_TURN_STATE_TTL_SEC,
+                },
+                env.TURN_STATE_HMAC_KEY!,
+                nowSec,
+              ),
+            )}`
+          : `${origin}/ivr/static/dtmf`;
+        return xmlResponse(
+          buildStaticIvrTwiml({
+            actionUrl: staticActionUrl,
+            digit: digit || null,
+          }),
+          200,
+        );
+      }
+
       if (env.REDACTOR_BASE_URL && env.REDACTOR_AUTH_TOKEN) {
         const healthzUrl = `${env.REDACTOR_BASE_URL.replace(/\/+$/, "")}/v1/health`;
         prewarmRedactor({
@@ -466,7 +507,6 @@ export async function handleWorkerRequest(
 
       const greetingKey: ReplyTemplateKey = isReturnCaller ? "scriptC" : "scriptA";
       const greeting = isReturnCaller ? scriptC("en-US") : scriptA("en-US");
-      const nowSec = Math.floor(Date.now() / 1000);
       const turnActionUrl = env.TURN_STATE_HMAC_KEY
         ? `${origin}/webhooks/turn?st=${encodeURIComponent(
             signTurnStateToken(
@@ -497,7 +537,6 @@ export async function handleWorkerRequest(
     }
 
     // Live multi-turn /webhooks/turn with stateless HMAC turn token (S3-VOICE-01, Ruling S3-7)
-    const nowSec = Math.floor(Date.now() / 1000);
     const verifiedState = verifyTurnStateToken(
       url.searchParams.get("st"),
       env.TURN_STATE_HMAC_KEY,
@@ -519,23 +558,136 @@ export async function handleWorkerRequest(
       retryCount: number;
       lastAction: string;
       lastReplyKey: ReplyTemplateKey;
-    }): string =>
-      `${origin}/webhooks/turn?st=${encodeURIComponent(
-        signTurnStateToken(
-          {
-            v: 1,
-            callSid,
-            locale: next.locale,
-            consented: next.consented,
-            retryCount: next.retryCount,
-            lastAction: next.lastAction,
-            lastReplyKey: next.lastReplyKey,
-            exp: nowSec + MAX_TURN_STATE_TTL_SEC,
-          },
-          env.TURN_STATE_HMAC_KEY!,
-          nowSec,
-        ),
+      ivrOnlyOverride?: boolean;
+      pinMode?: boolean;
+    }): string => {
+      const ivrOnlyOverride = next.ivrOnlyOverride ?? state.ivrOnlyOverride === true;
+      const pinMode = next.pinMode ?? false;
+      const payload =
+        ivrOnlyOverride || pinMode
+          ? {
+              v: 2 as const,
+              callSid,
+              locale: next.locale,
+              consented: next.consented,
+              retryCount: next.retryCount,
+              lastAction: next.lastAction,
+              lastReplyKey: next.lastReplyKey,
+              ivrOnlyOverride,
+              pinMode,
+              exp: nowSec + MAX_TURN_STATE_TTL_SEC,
+            }
+          : {
+              v: 1 as const,
+              callSid,
+              locale: next.locale,
+              consented: next.consented,
+              retryCount: next.retryCount,
+              lastAction: next.lastAction,
+              lastReplyKey: next.lastReplyKey,
+              exp: nowSec + MAX_TURN_STATE_TTL_SEC,
+            };
+      return `${origin}/webhooks/turn?st=${encodeURIComponent(
+        signTurnStateToken(payload, env.TURN_STATE_HMAC_KEY!, nowSec),
       )}`;
+    };
+
+    // S4-VOICE-04: Invite PIN verification step (evaluated strictly after ?st= verification)
+    if (state.pinMode) {
+      const anonId = safeTryDeriveAnonId(rawFrom, env.ANON_ID_HMAC_KEY);
+      if (!env.DB || !env.INVITE_PINS_ENC || !env.INVITE_PINS_KEY || !anonId) {
+        log({ cid: "pin_fail_closed", stage: "consent", status: "fail_closed", ms: 0 });
+        return xmlResponse(
+          buildStaticIvrTwiml({ actionUrl: `${origin}/ivr/static/dtmf`, digit: null }),
+          200,
+        );
+      }
+
+      const store = new D1MilestoneStore(env.DB);
+      const lockoutKey = `pin_lockout:${anonId}`;
+      const existingLockout = await store.getIdemResult(lockoutKey);
+      if (existingLockout && existingLockout.status >= 3) {
+        log({ cid: "pin_locked", stage: "consent", status: "fail_closed", ms: 0 });
+        return xmlResponse(
+          buildStaticIvrTwiml({ actionUrl: `${origin}/ivr/static/dtmf`, digit: null }),
+          200,
+        );
+      }
+
+      const pinCheck = verifyInvitePin(digit, env.INVITE_PINS_ENC, env.INVITE_PINS_KEY);
+      if (!pinCheck.valid) {
+        await store.incrementLockoutCounter(lockoutKey, 1800);
+        log({ cid: "pin_invalid", stage: "consent", status: "fail_closed", ms: 0 });
+        return xmlResponse(
+          buildStaticIvrTwiml({ actionUrl: `${origin}/ivr/static/dtmf`, digit: null }),
+          200,
+        );
+      }
+
+      // Valid PIN: prewarm redactor, set ivrOnlyOverride=true, keep consented=false for full disclosure
+      if (env.REDACTOR_BASE_URL && env.REDACTOR_AUTH_TOKEN) {
+        const healthzUrl = `${env.REDACTOR_BASE_URL.replace(/\/+$/, "")}/v1/health`;
+        prewarmRedactor({
+          healthzUrl,
+          authToken: env.REDACTOR_AUTH_TOKEN,
+          fetchImpl,
+          waitUntil: ctx ? (p) => ctx.waitUntil(p) : undefined,
+        });
+      }
+
+      const existingMilestones = await store.listMilestoneSummaries(anonId);
+      const isReturnCaller = existingMilestones.length > 0;
+      const greetingKey: ReplyTemplateKey = isReturnCaller ? "scriptC" : "scriptA";
+      const greeting = isReturnCaller ? scriptC("en-US") : scriptA("en-US");
+      log({ cid: "pin_granted", stage: "consent", status: "ok", ms: 0 });
+      return xmlResponse(
+        buildTurnTwiml({
+          text: greeting,
+          locale: "en-US",
+          isDisclosure: true,
+          actionUrl: signNextUrl({
+            locale: "en-US",
+            consented: false,
+            retryCount: 0,
+            lastAction: "pin_opening",
+            lastReplyKey: greetingKey,
+            ivrOnlyOverride: true,
+            pinMode: false,
+          }),
+        }),
+        200,
+      );
+    }
+
+    // S4-VOICE-04: Evaluate STATIC_IVR_ONLY && !state.ivrOnlyOverride after ?st= verification
+    if (env.STATIC_IVR_ONLY === "true" && !state.ivrOnlyOverride) {
+      if (digit === "*" && pinGateConfigured) {
+        log({ cid: "pin_prompt", stage: "consent", status: "ok", ms: 0 });
+        return xmlResponse(
+          buildPinGatherTwiml({
+            locale: state.locale,
+            actionUrl: signNextUrl({
+              locale: state.locale,
+              consented: false,
+              retryCount: 0,
+              lastAction: "pin_prompt",
+              lastReplyKey: state.lastReplyKey,
+              ivrOnlyOverride: false,
+              pinMode: true,
+            }),
+          }),
+          200,
+        );
+      }
+      log({ cid: "static_ivr", stage: "consent", status: "handoff", ms: 0 });
+      return xmlResponse(
+        buildStaticIvrTwiml({
+          actionUrl: `${origin}/ivr/static/dtmf`,
+          digit: digit || null,
+        }),
+        200,
+      );
+    }
 
     // Pre-consent handling: EN->ES switch MUST replay full Script B before consented=true
     if (!state.consented) {
