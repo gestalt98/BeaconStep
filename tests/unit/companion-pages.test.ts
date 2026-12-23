@@ -222,7 +222,8 @@ describe("Notes Privacy Guardrails, Delete Capability Flow, Payload & Dash Hygie
   it("submits notes deletion to /api/notes/delete with opaque token only and zero anonId/storage exposure", () => {
     expect(notesHtml).toContain("/api/notes/delete");
     expect(notesHtml).toContain('name="token"');
-    expect(companionJs).toContain("JSON.stringify({ token: token })");
+    expect(companionJs).toContain("code: val");
+    expect(companionJs).toContain("token: val");
     expect(notesHtml).toMatch(/role="status"[^>]*aria-live="polite"/i);
 
     // Minimized milestone checklist items present
@@ -246,8 +247,18 @@ describe("Notes Privacy Guardrails, Delete Capability Flow, Payload & Dash Hygie
       expect(html, `${name} zero sessionStorage`).not.toMatch(/sessionStorage/i);
     }
 
-    // Tiny vanilla JS handler (< 4 KB)
-    expect(Buffer.byteLength(companionJs, "utf8")).toBeLessThan(4096);
+    // Tiny vanilla JS handler (<= 6 KB raw / < 2.5 KB gzip per Ruling S4-2)
+    expect(Buffer.byteLength(companionJs, "utf8")).toBeLessThanOrEqual(6144);
+    expect(zlib.gzipSync(Buffer.from(companionJs, "utf8")).byteLength).toBeLessThan(2560);
+
+    // Slow-3G brand PNG byte cap (< 25 KB each per Ruling S4-4 / S4-A11Y-01b)
+    const brandDir = path.join(ROOT, "web/assets/brand");
+    for (const file of fs.readdirSync(brandDir).filter((f) => f.endsWith(".png"))) {
+      expect(
+        fs.statSync(path.join(brandDir, file)).size,
+        `Brand asset ${file} must stay < 25 KB`,
+      ).toBeLessThan(25 * 1024);
+    }
   });
 
   it("keeps gzipped HTML payloads under 25 KB and enforces zero em/en-dashes", () => {
@@ -284,11 +295,12 @@ describe("Notes Privacy Guardrails, Delete Capability Flow, Payload & Dash Hygie
     expect(companionJs).toContain("/api/notes/summary");
     expect(companionJs).toContain("history.replaceState");
     expect(companionJs).toContain("Escape");
-    expect(companionJs).toContain("?lang=es");
+    expect(companionJs).toContain("lang=es");
+    expect(companionJs).toContain("theme=light");
     expect(notesI18n.en.deleteSubmitting).not.toBe(stepsI18n.en.loadingState);
     expect(notesI18n.es.deleteSubmitting).not.toBe(stepsI18n.es.loadingState);
     expect(companionJs).not.toMatch(/localStorage|sessionStorage|anonId/i);
-    expect(Buffer.byteLength(companionJs, "utf8")).toBeLessThan(4096);
+    expect(Buffer.byteLength(companionJs, "utf8")).toBeLessThanOrEqual(6144);
     expect(zlib.gzipSync(Buffer.from(privacyHtml, "utf8")).byteLength).toBeLessThan(25 * 1024);
     expect(privacyHtml).not.toContain("\u2014");
     expect(privacyHtml).not.toContain("\u2013");
