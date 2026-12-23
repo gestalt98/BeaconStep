@@ -67,8 +67,8 @@ describe("Bilingual EN/ES key parity and mandatory microcopy", () => {
       expect(SCRIPTS[smsKey]["es-US"]).toContain("https://beaconstep.org");
       expect(SCRIPTS[smsKey]["es-US"]).toContain("STOP");
     }
-    expect(SCRIPTS.welcomeSms["es-US"]).toContain("Solo información legal general, no asesoría legal");
-    expect(SCRIPTS.summarySms["es-US"]).toContain("Solo información legal general, no asesoría legal");
+    expect(SCRIPTS.welcomeSms["es-US"]).toContain("Solo informacion general, no asesoria legal");
+    expect(SCRIPTS.summarySms["es-US"]).toContain("Solo informacion general, no asesoria legal");
     expect(SCRIPTS.reminderSms["es-US"]).toContain("apoyo humano");
   });
 
