@@ -107,8 +107,40 @@ jobs:
             echo "| Result | \`${JOB_STATUS}\` |"
           } >> "$GITHUB_STEP_SUMMARY"
 
+  a11y-visual-gate:
+    runs-on: ubuntu-latest
+    env:
+      CI: "true"
+      OFFLINE_ONLY: "true"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache Playwright Chromium browser
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run 7-route WCAG 2.1 AA/AAA Playwright and axe-core gate
+        run: npm run test:playwright
+
   pr-summary:
-    needs: [test, quality-security-gates]
+    needs: [test, quality-security-gates, a11y-visual-gate]
     if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     permissions:
@@ -121,12 +153,17 @@ jobs:
         env:
           TEST_RESULT: ${{ needs.test.result }}
           QUALITY_RESULT: ${{ needs.quality-security-gates.result }}
+          A11Y_RESULT: ${{ needs.a11y-visual-gate.result }}
         with:
           script: |
             const marker = "<!-- beaconstep-ci-summary -->";
             const testResult = process.env.TEST_RESULT || "unknown";
             const qualityResult = process.env.QUALITY_RESULT || "unknown";
-            const allPassed = testResult === "success" && qualityResult === "success";
+            const a11yResult = process.env.A11Y_RESULT || "unknown";
+            const allPassed =
+              testResult === "success" &&
+              qualityResult === "success" &&
+              a11yResult === "success";
             const overall = allPassed ? "PASS" : "FAIL";
             const shortSha = context.payload.pull_request.head.sha.slice(0, 7);
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
@@ -138,6 +175,7 @@ jobs:
               "| --- | --- |",
               `| Python Matrix (3.11 / 3.12 / 3.13) | \`${testResult}\` |`,
               `| Quality, Hygiene & Offline Tests | \`${qualityResult}\` |`,
+              `| Playwright + axe-core 7-Route A11y Gate | \`${a11yResult}\` |`,
               "",
               `Commit: \`${shortSha}\` | Offline-only (\`$0\` API spend) | [Workflow Run](${runUrl})`,
             ].join("\n");
