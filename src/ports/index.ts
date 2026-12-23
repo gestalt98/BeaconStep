@@ -61,6 +61,13 @@ export interface MilestoneSummaryItem {
   readonly updatedAt: string;
 }
 
+export interface NoteCodeRecord {
+  readonly anonId: string;
+  readonly jti: string;
+  readonly expiresAtIso: string;
+  readonly consumedAtIso: string | null;
+}
+
 export interface MilestoneStore {
   getIdemResult(key: string): Promise<{ status: number } | null>;
   saveIdemResult(key: string, status: number, ttlSec: number): Promise<void>;
@@ -69,7 +76,14 @@ export interface MilestoneStore {
   deleteCallerData(anonId: string): Promise<void>;
   consumeDeleteToken?(jti: string, expiresAtIso: string): Promise<boolean>;
   isDeleteTokenConsumed?(jti: string): Promise<boolean>;
-  pruneExpiredRecords?(): Promise<{ deletedIdemKeys: number; deletedDeleteTokens: number }>;
+  createNoteCode?(codeHash: string, anonId: string, jti: string, expiresAtIso: string): Promise<void>;
+  resolveNoteCode?(codeHash: string): Promise<NoteCodeRecord | null>;
+  consumeNoteCode?(codeHash: string): Promise<{ consumed: boolean; anonId: string | null }>;
+  pruneExpiredRecords?(): Promise<{
+    deletedIdemKeys: number;
+    deletedDeleteTokens: number;
+    deletedNoteCodes?: number;
+  }>;
 }
 
 export interface QuotaStore {

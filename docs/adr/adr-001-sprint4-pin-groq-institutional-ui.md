@@ -83,3 +83,15 @@
 
 - Migration `0003_short_note_codes.sql` is strictly expand-only (`CREATE TABLE IF NOT EXISTS`), keeping 5-minute `wrangler rollback` 100% non-destructive.
 - Instant operational kill switches remain active per environment: `STATIC_IVR_ONLY="true"`, `INVITE_PIN_GATE_ENABLED="false"`, `WARM_HANDOFF_ENABLED="false"`, `SMS_ENABLED="false"`, and `LLM_PRIMARY_PROVIDER="gemini_free"`.
+
+---
+
+## 8. 6-Specialist Acceptance Conditions (Locked December 22, 2026)
+
+1. **Dark-Mode WCAG SC 1.4.11 Contrast (`S4-A11Y-01a`):** Use `#D9822B` for dark-mode `--bs-focus-ring-color` (`5.32:1` on `#12243F`, `4.14:1` on `#1B365D`) and `#D8D0C3` for dark-mode `--bs-text-secondary` (`7.96:1` AAA); never pair normal-size `#D9822B` text inside `#1B365D` cards.
+2. **Production Routes & CI `GET /` `200` Sync (`S4-A11Y-01a/d/e`):** Add `/assets/fonts/*`, `/help`, `/how-it-works`, `/about` (plus `/*`) to `wrangler.toml`, and update `deploy-staging.yml`, `deploy-production.yml`, and `monitor-health.yml` from `302` to `200` on `/` in the same PR as `S4-A11Y-01d`.
+3. **PIN Key Separation, UTF-8 Byte Cap & Lockout (`S4-VOICE-04`, `S4-VOICE-00`):** Derive separate AES-256-GCM and HMAC-SHA256 subkeys via HKDF-SHA256 from `INVITE_PINS_KEY` (96-bit CSPRNG IV + AAD + `timingSafeEqualStr` + `assertDistinctHmacKeys`), enforce `Buffer.byteLength <= 4800` UTF-8 bytes on `BELEN_COMPILED_PROMPT` and `INVITE_PINS_ENC`, evaluate `STATIC_IVR_ONLY && !state.ivrOnlyOverride` after `?st=` verification using DTMF-only `<Gather input="dtmf" finishOnKey="#">`, keep `consented: false` until full disclosure + affirmative `Press 1 / say yes`, and fail closed on `anonId === null` with an atomic D1 lockout counter (`1800s` TTL).
+4. **SMS GSM-7 Single-Segment Normalization (`S4-VOICE-01`, Option A Approved):** Normalize non-GSM-7 Spanish accents (`á, í, ó, ú -> a, i, o, u`) in SMS transport only (keeping `Belén`, `ñ`, `¿`, `¡` intact within 160-char GSM-7 single segments while preserving full accents in voice TTS and web copy); back SMS idempotency with D1 `idempotency_keys` and catch Twilio `21614` non-fatally.
+5. **Prompt Secret Ordering & Dynamic Leak Guard (`S4-VOICE-03`):** Run `wrangler secret put BELEN_COMPILED_PROMPT` strictly *before* `wrangler deploy`, document explicit `<version-id>` rollbacks, add dynamic 8-word n-gram overlap detection in `validateLlmOutput`, and append a per-turn EN/ES locale directive.
+6. **Warm Handoff Auth & No-Record (`S4-VOICE-02`):** Route `/webhooks/handoff-status` through shared Twilio HMAC + D1 replay guards and emit `<Dial timeout="18" record="do-not-record">`.
+7. **`note_codes` Erasure & GC (`S4-ARCH-02`):** Include `idx_note_codes_anon_id`, cascade-delete `note_codes` in `deleteCallerData(anonId)`, prune expired rows in `pruneExpiredRecords()`, and consume atomically via conditional `UPDATE`.

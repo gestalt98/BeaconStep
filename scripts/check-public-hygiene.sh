@@ -52,9 +52,11 @@ SECRET_RE = re.compile(
     r"(?<![A-Za-z0-9_-])("
     + r"sk-[A-Za-z0-9_-]{16,}"
     + r"|ghp_[A-Za-z0-9]{16,}"
+    + r"|gsk" + r"_[A-Za-z0-9]{20,}"
     + r"|AIz" + r"a[0-9A-Za-z_-]{16,}"
     + r"|AKI" + r"A[0-9A-Z]{16}"
     + r")|BEGIN " + r"PRIVATE KEY"
+    + r"|(?:WARM_HANDOFF_TARGET_E164|INVITE_PINS_ENC|INVITE_PINS_KEY|BELEN_COMPILED_PROMPT|BELEN_PRIVATE_OVERLAY_B64)\s*=\s*['\"]?(?:\+1[0-9]{10}|[A-Za-z0-9+/=_-]{24,})"
 )
 FORBIDDEN_PATH_RE = re.compile(
     r"(^|/)(agents/private/|data/private/|private-context\.md$)"
