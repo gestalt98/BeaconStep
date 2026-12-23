@@ -240,6 +240,16 @@ export async function handleWorkerRequest(
     }
     const assetUrl = new URL(pageTarget, url.origin).toString();
     const assetRes = await env.ASSETS.fetch(new Request(assetUrl, { method: request.method }));
+    if (request.method === "GET" && url.searchParams.get("theme") === "light") {
+      const html = (await assetRes.text()).replace('data-theme="dark"', 'data-theme="light"');
+      return withSecurityHeaders(
+        new Response(html, {
+          status: assetRes.status,
+          statusText: assetRes.statusText,
+          headers: assetRes.headers,
+        }),
+      );
+    }
     return withSecurityHeaders(assetRes);
   }
 
