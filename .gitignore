@@ -41,6 +41,8 @@ agents/private/
 # Audio & test artifacts
 *.wav
 *.mp3
+test-results/
+playwright-report/
 
 # Node / TypeScript
 node_modules/

@@ -111,3 +111,23 @@ Pilot onboarding is blocked until all checks pass on staging and are logged with
 | Offline Container Cold-Init Baseline (Run `50592394475`) | `1879.8 ms` (`en_redact_ms=26.4`, `es_redact_ms=101.7`, `--network=none`, ASGI verified) |
 | Live Cloud Run Staging Verification (Run `50595092703`) | `unauth=401`, `openapi=404`, `auth /v1/health=200 ner_loaded:true`, `EN=156 ms`, `ES=91.5 ms` |
 | Log Hygiene Audit | `PASS (zero PII or secrets)` |
+
+## 7. Sprint 4 Instant Kill Switches & Explicit Version Rollback
+
+When rolling back a Worker release on Cloudflare Workers, always inspect `wrangler deployments list` and target an explicit `<version-id>` so secret updates do not create an ambiguous rollback target:
+
+```bash
+# List recent Worker versions and roll back to an explicit version ID
+npx wrangler deployments list
+npx wrangler rollback <version-id> --message "Rollback to verified Sprint 4 release"
+```
+
+Sprint 4 also provides instant, zero-code kill switches via `wrangler.toml` `[vars]` or Worker secrets:
+
+| Control | Safe Default / Kill-Switch Value | Effect |
+| --- | --- | --- |
+| `STATIC_IVR_ONLY` | `"true"` | Holds all public inbound callers on zero-AI bilingual static IVR while still permitting invite-only `*` DTMF PIN testers if `INVITE_PINS_ENC` is set. |
+| `INVITE_PINS_ENC` | `wrangler secret delete INVITE_PINS_ENC` | Immediately disables quiet `*` PIN access across all isolates without redeploying code. |
+| `WARM_HANDOFF_ENABLED` | `"false"` | Immediately routes Press 0 to the read-only Legal Aid of Sonoma County intake directory instead of `<Dial timeout="18">`. |
+| `SMS_ENABLED` | `"false"` | Immediately suppresses outbound Welcome and `/notes#c=` Summary SMS while preserving spoken `beaconstep.org/steps` guidance. |
+| `LLM_PRIMARY_PROVIDER` | `"gemini_free"` | Instant failover toggle if Groq Free experiences sustained outage; reverts primary inference to `gemini-3.1-flash-lite`. |
