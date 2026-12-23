@@ -12,6 +12,7 @@ export interface OpenAiCompatLlmOptions {
   readonly retention: RetentionTier;
   readonly quotaGovernor: AnyQuotaGovernor;
   readonly invokedPostRedactionGate: boolean;
+  readonly resolveSystemPrompt?: (locale: CallLocale) => string;
   readonly telemetryEnabled?: boolean;
   readonly fetchImpl?: typeof fetch;
 }
@@ -47,6 +48,7 @@ export class OpenAiCompatLlmAdapter implements LlmAdapter {
   private readonly apiKey: string;
   private readonly model: string;
   private readonly quotaGovernor: AnyQuotaGovernor;
+  private readonly resolveSystemPrompt: (locale: CallLocale) => string;
   private readonly fetchImpl: typeof fetch;
 
   constructor(options: OpenAiCompatLlmOptions) {
@@ -73,14 +75,16 @@ export class OpenAiCompatLlmAdapter implements LlmAdapter {
     this.apiKey = options.apiKey.trim();
     this.model = options.model;
     this.quotaGovernor = options.quotaGovernor;
+    this.resolveSystemPrompt =
+      options.resolveSystemPrompt ?? ((locale: CallLocale) => SYSTEM_PROMPTS[locale]);
     this.fetchImpl = options.fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
   }
 
   async generate(redactedPrompt: string, locale: CallLocale, timeoutMs: number): Promise<string> {
-    await this.quotaGovernor.consume(1);
+    const alertLevel = await this.quotaGovernor.consume(1);
 
     const boundedTimeout = Math.min(Math.max(1, timeoutMs), 2500);
-    const maxTokens = (await this.quotaGovernor.isCompactMode()) ? 120 : 240;
+    const maxTokens = alertLevel === "compact_80" || alertLevel === "hard_stop_95" ? 120 : 240;
 
     const isGeminiEndpoint = this.baseUrl.includes("generativelanguage.googleapis.com");
     const isGroqGptOss = this.model.includes("gpt-oss");
@@ -88,7 +92,7 @@ export class OpenAiCompatLlmAdapter implements LlmAdapter {
       model: this.model,
       temperature: 0.2,
       messages: [
-        { role: "system", content: SYSTEM_PROMPTS[locale] },
+        { role: "system", content: this.resolveSystemPrompt(locale) },
         { role: "user", content: redactedPrompt },
       ],
     };

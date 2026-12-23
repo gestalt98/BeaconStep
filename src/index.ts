@@ -65,6 +65,8 @@ export interface WorkerEnv {
   readonly STATIC_IVR_ONLY?: string;
   readonly SMS_ENABLED?: string;
   readonly REDACTOR_TIMEOUT_MS?: string;
+  readonly LLM_PRIMARY_PROVIDER?: string;
+  readonly LLM_PRIMARY_BUDGET_RATIO?: string;
   readonly GEMINI_BASE_URL?: string;
   readonly GEMINI_MODEL?: string;
   readonly GEMINI_API_KEY?: string;
@@ -647,18 +649,25 @@ export async function handleWorkerRequest(
     // Caller stayed on the line past disclosure -> consented=true
     const effectiveLocale: CallLocale =
       digit === "2" ? "es-US" : digit === "1" ? "en-US" : state.locale;
-    if (!env.DB || !env.REDACTOR_BASE_URL || !env.REDACTOR_AUTH_TOKEN || !env.GEMINI_API_KEY) {
+    if (
+      !env.DB ||
+      !env.REDACTOR_BASE_URL ||
+      !env.REDACTOR_AUTH_TOKEN ||
+      (!env.GROQ_API_KEY && !env.GEMINI_API_KEY)
+    ) {
       log({ cid: "turn_unconfigured", stage: "redaction", status: "fail_closed", ms: 0 });
       return xmlResponse(buildHangupTwiml(safeFallback(effectiveLocale), effectiveLocale), 200);
     }
 
     const store = new D1MilestoneStore(env.DB);
     const quotaStore = new D1QuotaStore(env.DB);
-    const geminiQuota = createPersistentQuotaGovernor({
-      service: "gemini_free",
-      dailyLimit: GEMINI_DAILY_LIMIT,
-      store: quotaStore,
-    });
+    const geminiQuota = env.GEMINI_API_KEY
+      ? createPersistentQuotaGovernor({
+          service: "gemini_free",
+          dailyLimit: GEMINI_DAILY_LIMIT,
+          store: quotaStore,
+        })
+      : createQuotaGovernor({ service: "gemini_free", dailyLimit: GEMINI_DAILY_LIMIT });
     const groqQuota = env.GROQ_API_KEY
       ? createPersistentQuotaGovernor({
           service: "groq_free",
@@ -672,7 +681,13 @@ export async function handleWorkerRequest(
       authToken: env.REDACTOR_AUTH_TOKEN,
       fetchImpl,
     });
+    const primaryProvider =
+      env.LLM_PRIMARY_PROVIDER === "gemini_free" ? "gemini_free" : "groq_free";
+    const parsedRatio = Number.parseFloat(env.LLM_PRIMARY_BUDGET_RATIO ?? "");
+    const primaryBudgetRatio = Number.isFinite(parsedRatio) ? parsedRatio : undefined;
     const llm = createGeminiGroqFailoverAdapter({
+      primaryProvider,
+      primaryBudgetRatio,
       geminiBaseUrl:
         env.GEMINI_BASE_URL ?? "https://generativelanguage.googleapis.com/v1beta/openai",
       geminiApiKey: env.GEMINI_API_KEY,

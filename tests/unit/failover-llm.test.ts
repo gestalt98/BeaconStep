@@ -190,4 +190,67 @@ describe("FailoverLlmAdapter: Gemini -> Groq -> safeFallback (S3-ARCH-03)", () =
       globalThis.fetch = originalFetch;
     }
   });
+
+  it("supports Groq-primary (groq_free -> gemini_free) failover with 0.48 budget ratio and Groq-only mode (S4-ARCH-03)", async () => {
+    const calledUrls: string[] = [];
+    const fetchMock = vi.fn<typeof fetch>(async (url) => {
+      const target = String(url);
+      calledUrls.push(target);
+      if (target.includes("api.groq.com") && calledUrls.length === 1) {
+        return new Response(
+          JSON.stringify({ choices: [{ message: { content: "Groq primary checklist." } }] }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (target.includes("api.groq.com")) {
+        return new Response("rate limited", { status: 429 });
+      }
+      return new Response(
+        JSON.stringify({ choices: [{ message: { content: "Gemini secondary fallback." } }] }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    });
+
+    const groqPrimary = createGeminiGroqFailoverAdapter({
+      primaryProvider: "groq_free",
+      primaryBudgetRatio: 0.48,
+      groqBaseUrl: "https://api.groq.com/openai/v1",
+      groqApiKey: "synthetic-groq-key",
+      groqQuota: createQuotaGovernor({ service: "groq_free", dailyLimit: 100 }),
+      geminiBaseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+      geminiApiKey: "synthetic-gemini-key",
+      geminiQuota: createQuotaGovernor({ service: "gemini_free", dailyLimit: 250 }),
+      invokedPostRedactionGate: true,
+      fetchImpl: fetchMock,
+    });
+
+    // Happy path hits Groq only
+    expect(await groqPrimary.generate("What time does court open?", "en-US", 2500)).toBe(
+      "Groq primary checklist.",
+    );
+    expect(calledUrls).toHaveLength(1);
+    expect(calledUrls[0]).toContain("api.groq.com");
+
+    // 429 on Groq fails over to Gemini
+    expect(await groqPrimary.generate("Where do I check in?", "en-US", 2500)).toBe(
+      "Gemini secondary fallback.",
+    );
+    expect(calledUrls[1]).toContain("api.groq.com");
+    expect(calledUrls[2]).toContain("generativelanguage.googleapis.com");
+
+    // Groq-only (no GEMINI_API_KEY) constructs cleanly
+    const groqOnly = createGeminiGroqFailoverAdapter({
+      primaryProvider: "groq_free",
+      groqBaseUrl: "https://api.groq.com/openai/v1",
+      groqApiKey: "synthetic-groq-key",
+      groqQuota: createQuotaGovernor({ service: "groq_free", dailyLimit: 100 }),
+      invokedPostRedactionGate: true,
+      fetchImpl: async () =>
+        new Response(
+          JSON.stringify({ choices: [{ message: { content: "Groq only reply." } }] }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+    });
+    expect(await groqOnly.generate("Bring court paper?", "en-US", 2500)).toBe("Groq only reply.");
+  });
 });

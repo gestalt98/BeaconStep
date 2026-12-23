@@ -136,16 +136,21 @@ export class FailoverLlmAdapter implements LlmAdapter {
   }
 }
 
+export type LlmProviderId = "groq_free" | "gemini_free";
+
 export interface GeminiGroqFailoverConfig {
-  readonly geminiBaseUrl: string;
-  readonly geminiApiKey: string;
+  readonly primaryProvider?: LlmProviderId;
+  readonly primaryBudgetRatio?: number;
+  readonly geminiBaseUrl?: string;
+  readonly geminiApiKey?: string;
   readonly geminiModel?: string;
-  readonly geminiQuota: AnyQuotaGovernor;
+  readonly geminiQuota?: AnyQuotaGovernor;
   readonly groqBaseUrl?: string;
   readonly groqApiKey?: string;
   readonly groqModel?: string;
   readonly groqQuota?: AnyQuotaGovernor;
   readonly invokedPostRedactionGate: boolean;
+  readonly resolveSystemPrompt?: (locale: CallLocale) => string;
   readonly fallbackOnExhaustion?: boolean;
   readonly cid?: string;
   readonly log?: (entry: TurnLog) => void;
@@ -155,18 +160,22 @@ export interface GeminiGroqFailoverConfig {
 export function createGeminiGroqFailoverAdapter(
   config: GeminiGroqFailoverConfig,
 ): FailoverLlmAdapter {
-  const primary = new OpenAiCompatLlmAdapter({
-    baseUrl: config.geminiBaseUrl,
-    apiKey: config.geminiApiKey,
-    model: config.geminiModel ?? "gemini-3.1-flash-lite",
-    retention: "redacted_non_zdr",
-    quotaGovernor: config.geminiQuota,
-    invokedPostRedactionGate: config.invokedPostRedactionGate,
-    telemetryEnabled: false,
-    fetchImpl: config.fetchImpl,
-  });
+  const geminiAdapter =
+    config.geminiBaseUrl && config.geminiApiKey && config.geminiQuota
+      ? new OpenAiCompatLlmAdapter({
+          baseUrl: config.geminiBaseUrl,
+          apiKey: config.geminiApiKey,
+          model: config.geminiModel ?? "gemini-3.1-flash-lite",
+          retention: "redacted_non_zdr",
+          quotaGovernor: config.geminiQuota,
+          invokedPostRedactionGate: config.invokedPostRedactionGate,
+          resolveSystemPrompt: config.resolveSystemPrompt,
+          telemetryEnabled: false,
+          fetchImpl: config.fetchImpl,
+        })
+      : undefined;
 
-  const secondary =
+  const groqAdapter =
     config.groqBaseUrl && config.groqApiKey && config.groqQuota
       ? new OpenAiCompatLlmAdapter({
           baseUrl: config.groqBaseUrl,
@@ -175,14 +184,32 @@ export function createGeminiGroqFailoverAdapter(
           retention: "redacted_non_zdr",
           quotaGovernor: config.groqQuota,
           invokedPostRedactionGate: config.invokedPostRedactionGate,
+          resolveSystemPrompt: config.resolveSystemPrompt,
           telemetryEnabled: false,
           fetchImpl: config.fetchImpl,
         })
       : undefined;
 
+  const preferGroq = config.primaryProvider === "groq_free";
+  const primary = preferGroq ? (groqAdapter ?? geminiAdapter) : (geminiAdapter ?? groqAdapter);
+  const secondary = preferGroq
+    ? groqAdapter
+      ? geminiAdapter
+      : undefined
+    : geminiAdapter
+      ? groqAdapter
+      : undefined;
+
+  if (!primary) {
+    throw new Error("createGeminiGroqFailoverAdapter requires at least one configured LLM provider");
+  }
+
+  const defaultRatio = preferGroq ? 0.48 : 0.62;
+
   return new FailoverLlmAdapter({
     primary,
     secondary,
+    primaryBudgetRatio: config.primaryBudgetRatio ?? defaultRatio,
     invokedPostRedactionGate: config.invokedPostRedactionGate,
     telemetryEnabled: false,
     fallbackOnExhaustion: config.fallbackOnExhaustion,

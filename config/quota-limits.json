@@ -21,7 +21,7 @@
       "warningPct": 50,
       "compactPct": 80,
       "hardStopPct": 95,
-      "fallback": "groq_free_then_static_guidance"
+      "fallback": "static_guidance_or_handoff"
     },
     "groq_free": {
       "retention": "redacted_non_zdr",
@@ -34,7 +34,7 @@
       "warningPct": 50,
       "compactPct": 80,
       "hardStopPct": 95,
-      "fallback": "static_guidance_or_handoff"
+      "fallback": "gemini_free_then_static_guidance"
     },
     "twilio_voice": {
       "retention": "redacted_non_zdr",
