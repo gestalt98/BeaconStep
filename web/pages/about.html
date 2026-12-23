@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BeaconStep | About BeaconStep</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/beaconstep-mark-180.png">
+  <link rel="stylesheet" href="/styles/beaconstep-tokens-v1.1.css">
+  <link rel="stylesheet" href="/styles/base.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content" data-i18n="skipToMain">Skip to main content</a>
+
+  <header>
+    <div class="header-inner">
+      <a class="brand-link" href="/">
+        <img
+          data-brand-lockup
+          src="/assets/brand/beaconstep-lockup-dark.png"
+          width="240"
+          height="60"
+          alt="BeaconStep"
+        >
+      </a>
+      <nav id="primary-nav" aria-label="Primary navigation">
+        <ul class="nav-list">
+          <li><a class="btn btn-ghost-dark" href="/" data-i18n="navHome">Home</a></li>
+          <li><a class="btn btn-ghost-dark" href="/steps" data-i18n="navSteps">All steps</a></li>
+          <li><a class="btn btn-ghost-dark" href="/help" data-i18n="navHelp">Local help</a></li>
+          <li><a class="btn btn-ghost-dark" href="/notes" data-i18n="navNotes">My notes</a></li>
+          <li>
+            <button type="button" id="theme-toggle" class="btn-ghost-dark mono" aria-label="Switch to light mode">Light</button>
+          </li>
+          <li>
+            <button type="button" id="lang-toggle" class="btn-handoff mono" aria-label="Switch language to Spanish" data-i18n="langToggleLabel">ES</button>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <section aria-labelledby="hero-heading">
+      <h1 id="hero-heading" data-i18n="heroHeading">About BeaconStep</h1>
+      <p data-i18n="heroIntro">A calm, bilingual public-benefit pilot helping people in Sonoma County take one clear next step after arrest, release, or a court notice.</p>
+    </section>
+
+    <section aria-labelledby="mission-heading">
+      <div class="card">
+        <h2 id="mission-heading" data-i18n="missionHeading">Why we built BeaconStep</h2>
+        <p data-i18n="missionBody">Court paperwork, missed dates, and confusing systems create unnecessary harm. BeaconStep exists to share plain-language procedural checklists and warm pathways to free human legal aid in English and Spanish.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="entity-heading">
+      <div class="card">
+        <h2 id="entity-heading" data-i18n="entityHeading">Independent pilot disclosure</h2>
+        <p data-i18n="entityBody">BeaconStep is an independent public-benefit pilot project preparing for nonprofit fiscal sponsorship. BeaconStep is not a law firm, not a government agency, and is not affiliated with the Sonoma County Superior Court, law enforcement, probation, or Legal Aid of Sonoma County.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="scope-heading">
+      <div class="card">
+        <h2 id="scope-heading" data-i18n="scopeHeading">What Belen can and cannot do</h2>
+        <p data-i18n="scopeCan">Can help with: reading court notice fields, packing checklists, understanding general courtroom steps, and finding verified free local human offices.</p>
+        <p data-i18n="scopeCannot">Cannot help with: legal advice, predicting case outcomes, telling you how to plead, representing you in court, or creating an attorney-client relationship.</p>
+      </div>
+      <div class="action-bar">
+        <a class="btn btn-handoff" href="/help" data-i18n="ctaHelp">See local human help</a>
+        <a class="btn btn-secondary" href="/how-it-works" data-i18n="ctaHow">See how BeaconStep works</a>
+      </div>
+    </section>
+
+    <section aria-labelledby="privacy-heading">
+      <div class="banner-notice">
+        <h2 id="privacy-heading" data-i18n="privacyHeading">Your privacy comes first</h2>
+        <p data-i18n="privacyCard">Your privacy comes first. We automatically remove names and personal details before our AI helper reads them, though no system is perfect. Please do not share Social Security numbers or private case secrets. You can skip any question or erase your saved BeaconStep notes anytime. Your phone company still keeps normal call logs.</p>
+        <p><a class="touch-link" href="/privacy" data-i18n="privacyLinkText">Read our full privacy notice</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <img
+        data-brand-seal
+        src="/assets/brand/beaconstep-seal-dark.png"
+        width="48"
+        height="48"
+        loading="lazy"
+        decoding="async"
+        alt="BeaconStep"
+      >
+      <p class="text-meta" data-i18n="footerText">BeaconStep offers calm, plain-language steps in English and Spanish.</p>
+      <div class="action-bar">
+        <a class="btn btn-ghost-dark" href="/how-it-works" data-i18n="navHow">How it works</a>
+        <a class="btn btn-ghost-dark" href="/privacy" data-i18n="footerPrivacyLink">Privacy notice</a>
+      </div>
+    </div>
+  </footer>
+
+  <script id="about-i18n-data" type="application/json">
+{
+  "en": {
+    "pageTitle": "BeaconStep | About BeaconStep",
+    "skipToMain": "Skip to main content",
+    "navLabel": "Primary navigation",
+    "navHome": "Home",
+    "navSteps": "All steps",
+    "navHelp": "Local help",
+    "navNotes": "My notes",
+    "navHow": "How it works",
+    "langToggleLabel": "ES",
+    "langToggleAria": "Switch language to Spanish",
+    "themeLightLabel": "Light",
+    "themeLightAria": "Switch to light mode",
+    "themeDarkLabel": "Dark",
+    "themeDarkAria": "Switch to dark mode",
+    "heroHeading": "About BeaconStep",
+    "heroIntro": "A calm, bilingual public-benefit pilot helping people in Sonoma County take one clear next step after arrest, release, or a court notice.",
+    "missionHeading": "Why we built BeaconStep",
+    "missionBody": "Court paperwork, missed dates, and confusing systems create unnecessary harm. BeaconStep exists to share plain-language procedural checklists and warm pathways to free human legal aid in English and Spanish.",
+    "entityHeading": "Independent pilot disclosure",
+    "entityBody": "BeaconStep is an independent public-benefit pilot project preparing for nonprofit fiscal sponsorship. BeaconStep is not a law firm, not a government agency, and is not affiliated with the Sonoma County Superior Court, law enforcement, probation, or Legal Aid of Sonoma County.",
+    "scopeHeading": "What Belen can and cannot do",
+    "scopeCan": "Can help with: reading court notice fields, packing checklists, understanding general courtroom steps, and finding verified free local human offices.",
+    "scopeCannot": "Cannot help with: legal advice, predicting case outcomes, telling you how to plead, representing you in court, or creating an attorney-client relationship.",
+    "privacyHeading": "Your privacy comes first",
+    "privacyCard": "Your privacy comes first. We automatically remove names and personal details before our AI helper reads them, though no system is perfect. Please do not share Social Security numbers or private case secrets. You can skip any question or erase your saved BeaconStep notes anytime. Your phone company still keeps normal call logs.",
+    "privacyLinkText": "Read our full privacy notice",
+    "ctaHelp": "See local human help",
+    "ctaHow": "See how BeaconStep works",
+    "footerText": "BeaconStep offers calm, plain-language steps in English and Spanish.",
+    "footerPrivacyLink": "Privacy notice"
+  },
+  "es": {
+    "pageTitle": "BeaconStep | Acerca de BeaconStep",
+    "skipToMain": "Ir al contenido principal",
+    "navLabel": "Navegación principal",
+    "navHome": "Inicio",
+    "navSteps": "Todos los pasos",
+    "navHelp": "Ayuda local",
+    "navNotes": "Mis notas",
+    "navHow": "Cómo funciona",
+    "langToggleLabel": "EN",
+    "langToggleAria": "Cambiar idioma a inglés",
+    "themeLightLabel": "Claro",
+    "themeLightAria": "Cambiar a modo claro",
+    "themeDarkLabel": "Oscuro",
+    "themeDarkAria": "Cambiar a modo oscuro",
+    "heroHeading": "Acerca de BeaconStep",
+    "heroIntro": "Un proyecto piloto bilingüe de beneficio público que ayuda a personas en el condado de Sonoma a dar un paso claro después de un arresto, una liberación o un aviso de la corte.",
+    "missionHeading": "Por qué creamos BeaconStep",
+    "missionBody": "Los papeles de la corte, las fechas perdidas y los trámites confusos causan daño innecesario. BeaconStep existe para compartir listas claras de pasos y caminos directos hacia ayuda legal humana gratuita en inglés y español.",
+    "entityHeading": "Declaración de piloto independiente",
+    "entityBody": "BeaconStep es un proyecto piloto independiente de beneficio público en proceso de patrocinio fiscal sin fines de lucro. BeaconStep no es un bufete de abogados ni una agencia gubernamental, y no está afiliado con la Corte Superior del Condado de Sonoma, la policía, libertad condicional ni Legal Aid of Sonoma County.",
+    "scopeHeading": "Lo que Belén puede y no puede hacer",
+    "scopeCan": "Puede ayudar con: leer los datos de un aviso de la corte, listas de qué llevar, entender pasos generales de la corte y encontrar oficinas humanas gratuitas verificadas.",
+    "scopeCannot": "No puede ayudar con: asesoría legal, predecir resultados de un caso, decirle cómo declararse, representarle en corte ni crear una relación de abogado y cliente.",
+    "privacyHeading": "Su privacidad es primero",
+    "privacyCard": "Su privacidad es primero. Quitamos automáticamente nombres y datos personales antes de que nuestra guía de IA los lea, aunque ningún sistema es perfecto. Por favor, no comparta su Seguro Social ni secretos privados de su caso. Puede omitir preguntas o borrar sus notas guardadas en BeaconStep cuando quiera. Su compañía telefónica guarda registros normales de llamadas.",
+    "privacyLinkText": "Leer nuestro aviso de privacidad completo",
+    "ctaHelp": "Ver ayuda humana local",
+    "ctaHow": "Ver cómo funciona BeaconStep",
+    "footerText": "BeaconStep ofrece pasos claros y sencillos en inglés y español.",
+    "footerPrivacyLink": "Aviso de privacidad"
+  }
+}
+  </script>
+
+  <script src="/scripts/companion.js" defer></script>
+</body>
+</html>

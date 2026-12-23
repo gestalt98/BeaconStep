@@ -1,11 +1,19 @@
 {
   "jurisdiction": "Sonoma County, California",
-  "verification_status": "DRAFT_PLACEHOLDERS_VERIFY_BEFORE_PILOT",
+  "verification_status": "PARTIALLY_VERIFIED_LEGAL_AID_ONLY",
+  "beaconstep_entity": {
+    "name": "BeaconStep",
+    "status": "independent_public_benefit_pilot_preparing_fiscal_sponsorship",
+    "legal_affiliation_disclaimer": "BeaconStep is an independent public-benefit guide, not a law firm, not a government agency, and is not affiliated with the Sonoma County Superior Court, law enforcement, probation, or Legal Aid of Sonoma County.",
+    "verified_at_iso": "2026-12-22T00:00:00Z"
+  },
   "resources": [
     {
       "name": "Sonoma County Public Defender's Office",
       "category": "legal_representation",
       "phone": "TBD_VERIFY",
+      "verification_status": "UNVERIFIED",
+      "verified_at_iso": null,
       "notes": "Indigent criminal defense representation; prepare client questions ahead of meetings."
     },
     {
@@ -14,30 +22,40 @@
       "phone": "(707) 542-1290",
       "housing_phone": "(707) 843-4432",
       "elder_phone": "(707) 340-5610",
+      "verification_status": "VERIFIED",
+      "verified_at_iso": "2026-12-22T00:00:00Z",
       "notes": "Civil reentry support: eviction defense, benefits restoration, record expungement clinics (verified main, housing, and elder 60+ intake lines)."
     },
     {
       "name": "Catholic Charities of Santa Rosa",
       "category": "shelter_and_reentry",
       "phone": "TBD_VERIFY",
+      "verification_status": "UNVERIFIED",
+      "verified_at_iso": null,
       "notes": "Local housing and reentry shelter partner candidate."
     },
     {
       "name": "Sam Jones Hall",
       "category": "shelter",
       "phone": "TBD_VERIFY",
+      "verification_status": "UNVERIFIED",
+      "verified_at_iso": null,
       "notes": "Santa Rosa shelter resource."
     },
     {
       "name": "Buckelew Programs",
       "category": "behavioral_health",
       "phone": "TBD_VERIFY",
+      "verification_status": "UNVERIFIED",
+      "verified_at_iso": null,
       "notes": "Behavioral health and crisis support partner candidate."
     },
     {
       "name": "InterFaith Shelter Network",
       "category": "shelter_and_reentry",
       "phone": "TBD_VERIFY",
+      "verification_status": "UNVERIFIED",
+      "verified_at_iso": null,
       "notes": "Transitional housing and reentry support partner candidate."
     }
   ]

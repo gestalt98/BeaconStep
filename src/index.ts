@@ -136,6 +136,12 @@ const PAGE_REWRITES: Readonly<Record<string, string>> = {
   "/notes/": "/pages/notes.html",
   "/privacy": "/pages/privacy.html",
   "/privacy/": "/pages/privacy.html",
+  "/help": "/pages/help.html",
+  "/help/": "/pages/help.html",
+  "/how-it-works": "/pages/how-it-works.html",
+  "/how-it-works/": "/pages/how-it-works.html",
+  "/about": "/pages/about.html",
+  "/about/": "/pages/about.html",
 };
 
 const BLOCKED_BELEN_CTA_DIDS = new Set([

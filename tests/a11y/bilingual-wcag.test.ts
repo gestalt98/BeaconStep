@@ -78,6 +78,9 @@ describe("Bilingual EN/ES key parity and mandatory microcopy", () => {
       ["web/content/steps-i18n.json", "web/pages/steps.html", "steps-i18n-data"],
       ["web/content/notes-i18n.json", "web/pages/notes.html", "notes-i18n-data"],
       ["web/content/privacy-i18n.json", "web/pages/privacy.html", "privacy-i18n-data"],
+      ["web/content/help-i18n.json", "web/pages/help.html", "help-i18n-data"],
+      ["web/content/how-it-works-i18n.json", "web/pages/how-it-works.html", "how-it-works-i18n-data"],
+      ["web/content/about-i18n.json", "web/pages/about.html", "about-i18n-data"],
     ] as const;
 
     for (const [jsonPath, htmlPath, scriptId] of pairs) {
@@ -118,12 +121,20 @@ describe("Zero em-dashes and zero en-dashes across Sprint 1 deliverables", () =>
 
     const files = [
       "src/voice/scripts.ts",
+      "web/pages/index.html",
       "web/pages/steps.html",
       "web/pages/notes.html",
       "web/pages/privacy.html",
+      "web/pages/help.html",
+      "web/pages/how-it-works.html",
+      "web/pages/about.html",
+      "web/content/index-i18n.json",
       "web/content/steps-i18n.json",
       "web/content/notes-i18n.json",
       "web/content/privacy-i18n.json",
+      "web/content/help-i18n.json",
+      "web/content/how-it-works-i18n.json",
+      "web/content/about-i18n.json",
       "web/scripts/companion.js",
       "web/styles/beaconstep-tokens-v1.1.css",
       "web/styles/base.css",
@@ -132,6 +143,8 @@ describe("Zero em-dashes and zero en-dashes across Sprint 1 deliverables", () =>
       const content = readUtf8(file);
       expect(content.includes("\u2014"), `Em-dash found in ${file}`).toBe(false);
       expect(content.includes("\u2013"), `En-dash found in ${file}`).toBe(false);
+      expect(content.includes("TBD_VERIFY"), `Unverified placeholder leaked in ${file}`).toBe(false);
+      expect(content.includes("UNVERIFIED"), `UNVERIFIED marker leaked in ${file}`).toBe(false);
     }
   });
 });
@@ -197,9 +210,13 @@ describe("Option 5 brand assets, landmarks, 48px targets, lang switcher, and 320
     }
 
     for (const page of [
+      "web/pages/index.html",
       "web/pages/steps.html",
       "web/pages/notes.html",
       "web/pages/privacy.html",
+      "web/pages/help.html",
+      "web/pages/how-it-works.html",
+      "web/pages/about.html",
     ]) {
       const html = readUtf8(page);
       const imgTags = [...html.matchAll(/<img\b[\s\S]*?>/gi)].map((m) => m[0]);
@@ -225,6 +242,9 @@ describe("Option 5 brand assets, landmarks, 48px targets, lang switcher, and 320
       "web/pages/steps.html",
       "web/pages/notes.html",
       "web/pages/privacy.html",
+      "web/pages/help.html",
+      "web/pages/how-it-works.html",
+      "web/pages/about.html",
     ]) {
       const html = readUtf8(page);
       expect(html).toMatch(/<html lang="en"(?:\s+data-theme="dark")?>/);
@@ -237,18 +257,39 @@ describe("Option 5 brand assets, landmarks, 48px targets, lang switcher, and 320
       expect(html).toContain('<script src="/scripts/companion.js" defer></script>');
       expect(html).not.toContain("[insert verified intake number]");
       expect(html).not.toMatch(/fonts\.googleapis\.com/i);
+    }
+    for (const pageWithLegalAid of [
+      "web/pages/index.html",
+      "web/pages/steps.html",
+      "web/pages/notes.html",
+      "web/pages/privacy.html",
+      "web/pages/help.html",
+    ]) {
+      const html = readUtf8(pageWithLegalAid);
       expect(html).toContain('href="tel:+17075421290"');
       expect(html).toContain('href="tel:+17078434432"');
       expect(html).toContain('href="tel:+17073405610"');
     }
     expect(readUtf8("web/scripts/companion.js")).toContain("document.documentElement.lang =");
     const resources = JSON.parse(readUtf8("data/sonoma_county/resources.json")) as {
-      resources: Array<{ name: string; phone: string; housing_phone?: string; elder_phone?: string }>;
+      beaconstep_entity?: { name: string; legal_affiliation_disclaimer: string };
+      resources: Array<{
+        name: string;
+        phone: string;
+        housing_phone?: string;
+        elder_phone?: string;
+        verification_status?: string;
+        verified_at_iso?: string | null;
+      }>;
     };
+    expect(resources.beaconstep_entity?.name).toBe("BeaconStep");
+    expect(resources.beaconstep_entity?.legal_affiliation_disclaimer).toContain("not a law firm");
     const legalAid = resources.resources.find((r) => r.name === "Legal Aid of Sonoma County");
     expect(legalAid?.phone).toBe("(707) 542-1290");
     expect(legalAid?.housing_phone).toBe("(707) 843-4432");
     expect(legalAid?.elder_phone).toBe("(707) 340-5610");
+    expect(legalAid?.verification_status).toBe("VERIFIED");
+    expect(legalAid?.verified_at_iso).toBeTruthy();
 
     const tokensCss = readUtf8("web/styles/beaconstep-tokens-v1.1.css");
     const baseCss = stripCssComments(readUtf8("web/styles/base.css"));
