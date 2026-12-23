@@ -20,6 +20,7 @@ routes = [
   { pattern = "beaconstep.org/styles/*", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/scripts/*", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/assets/brand/*", zone_name = "beaconstep.org" },
+  { pattern = "beaconstep.org/assets/fonts/*", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/api/notes/delete", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/api/notes/summary", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/webhooks/*", zone_name = "beaconstep.org" },
