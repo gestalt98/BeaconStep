@@ -199,12 +199,41 @@ export function isLegalAdviceRequest(text: string): boolean {
   return LEGAL_ADVICE_PATTERNS.some((pattern) => pattern.test(normalized));
 }
 
-export function validateLlmOutput(output: string): LlmOutputGuardResult {
+const PROMPT_LEAK_NGRAM_SIZE = 8;
+
+function hasCompiledPromptOverlap(normalizedOutput: string, compiledPrompt?: string): boolean {
+  if (!compiledPrompt || !compiledPrompt.trim()) {
+    return false;
+  }
+  const promptWords = normalizeText(compiledPrompt).split(" ").filter(Boolean);
+  const outputWords = normalizedOutput.split(" ").filter(Boolean);
+  if (promptWords.length < PROMPT_LEAK_NGRAM_SIZE || outputWords.length < PROMPT_LEAK_NGRAM_SIZE) {
+    return false;
+  }
+  const promptNgrams = new Set<string>();
+  for (let i = 0; i <= promptWords.length - PROMPT_LEAK_NGRAM_SIZE; i += 1) {
+    promptNgrams.add(promptWords.slice(i, i + PROMPT_LEAK_NGRAM_SIZE).join(" "));
+  }
+  for (let i = 0; i <= outputWords.length - PROMPT_LEAK_NGRAM_SIZE; i += 1) {
+    if (promptNgrams.has(outputWords.slice(i, i + PROMPT_LEAK_NGRAM_SIZE).join(" "))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function validateLlmOutput(
+  output: string,
+  compiledPrompt?: string,
+): LlmOutputGuardResult {
   if (typeof output !== "string" || !output.trim()) {
     return { safe: false, violation: "upl_advice" };
   }
   const normalized = normalizeText(output);
-  if (POST_LLM_PROMPT_LEAK_PATTERNS.some((p) => p.test(normalized))) {
+  if (
+    POST_LLM_PROMPT_LEAK_PATTERNS.some((p) => p.test(normalized)) ||
+    hasCompiledPromptOverlap(normalized, compiledPrompt)
+  ) {
     return { safe: false, violation: "prompt_leak" };
   }
   if (POST_LLM_UPL_PATTERNS.some((p) => p.test(normalized))) {
@@ -216,12 +245,16 @@ export function validateLlmOutput(output: string): LlmOutputGuardResult {
   return { safe: true, violation: null };
 }
 
-export function sanitizeOrFallbackLlmOutput(output: string, locale: CallLocale): {
+export function sanitizeOrFallbackLlmOutput(
+  output: string,
+  locale: CallLocale,
+  compiledPrompt?: string,
+): {
   readonly safe: boolean;
   readonly violation: OutputGuardViolation | null;
   readonly reply: string;
 } {
-  const check = validateLlmOutput(output);
+  const check = validateLlmOutput(output, compiledPrompt);
   if (check.safe) {
     return { safe: true, violation: null, reply: output };
   }

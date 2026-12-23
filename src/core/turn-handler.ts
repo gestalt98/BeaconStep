@@ -51,6 +51,7 @@ export interface TurnHandlerDeps {
   readonly scriptE?: (locale: CallLocale) => string;
   readonly safeFallback?: (locale: CallLocale) => string;
   readonly deleteDataGuidance?: (locale: CallLocale) => string;
+  readonly compiledPrompt?: string;
   readonly redactionTimeoutMs?: number;
   readonly llmTimeoutMs?: number;
   readonly idemTtlSec?: number;
@@ -267,7 +268,7 @@ export function createTurnHandler(deps: TurnHandlerDeps): TurnHandler {
     // Step 7: LLM call (2500 ms) with redacted text ONLY + deterministic post-LLM output guard
     try {
       const reply = await deps.llm.generate(cleanText, input.locale, llmTimeoutMs);
-      const outputCheck = validateLlmOutput(reply);
+      const outputCheck = validateLlmOutput(reply, deps.compiledPrompt);
       if (!outputCheck.safe) {
         deps.log({
           cid: input.cid,
