@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BeaconStep | Local Human Help</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/brand/beaconstep-mark-180.png">
+  <link rel="stylesheet" href="/styles/beaconstep-tokens-v1.1.css">
+  <link rel="stylesheet" href="/styles/base.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content" data-i18n="skipToMain">Skip to main content</a>
+
+  <header>
+    <div class="header-inner">
+      <a class="brand-link" href="/">
+        <img
+          data-brand-lockup
+          src="/assets/brand/beaconstep-lockup-dark.png"
+          width="240"
+          height="60"
+          alt="BeaconStep"
+        >
+      </a>
+      <nav id="primary-nav" aria-label="Primary navigation">
+        <ul class="nav-list">
+          <li><a class="btn btn-ghost-dark" href="/" data-i18n="navHome">Home</a></li>
+          <li><a class="btn btn-ghost-dark" href="/steps" data-i18n="navSteps">All steps</a></li>
+          <li><a class="btn btn-ghost-dark" href="/notes" data-i18n="navNotes">My notes</a></li>
+          <li>
+            <button type="button" id="theme-toggle" class="btn-ghost-dark mono" aria-label="Switch to light mode">Light</button>
+          </li>
+          <li>
+            <button type="button" id="lang-toggle" class="btn-handoff mono" aria-label="Switch language to Spanish" data-i18n="langToggleLabel">ES</button>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <section aria-labelledby="hero-heading">
+      <h1 id="hero-heading" data-i18n="heroHeading">Talk to a real person in Sonoma County</h1>
+      <p data-i18n="heroIntro">Free and low-cost human help is available. You never have to rely on an AI helper when you want a real person or a lawyer.</p>
+    </section>
+
+    <section id="help-handoff" aria-labelledby="legal-aid-heading">
+      <h2 id="legal-aid-heading" data-i18n="legalAidHeading">Legal Aid of Sonoma County</h2>
+      <div class="card">
+        <p data-i18n="legalAidIntro">Verified free civil legal aid intake lines (separate from BeaconStep and Belen):</p>
+        <div class="action-bar">
+          <a class="btn btn-handoff" href="tel:+17075421290" data-i18n-aria="legalAidMainAria" aria-label="Call Legal Aid of Sonoma County main intake at 707 542 1290">
+            <span data-i18n="legalAidMainLabel">Main intake:</span> <span class="mono phone-digits">(707) 542-1290</span>
+          </a>
+          <a class="btn btn-secondary" href="tel:+17078434432" data-i18n-aria="legalAidHousingAria" aria-label="Call Legal Aid of Sonoma County housing line at 707 843 4432">
+            <span data-i18n="legalAidHousingLabel">Housing line:</span> <span class="mono phone-digits">(707) 843-4432</span>
+          </a>
+          <a class="btn btn-secondary" href="tel:+17073405610" data-i18n-aria="legalAidElderAria" aria-label="Call Legal Aid of Sonoma County elder 60 plus line at 707 340 5610">
+            <span data-i18n="legalAidElderLabel">Elder 60+ line:</span> <span class="mono phone-digits">(707) 340-5610</span>
+          </a>
+        </div>
+        <p class="text-meta" data-i18n="legalAidNote">Helps with housing, eviction defense, benefits restoration, elder law, and civil reentry questions.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="court-heading">
+      <h2 id="court-heading" data-i18n="courtHeading">Criminal defense and court help</h2>
+      <div class="card">
+        <h3 data-i18n="courtCardTitle">Ask the court for a Public Defender</h3>
+        <p data-i18n="courtCardBody">If you have a criminal court date and cannot afford a lawyer, tell the judge or courtroom clerk you want to apply for a Public Defender. Bring your court paper and arrive early.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="shelter-heading">
+      <h2 id="shelter-heading" data-i18n="shelterHeading">Housing, shelter, and community support</h2>
+      <div class="card">
+        <h3 data-i18n="shelterCardTitle">Local Sonoma County reentry and shelter partners</h3>
+        <p data-i18n="shelterCardBody">Local community organizations in Santa Rosa and Sonoma County offer shelter, transitional housing, and behavioral health support. Ask the courtroom self-help desk or Legal Aid intake for current open referral hours.</p>
+      </div>
+      <div class="banner-dark-accent">
+        <p data-i18n="emergencyBanner">If you are in immediate danger or a medical emergency, call 911. For a mental health crisis, call or text 988.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="privacy-heading">
+      <div class="banner-notice">
+        <h2 id="privacy-heading" data-i18n="privacyHeading">Your privacy comes first</h2>
+        <p data-i18n="privacyCard">Your privacy comes first. We automatically remove names and personal details before our AI helper reads them, though no system is perfect. Please do not share Social Security numbers or private case secrets. You can skip any question or erase your saved BeaconStep notes anytime. Your phone company still keeps normal call logs.</p>
+        <p><a class="touch-link" href="/privacy" data-i18n="privacyLinkText">Read our full privacy notice</a></p>
+      </div>
+    </section>
+
+    <section aria-labelledby="disclaimer-heading">
+      <div class="card">
+        <h2 id="disclaimer-heading" data-i18n="disclaimerHeading">Important to know</h2>
+        <p data-i18n="disclaimerBody">Important to know: BeaconStep is an independent public-benefit guide, not a law firm, and is not affiliated with Legal Aid of Sonoma County or the court. We do not give legal advice or create an attorney-client relationship.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <img
+        data-brand-seal
+        src="/assets/brand/beaconstep-seal-dark.png"
+        width="48"
+        height="48"
+        loading="lazy"
+        decoding="async"
+        alt="BeaconStep"
+      >
+      <p class="text-meta" data-i18n="footerText">BeaconStep offers calm, plain-language steps in English and Spanish.</p>
+      <div class="action-bar">
+        <a class="btn btn-ghost-dark" href="/how-it-works" data-i18n="navHow">How it works</a>
+        <a class="btn btn-ghost-dark" href="/about" data-i18n="navAbout">About</a>
+        <a class="btn btn-ghost-dark" href="/privacy" data-i18n="footerPrivacyLink">Privacy notice</a>
+      </div>
+    </div>
+  </footer>
+
+  <script id="help-i18n-data" type="application/json">
+{
+  "en": {
+    "pageTitle": "BeaconStep | Local Human Help",
+    "skipToMain": "Skip to main content",
+    "navLabel": "Primary navigation",
+    "navHome": "Home",
+    "navSteps": "All steps",
+    "navNotes": "My notes",
+    "navHow": "How it works",
+    "navAbout": "About",
+    "langToggleLabel": "ES",
+    "langToggleAria": "Switch language to Spanish",
+    "themeLightLabel": "Light",
+    "themeLightAria": "Switch to light mode",
+    "themeDarkLabel": "Dark",
+    "themeDarkAria": "Switch to dark mode",
+    "heroHeading": "Talk to a real person in Sonoma County",
+    "heroIntro": "Free and low-cost human help is available. You never have to rely on an AI helper when you want a real person or a lawyer.",
+    "legalAidHeading": "Legal Aid of Sonoma County",
+    "legalAidIntro": "Verified free civil legal aid intake lines (separate from BeaconStep and Belen):",
+    "legalAidMainLabel": "Main intake:",
+    "legalAidHousingLabel": "Housing line:",
+    "legalAidElderLabel": "Elder 60+ line:",
+    "legalAidMainAria": "Call Legal Aid of Sonoma County main intake at 707 542 1290",
+    "legalAidHousingAria": "Call Legal Aid of Sonoma County housing line at 707 843 4432",
+    "legalAidElderAria": "Call Legal Aid of Sonoma County elder 60 plus line at 707 340 5610",
+    "legalAidNote": "Helps with housing, eviction defense, benefits restoration, elder law, and civil reentry questions.",
+    "courtHeading": "Criminal defense and court help",
+    "courtCardTitle": "Ask the court for a Public Defender",
+    "courtCardBody": "If you have a criminal court date and cannot afford a lawyer, tell the judge or courtroom clerk you want to apply for a Public Defender. Bring your court paper and arrive early.",
+    "shelterHeading": "Housing, shelter, and community support",
+    "shelterCardTitle": "Local Sonoma County reentry and shelter partners",
+    "shelterCardBody": "Local community organizations in Santa Rosa and Sonoma County offer shelter, transitional housing, and behavioral health support. Ask the courtroom self-help desk or Legal Aid intake for current open referral hours.",
+    "emergencyBanner": "If you are in immediate danger or a medical emergency, call 911. For a mental health crisis, call or text 988.",
+    "privacyHeading": "Your privacy comes first",
+    "privacyCard": "Your privacy comes first. We automatically remove names and personal details before our AI helper reads them, though no system is perfect. Please do not share Social Security numbers or private case secrets. You can skip any question or erase your saved BeaconStep notes anytime. Your phone company still keeps normal call logs.",
+    "privacyLinkText": "Read our full privacy notice",
+    "disclaimerHeading": "Important to know",
+    "disclaimerBody": "Important to know: BeaconStep is an independent public-benefit guide, not a law firm, and is not affiliated with Legal Aid of Sonoma County or the court. We do not give legal advice or create an attorney-client relationship.",
+    "footerText": "BeaconStep offers calm, plain-language steps in English and Spanish.",
+    "footerPrivacyLink": "Privacy notice"
+  },
+  "es": {
+    "pageTitle": "BeaconStep | Ayuda humana local",
+    "skipToMain": "Ir al contenido principal",
+    "navLabel": "Navegación principal",
+    "navHome": "Inicio",
+    "navSteps": "Todos los pasos",
+    "navNotes": "Mis notas",
+    "navHow": "Cómo funciona",
+    "navAbout": "Acerca de",
+    "langToggleLabel": "EN",
+    "langToggleAria": "Cambiar idioma a inglés",
+    "themeLightLabel": "Claro",
+    "themeLightAria": "Cambiar a modo claro",
+    "themeDarkLabel": "Oscuro",
+    "themeDarkAria": "Cambiar a modo oscuro",
+    "heroHeading": "Hable con una persona real en el condado de Sonoma",
+    "heroIntro": "Hay ayuda humana gratuita y de bajo costo disponible. Nunca tiene que depender de una guía de IA cuando prefiera una persona real o un abogado.",
+    "legalAidHeading": "Legal Aid of Sonoma County",
+    "legalAidIntro": "Líneas verificadas de ayuda legal civil gratuita (aparte de BeaconStep y Belén):",
+    "legalAidMainLabel": "Línea principal:",
+    "legalAidHousingLabel": "Línea de vivienda:",
+    "legalAidElderLabel": "Adultos mayores de 60 años:",
+    "legalAidMainAria": "Llamar a la línea principal de Legal Aid of Sonoma County al 707 542 1290",
+    "legalAidHousingAria": "Llamar a la línea de vivienda de Legal Aid of Sonoma County al 707 843 4432",
+    "legalAidElderAria": "Llamar a la línea para adultos mayores de 60 años de Legal Aid of Sonoma County al 707 340 5610",
+    "legalAidNote": "Ayuda con vivienda, defensa contra desalojos, beneficios, derecho para adultos mayores y temas civiles de reingreso.",
+    "courtHeading": "Defensa penal y ayuda en la corte",
+    "courtCardTitle": "Pida un Defensor Público en la corte",
+    "courtCardBody": "Si tiene una cita en corte penal y no puede pagar un abogado, dígale al juez o al secretario de la sala que desea solicitar un Defensor Público. Lleve su papel de corte y llegue temprano.",
+    "shelterHeading": "Vivienda, refugio y apoyo comunitario",
+    "shelterCardTitle": "Organizaciones locales de reingreso y refugio en el condado de Sonoma",
+    "shelterCardBody": "Organizaciones comunitarias en Santa Rosa y el condado de Sonoma ofrecen refugio, vivienda transicional y apoyo de salud conductual. Pregunte en el centro de autoayuda de la corte o en Legal Aid por los horarios actuales de referencia.",
+    "emergencyBanner": "Si está en peligro inmediato o en una emergencia médica, llame al 911. Para una crisis de salud mental, llame o envíe un mensaje de texto al 988.",
+    "privacyHeading": "Su privacidad es primero",
+    "privacyCard": "Su privacidad es primero. Quitamos automáticamente nombres y datos personales antes de que nuestra guía de IA los lea, aunque ningún sistema es perfecto. Por favor, no comparta su Seguro Social ni secretos privados de su caso. Puede omitir preguntas o borrar sus notas guardadas en BeaconStep cuando quiera. Su compañía telefónica guarda registros normales de llamadas.",
+    "privacyLinkText": "Leer nuestro aviso de privacidad completo",
+    "disclaimerHeading": "Importante",
+    "disclaimerBody": "Importante: BeaconStep es una guía independiente de beneficio público, no un bufete de abogados, y no está afiliada con Legal Aid of Sonoma County ni con la corte. No damos asesoría legal ni creamos una relación abogado-cliente.",
+    "footerText": "BeaconStep ofrece pasos claros y sencillos en inglés y español.",
+    "footerPrivacyLink": "Aviso de privacidad"
+  }
+}
+  </script>
+
+  <script src="/scripts/companion.js" defer></script>
+</body>
+</html>

@@ -86,7 +86,7 @@ describe("Cloudflare Worker Router (S2-ARCH-02)", () => {
     const blockedHtml = await blockedLegalAid.text();
     expect(blockedHtml).toContain('id="call-belen-cta" class="btn btn-call-belen" href="/help"');
 
-    for (const route of ["/steps", "/notes", "/privacy"]) {
+    for (const route of ["/steps", "/notes", "/privacy", "/help", "/how-it-works", "/about"]) {
       const res = await handleWorkerRequest(
         new Request(`https://staging.beaconstep.org${route}`),
         env,
