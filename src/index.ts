@@ -42,6 +42,7 @@ import {
   scriptD,
   scriptE,
 } from "./voice/scripts.js";
+import { resolveBelenSystemPrompt } from "./voice/promptLoader.js";
 
 export interface AssetsBindingLike {
   fetch(request: Request | string): Promise<Response>;
@@ -73,6 +74,7 @@ export interface WorkerEnv {
   readonly GROQ_BASE_URL?: string;
   readonly GROQ_MODEL?: string;
   readonly GROQ_API_KEY?: string;
+  readonly BELEN_COMPILED_PROMPT?: string;
   readonly TWILIO_ACCOUNT_SID?: string;
   readonly TWILIO_AUTH_TOKEN?: string;
   readonly TWILIO_FROM_NUMBER?: string;
@@ -698,6 +700,7 @@ export async function handleWorkerRequest(
       groqModel: env.GROQ_MODEL ?? "openai/gpt-oss-20b",
       groqQuota,
       invokedPostRedactionGate: true,
+      resolveSystemPrompt: (locale) => resolveBelenSystemPrompt(locale, env.BELEN_COMPILED_PROMPT),
       cid: "turn",
       log,
       fetchImpl,
@@ -713,6 +716,7 @@ export async function handleWorkerRequest(
       breakerOpen: () => redactor.isOpen(),
       recordFailure: () => {},
       log,
+      compiledPrompt: env.BELEN_COMPILED_PROMPT,
       redactionTimeoutMs: Number.isFinite(parsedRedactorMs) ? parsedRedactorMs : 400,
     });
 
