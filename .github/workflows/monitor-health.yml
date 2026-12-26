@@ -38,7 +38,7 @@ jobs:
         id: probe
         env:
           CHECK_PRODUCTION: ${{ inputs.check_production || 'true' }}
-          STAGING_URL: "https://beaconstep-pilot-staging.beaconstep-staging.workers.dev"
+          STAGING_URL: ${{ vars.STAGING_WORKER_URL || 'https://pilot.beaconstep-staging.workers.dev' }}
           PROD_URL: "https://beaconstep.org"
         run: |
           set +e
@@ -59,6 +59,7 @@ jobs:
           check_url "staging_steps" "${STAGING_URL}/steps" "200"
           check_url "staging_notes" "${STAGING_URL}/notes" "200"
           check_url "staging_privacy" "${STAGING_URL}/privacy" "200"
+          check_url "staging_terms" "${STAGING_URL}/terms" "200"
           check_url "staging_ivr" "${STAGING_URL}/ivr/static" "200"
 
           if [ "${CHECK_PRODUCTION}" = "true" ]; then
@@ -66,6 +67,7 @@ jobs:
             check_url "prod_steps" "${PROD_URL}/steps" "200"
             check_url "prod_notes" "${PROD_URL}/notes" "200"
             check_url "prod_privacy" "${PROD_URL}/privacy" "200"
+            check_url "prod_terms" "${PROD_URL}/terms" "200"
             check_url "prod_ivr" "${PROD_URL}/ivr/static" "200"
           fi
 

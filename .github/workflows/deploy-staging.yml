@@ -115,7 +115,7 @@ jobs:
           ROOT_CODE=$(curl -sS -o /dev/null -w '%{http_code}' "${BASE}/")
           test "${ROOT_CODE}" = "200"
 
-          for route in / /steps /notes /privacy /help /how-it-works /about /styles/base.css /scripts/companion.js; do
+          for route in / /steps /notes /privacy /terms /help /how-it-works /about /styles/base.css /scripts/companion.js; do
             HEADERS=$(curl -sS -D - -o /dev/null "${BASE}${route}")
             echo "${HEADERS}" | head -n 1 | grep -q "200"
             echo "${HEADERS}" | grep -iq "content-security-policy:.*script-src 'self'"
@@ -157,7 +157,7 @@ jobs:
             echo "| Field | Value |"
             echo "| --- | --- |"
             echo "| Git SHA | \`${SHORT_SHA}\` |"
-            echo "| Environment | \`staging\` (\`beaconstep-pilot-staging\`) |"
+            echo "| Environment | \`staging\` (\`pilot\`) |"
             echo "| Dry Run | \`${DRY_RUN}\` |"
             echo "| Result | \`${JOB_STATUS}\` |"
           } >> "$GITHUB_STEP_SUMMARY"
