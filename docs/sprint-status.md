@@ -1,13 +1,13 @@
-# BeaconStep Sprint 4 Status Board (Sanitized)
+# BeaconStep Sprint 5 Status Board (Sanitized)
 
-- **Milestone:** `Sprint 4 / Visual Overhaul, Voice PIN Access, SMS & Pilot Polish` (`#3`)
-- **Plan Baseline:** Sprint 4 Atomized Plan `v1.0 LOCKED` (19 engineering tasks across Waves 0 to 4, Rulings `S4-1` to `S4-10`, approved December 22, 2026)
-- **Prior Baseline:** Sprint 3 **COMPLETE & SIGNED OFF** ([sprint-03-signoff.md](releases/sprint-03-signoff.md), `main` at `f304a69`, `$0.00` actual spend)
-- **Governance Active:** Covenants v1.2, Agent GitOps Policy v1.1, ADR-001 + Addenda v2, v3, and v4
-- **Budget Lock:** `$0` unapproved spend, `$0` overages, `$0` paid API spend; sole human-owner-approved exception (`Ruling S4-5`): `<= $25` one-time + `$2/mo` Sole Proprietor A2P 10DLC operator identity vetting on existing `707` Voice+SMS DID (enterprise ZDR stays `enabled: false` pending `#7`)
-- **Held / Tracked Backlog:** `#7` (carrier/ZDR credit gates), `#87` (optional staging `-staging` hostname cleanup)
-- **Sprint State:** **`SPRINT 4 COMPLETE & SIGNED OFF (ALL 19/19 ENGINEERING TASKS DONE)`**
-- **Last Updated:** December 25, 2026
+- **Milestone:** `Sprint 5 / 3-Layer Prompt Hygiene, D1 Resources & Token Efficiency` (`#4`)
+- **Plan Baseline:** Sprint 5 Atomized Plan `v1.0 LOCKED` (`41` core pts + `2` conditional pts = `43` pts across 17 engineering tasks, Waves 0 to 4, Rulings `S5-1` to `S5-3`, locked December 25, 2026)
+- **Prior Baseline:** Sprint 4 **COMPLETE & SIGNED OFF** ([sprint-04-signoff.md](releases/sprint-04-signoff.md), `main` at `9b23b6c`, `$0.00` actual spend)
+- **Governance Active:** Covenants v1.3 (`docs/governance/covenants.md`), Agent GitOps Policy v1.3 (`docs/governance/gitops-policy.md`), ADR-001 + Addenda v2, v3, v4
+- **Budget Lock:** `$0` unapproved spend, `$0` overages, `$0` paid API spend; sole human-owner-approved exception carried from Sprint 4 (`Ruling S4-5`): `<= $25` one-time + `$2/mo` Sole Proprietor A2P 10DLC vetting on existing `707` DID (`#60`); enterprise ZDR stays `enabled: false` pending `#7`
+- **Held / Tracked Backlog:** `#7` (carrier/ZDR credit gates), `#87` (staging `-staging` hostname cleanup), `#154` (wave-boundary `/compact` & session model pinning), SMS Roadmap `#156` (S6), `#157` (S7 / `S5-EPIC-AUTH-01`), `#158` (S8), `#159` (S9), `#160` (S10)
+- **Sprint State:** **`WAVE 0 CLEARED -> ENTERING WAVE 1`**
+- **Last Updated:** December 26, 2026
 
 ---
 
@@ -15,44 +15,43 @@
 
 | Gate | Scope | Status |
 | --- | --- | --- |
-| `CP-S4-0` | Wave 0: Sprint 3 milestone & `#63` closed, Sprint 4 board mirrored (`S4-LEAD-01`), ADR-001 Addendum v4 + Rulings `S4-1..S4-10` merged (`S4-ARCH-01`) | `CLEARED` |
-| `CP-S4-1` | Wave 1: Option C dark-mode-first 7-route site (`S4-A11Y-01a..f`), `< 25 KB` brand PNGs, `< 120 KB` WOFF2 fonts (`#66`), `#85` entity guard, `/notes#c=` short codes (`S4-ARCH-02`) | `CLEARED` |
-| `CP-S4-2` | Wave 2: Shark scripts (`S4-VOICE-00`), Groq Primary failover (`S4-ARCH-03`), `BELEN_COMPILED_PROMPT` Worker secret (`S4-VOICE-03`), quiet `*` PIN gate (`S4-VOICE-04`), `18s` Press-0 `<Dial>` (`S4-VOICE-02`), SMS (`S4-VOICE-01`) | `CLEARED` |
-| `CP-S4-3` | Wave 3: Playwright/axe 7-route gate (`S4-A11Y-01g`), staging/prod deploys (`S4-OPS-01`), live Groq-primary smoke, PIN-gated unfettered PSTN QA, Press-0 fallback & 4-surface zero-PII audit (`S4-QA-01`) | `CLEARED` |
-| `CP-S4-4` | Wave 4: 5-axis `lead-swe` release sign-off (`S4-LEAD-02`), budget/rollback proof, `#65` public voice cutover ruling | `CLEARED` |
+| `CP-S5-0` | Wave 0: `S5-SPEC-01` (`#161`), `S5-OPS-00` (`#163` private repo), `S5-GOV-00` (`#153`) + `S5-GOV-01` (`#164`), `S5-LEAD-01` (`#162`) | `CLEARED` |
+| `CP-S5-1` | Wave 1: `S5-ARCH-01` (`#165` 3-layer audit + ADR-002), `S5-DATA-01` (`#166` D1 `0004` + 7-domain seed), `S5-DEVOPS-01` (`#167` worktree helper) | `IN PROGRESS` |
+| `CP-S5-2` | Wave 2: `S5-VOICE-01` (`#168` post-prefix D1 injection), `S5-VOICE-02` (`#169` + `#151` Belen sync), `S5-SMS-00` (`#170` `/webhooks/sms` auto-reply) | `PENDING` |
+| `CP-S5-3` | Wave 3: `S5-QA-01` (`#171`), `S5-QA-02` (`#172`), `S5-DEVOPS-02` (`#155` token/point reporter), `S5-OPS-01` (`#173` deploys), conditional `S5-SMS-01` (`#174`) | `PENDING` |
+| `CP-S5-4` | Wave 4: `S5-LEAD-02` (`#175` 5-axis sign-off, retrospective token/point calibration, Milestone `#4` close) | `PENDING` |
 
 ---
 
-## Human Prerequisite Tasks (`role:human(Lee)`)
+## Human Gates (`role:human(Lee)`)
 
-| Issue | Task ID | Priority | Status |
+| Issue | Task ID | Scope | Status |
 | --- | --- | --- | --- |
-| `#60` | `S4-HUMAN-01` | `P1` | `Ready (Sole Proprietor A2P 10DLC on existing 707 DID per Ruling S4-5)` |
-| `#65` | `S4-HUMAN-02` | `P0 (Public Voice Flip)` | `Open (gates flipping prod STATIC_IVR_ONLY="false"; does not block Waves 0-3 or PIN testers)` |
-| `#114` | `S4-HUMAN-03` | `P0 (Wave 2)` | `Done (all 4 secrets verified in staging & production; BELEN_COMPILED_PROMPT synced)` |
+| `#151` | `S5-HUMAN-00` | Post-pilot Belen voice, persona, and prompt overlay refinements (gates `S5-VOICE-02` Wave 2 only) | `Open` |
+| `#176` | `S5-HUMAN-01` | Manually confirm 5 Sonoma County `[VERIFY BEFORE LIVE]` service schedules before live public display | `Open` |
+| `#60` | `S4-HUMAN-01` | Sole Proprietor A2P 10DLC vetting on `707` DID (gates conditional `S5-SMS-01` `#174` & Sprint 7 `#157`) | `Open (External)` |
+| `#65` | `S4-HUMAN-02` | Confirm 501(c)(3) / fiscal sponsor entity shield before flipping prod `STATIC_IVR_ONLY="false"` | `Open (External)` |
 
 ---
 
-## Sprint 4 Engineering Task Tracker (19 Vertical-Slice Tasks, Waves 0 to 4)
+## Sprint 5 Engineering Task Tracker (17 Tasks: 41 Core + 2 Conditional = 43 Points)
 
-| Wave | Task ID | Issue | Owner | Retention | Status | PR / Evidence |
-| --- | --- | --- | --- | --- | --- | --- |
-| 0 | `S4-LEAD-01` | `#115` | `lead-swe` | `local` | `Done` | PR `#134` (Sprint 3 closed, Milestone `#3` + Issues `#114..#133` mirrored) |
-| 0 | `S4-ARCH-01` | `#116` | `beaconstep-architect` | `local` | `Done` | ADR-001 Addendum v4 + Rulings `S4-1..S4-10` |
-| 1 | `S4-A11Y-01a` | `#117` | `beaconstep-frontend-a11y` | `local` | `Done` | PR `#137` (Dark tokens, hairlines, `0-4px` radii, WOFF2 fonts; Closes `#66`) |
-| 1 | `S4-A11Y-01b` | `#118` | `beaconstep-frontend-a11y` | `local` | `Done` | PR `#138` (Option C shell, `< 25 KB` PNGs, zero-storage `EN/ES` & `Dark/Light`) |
-| 1 | `S4-A11Y-01c` | `#119` | `beaconstep-frontend-a11y` | `local` | `Done` | PR `#139` (Top-of-page RFC 3966 `tel:` Call Belen Now CTA + `/help` fallback) |
-| 1 | `S4-A11Y-01d` | `#120` | `beaconstep-frontend-a11y` | `local` | `Done` | PR `#139` (Option C `/` Home ledger + `/steps` overview, Shark EN/ES copy) |
-| 1 | `S4-A11Y-01e` | `#121` | `beaconstep-frontend-a11y` | `local` | `Done` | PR `#140` (`/help`, `/how-it-works`, `/about` + `TBD_VERIFY` guard; Closes `#85`) |
-| 1 | `S4-A11Y-01f` | `#122` | `beaconstep-frontend-a11y` | `local` | `Done` | `/privacy` & `/notes` dark-mode polish + Shark copy + `#c=`/`#token=` scrub |
-| 1 | `S4-ARCH-02` | `#123` | `beaconstep-architect` | `local` | `Done` | PR `#136` (`0003_short_note_codes.sql` + `/notes#c=` 16-char SMS capability code) |
-| 2 | `S4-VOICE-00` | `#124` | `beaconstep-voice-telephony` | `local` | `Done` | PR `#142` (Dec 22 Shark EN/ES scripts + GSM-7 SMS + affirmative opt-in) |
-| 2 | `S4-ARCH-03` | `#125` | `beaconstep-architect` | `redacted_non_zdr` | `Done` | PR `#143` (`LLM_PRIMARY_PROVIDER="groq_free"` `0.48` -> `gemini_free` failover) |
-| 2 | `S4-VOICE-03` | `#126` | `beaconstep-voice-telephony` | `redacted_non_zdr` | `Done` | PR `#144` (Build-time prompt compiler -> `BELEN_COMPILED_PROMPT` + 8-gram leak guard) |
-| 2 | `S4-VOICE-04` | `#127` | `beaconstep-voice-telephony` | `redacted_non_zdr` | `Done` | PR `#145` (Encrypted JSON Invite PIN secret + quiet `*` DTMF unfettered inference) |
-| 2 | `S4-VOICE-02` | `#128` | `beaconstep-voice-telephony` | `local` | `Done` | Press-0 `<Dial timeout="18">` interim warm handoff + `/webhooks/handoff-status` |
-| 2 | `S4-VOICE-01` | `#129` | `beaconstep-voice-telephony` | `redacted_non_zdr` | `Done` | Feature-flagged `<= 160`-char `/notes#c=` SMS + D1 dedupe + Twilio `21614` handling |
-| 3 | `S4-A11Y-01g` | `#130` | `beaconstep-qa-evals` | `local` | `Done` | PR `#147` (7-route Playwright + axe-core WCAG 2.1 AA/AAA CI gate, 6/6 CI green) |
-| 3 | `S4-OPS-01` | `#131` | `beaconstep-devops-deploy` | `local` | `Done` | PRs `#148`, `#149`; live staging (`51854446340`, `51870999850`) & live prod (`51858997667`, `51871002730`) |
-| 3 | `S4-QA-01` | `#132` | `beaconstep-qa-evals` | `redacted_non_zdr` | `Done` | Live Groq-primary smoke (`51861011670`, 10/10 PASS), live prod PSTN PIN+Groq QA + PR `#150` polish |
-| 4 | `S4-LEAD-02` | `#133` | `lead-swe` | `local` | `Done` | 5-axis Sprint 4 release sign-off ([sprint-04-signoff.md](releases/sprint-04-signoff.md)) + Sprint 5 Belen refinements carry-forward |
+| Wave | Task ID | Issue | Pts | Owner | Retention | Status | PR / Evidence |
+| --- | --- | --- | :-: | --- | --- | --- | --- |
+| 0 | `S5-SPEC-01` | `#161` | `1` | `lead-swe` + `beaconstep-architect` | `local` | `Done` | Closed `#161` (one-shot builder check PASS) |
+| 0 | `S5-OPS-00` | `#163` | `3` | `beaconstep-devops-deploy` + `Lee` | `local` | `Done` | Closed `#163` (`BeaconStep-private` created & migrated, 0 secrets) |
+| 0 | `S5-GOV-00` | `#153` | `3` | `lead-swe` + `beaconstep-devops-deploy` | `local` | `Done` | PR `#177` (Wave Caching bundle, v1.3 policies, SMS brief; 6/6 CI green) |
+| 0 | `S5-GOV-01` | `#164` | `1` | `lead-swe` | `local` | `Done` | PR `#177` (Per-slice tool-call budget & 2-fail escalation cap in invariant header) |
+| 0 | `S5-LEAD-01` | `#162` | `2` | `lead-swe` | `local` | `Done` | This PR (Milestone `#4` 19/19 mirrored with Story Points + status board init) |
+| 1 | `S5-ARCH-01` | `#165` | `3` | `beaconstep-architect` | `local` | `Ready` | Pending |
+| 1 | `S5-DATA-01` | `#166` | `5` | `beaconstep-architect` + `beaconstep-privacy-security` | `local` | `Ready` | Pending |
+| 1 | `S5-DEVOPS-01` | `#167` | `1` | `beaconstep-devops-deploy` | `local` | `Ready` | Pending |
+| 2 | `S5-VOICE-01` | `#168` | `5` | `beaconstep-voice-telephony` | `redacted_non_zdr` | `Pending` | Pending `S5-DATA-01` |
+| 2 | `S5-VOICE-02` | `#169` | `3` | `beaconstep-voice-telephony` + `lead-swe` | `redacted_non_zdr` | `Pending` | Pending `S5-ARCH-01`, `S5-VOICE-01`, `#151` |
+| 2 | `S5-SMS-00` | `#170` | `3` | `beaconstep-voice-telephony` + `beaconstep-privacy-security` | `local` | `Pending` | Pending `CP-S5-1` |
+| 3 | `S5-QA-01` | `#171` | `3` | `beaconstep-qa-evals` | `local` | `Pending` | Pending `CP-S5-2` |
+| 3 | `S5-QA-02` | `#172` | `1` | `beaconstep-qa-evals` | `local` | `Pending` | Pending `S5-QA-01` |
+| 3 | `S5-DEVOPS-02` | `#155` | `3` | `beaconstep-devops-deploy` + `lead-swe` | `local` | `Ready` | Unblocked after `S5-GOV-00` |
+| 3 | `S5-OPS-01` | `#173` | `2` | `beaconstep-devops-deploy` | `local` | `Pending` | Pending `S5-QA-01`, `S5-VOICE-02`, `S5-SMS-00` |
+| 3 | `S5-SMS-01` | `#174` | `2` | `beaconstep-voice-telephony` + `beaconstep-devops-deploy` | `local` | `Conditional` | Gated on `#60` (does not block Sprint 5 closeout) |
+| 4 | `S5-LEAD-02` | `#175` | `2` | `lead-swe` | `local` | `Pending` | Pending `CP-S5-3` |
