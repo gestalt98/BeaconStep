@@ -25,6 +25,7 @@ const REQUIRED_DOMAINS = [
 const VALID_STATUSES = new Set(["verified", "verify_before_live", "conflicting_sources"]);
 const VALID_PHONE_RE =
   /^(?:911|988|\+1[0-9]{10}|\([0-9]{3}\) [0-9]{3}-[0-9]{4}|[0-9]{3}-[0-9]{3}-[0-9]{4}|TBD_VERIFY)$/;
+const ISO_DATE_RE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 
 export function scanSkillMarkdown(content, filePath) {
   const violations = [];
@@ -51,12 +52,12 @@ export function validateCountyResourcesMigration(sqlText) {
     sqlite.exec(sqlText);
     const rows = sqlite
       .prepare(
-        "SELECT id, county_code, domain, name_en, name_es, phone, hours_en, hours_es, verification_status, crisis_priority FROM county_resources",
+        "SELECT id, county_code, domain, name_en, name_es, phone, hours_en, hours_es, verification_status, last_verified_date, crisis_priority FROM county_resources",
       )
       .all();
 
     if (rows.length === 0) {
-      violations.push("migrations/0004_county_resources.sql: seeded 0 rows");
+      violations.push("county_resources migrations: seeded 0 rows");
       return violations;
     }
 
@@ -65,11 +66,17 @@ export function validateCountyResourcesMigration(sqlText) {
       domains.add(String(row.domain));
       const status = String(row.verification_status);
       const phone = String(row.phone);
+      const lastVerified = row.last_verified_date === null || row.last_verified_date === undefined
+        ? null
+        : String(row.last_verified_date);
       if (!VALID_STATUSES.has(status)) {
         violations.push(`county_resources(${row.id}): invalid verification_status '${status}'`);
       }
       if (!VALID_PHONE_RE.test(phone) || (status === "verified" && phone === "TBD_VERIFY")) {
         violations.push(`county_resources(${row.id}): invalid phone '${phone}' for status '${status}'`);
+      }
+      if (status === "verified" && (!lastVerified || !ISO_DATE_RE.test(lastVerified))) {
+        violations.push(`county_resources(${row.id}): verified row requires YYYY-MM-DD last_verified_date`);
       }
       if (String(row.hours_en).length > 80 || String(row.hours_es).length > 80) {
         violations.push(`county_resources(${row.id}): hours exceed 80-char concise cap`);
@@ -78,11 +85,11 @@ export function validateCountyResourcesMigration(sqlText) {
 
     for (const required of REQUIRED_DOMAINS) {
       if (!domains.has(required)) {
-        violations.push(`migrations/0004_county_resources.sql: missing required domain '${required}'`);
+        violations.push(`county_resources migrations: missing required domain '${required}'`);
       }
     }
   } catch (err) {
-    violations.push(`migrations/0004_county_resources.sql: SQL error: ${String(err)}`);
+    violations.push(`county_resources migrations: SQL error: ${String(err)}`);
   } finally {
     sqlite.close();
   }
@@ -113,16 +120,21 @@ export function runThreeLayerCheck(repoRoot = process.cwd()) {
     violations.push(...scanSkillMarkdown(content, rel));
   }
 
-  const migrationPath = path.join(repoRoot, "migrations", "0004_county_resources.sql");
-  const sqlText = readFileSync(migrationPath, "utf8");
-  violations.push(...validateCountyResourcesMigration(sqlText));
+  const migrationsDir = path.join(repoRoot, "migrations");
+  const resourceMigrations = readdirSync(migrationsDir)
+    .filter((name) => /^00(?:0[4-9]|[1-9]\d)_.*\.sql$/.test(name))
+    .sort();
+  const combinedSql = resourceMigrations
+    .map((name) => readFileSync(path.join(migrationsDir, name), "utf8"))
+    .join("\n;\n");
+  violations.push(...validateCountyResourcesMigration(combinedSql));
 
-  return { filesScanned: skillFiles.length, violations };
+  return { filesScanned: skillFiles.length, migrationsChecked: resourceMigrations.length, violations };
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
-  const { filesScanned, violations } = runThreeLayerCheck();
+  const { filesScanned, migrationsChecked, violations } = runThreeLayerCheck();
   if (violations.length > 0) {
     console.error("3-layer hygiene check FAILED:");
     for (const v of violations) {
@@ -131,6 +143,6 @@ if (isMain) {
     process.exit(1);
   }
   console.log(
-    `3-layer hygiene check PASSED (${filesScanned} skill files + 0004_county_resources.sql verified).`,
+    `3-layer hygiene check PASSED (${filesScanned} skill files + ${migrationsChecked} county_resources migration(s) verified).`,
   );
 }
