@@ -8,6 +8,7 @@
     "navHelp": "Local help",
     "navNotes": "My notes",
     "navHow": "How it works",
+    "navAbout": "About",
     "langToggleLabel": "ES",
     "langToggleAria": "Switch language to Spanish",
     "themeLightLabel": "Light",
@@ -29,7 +30,8 @@
     "ctaHelp": "See local human help",
     "ctaHow": "See how BeaconStep works",
     "footerText": "BeaconStep offers calm, plain-language steps in English and Spanish.",
-    "footerPrivacyLink": "Privacy notice"
+    "footerPrivacyLink": "Privacy notice",
+    "footerTermsLink": "SMS terms"
   },
   "es": {
     "pageTitle": "BeaconStep | Acerca de BeaconStep",
@@ -40,6 +42,7 @@
     "navHelp": "Ayuda local",
     "navNotes": "Mis notas",
     "navHow": "Cómo funciona",
+    "navAbout": "Acerca de",
     "langToggleLabel": "EN",
     "langToggleAria": "Cambiar idioma a inglés",
     "themeLightLabel": "Claro",
@@ -61,6 +64,7 @@
     "ctaHelp": "Ver ayuda humana local",
     "ctaHow": "Ver cómo funciona BeaconStep",
     "footerText": "BeaconStep ofrece pasos claros y sencillos en inglés y español.",
-    "footerPrivacyLink": "Aviso de privacidad"
+    "footerPrivacyLink": "Aviso de privacidad",
+    "footerTermsLink": "Términos de SMS"
   }
 }

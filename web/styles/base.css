@@ -127,7 +127,7 @@ picture {
   color: var(--bs-linen-white, #FAF8F5);
   font-weight: 700;
   text-decoration: underline;
-  border-radius: var(--bs-radius-sm, 6px);
+  border-radius: var(--bs-radius-sm, 2px);
 }
 
 .skip-link:focus,
@@ -315,6 +315,10 @@ a.touch-link {
   white-space: nowrap;
 }
 
+.phone-digits:empty {
+  display: none;
+}
+
 /* Minimum 48x48px Interactive Controls */
 button,
 a.btn,
@@ -346,7 +350,7 @@ a.btn,
   justify-content: center;
   gap: var(--bs-space-2, 0.5rem);
   padding: var(--bs-space-3, 0.75rem) var(--bs-space-5, 1.25rem);
-  border-radius: var(--bs-radius-md, 10px);
+  border-radius: var(--bs-radius-md, 4px);
   border: 2px solid var(--bs-harbor-navy, #1B365D);
   background-color: var(--bs-linen-white, #FAF8F5);
   color: var(--bs-harbor-navy, #1B365D);
@@ -485,7 +489,7 @@ a.btn,
   background-color: var(--bs-harbor-navy-dark, #12243F);
   color: var(--bs-lighthouse-amber-bright, #D9822B);
   border: 1px solid var(--bs-lighthouse-amber-bright, #D9822B);
-  border-radius: var(--bs-radius-md, 10px);
+  border-radius: var(--bs-radius-md, 4px);
   padding: var(--bs-space-4, 1rem);
   margin-bottom: var(--bs-space-6, 1.5rem);
   max-width: 100%;
@@ -539,7 +543,7 @@ a.btn,
 /* Forms & Accessible Inputs */
 fieldset {
   border: 1px solid var(--bs-driftwood-border, #766D60);
-  border-radius: var(--bs-radius-md, 10px);
+  border-radius: var(--bs-radius-md, 4px);
   padding: var(--bs-space-4, 1rem);
   margin: 0 0 var(--bs-space-5, 1.25rem);
   min-width: 0;
@@ -547,7 +551,7 @@ fieldset {
 
 legend {
   font-weight: 700;
-  color: var(--bs-harbor-navy, #1B365D);
+  color: var(--bs-text-heading, #FFFFFF);
   padding: 0 var(--bs-space-2, 0.5rem);
 }
 
@@ -560,7 +564,7 @@ legend {
 
 label {
   font-weight: 700;
-  color: var(--bs-deep-slate, #1E293B);
+  color: var(--bs-text-primary, #FAF8F5);
   overflow-wrap: anywhere;
   word-break: normal;
 }
@@ -572,14 +576,14 @@ textarea {
   max-width: 100%;
   padding: var(--bs-space-3, 0.75rem);
   border: 2px solid var(--bs-driftwood-border, #766D60);
-  border-radius: var(--bs-radius-sm, 6px);
+  border-radius: var(--bs-radius-sm, 2px);
   background-color: var(--bs-pure-white, #FFFFFF);
   color: var(--bs-deep-slate, #1E293B);
 }
 
 .field-error {
   padding: var(--bs-space-3, 0.75rem);
-  border-radius: var(--bs-radius-sm, 6px);
+  border-radius: var(--bs-radius-sm, 2px);
   background-color: var(--bs-terracotta-tint, #FBF0ED);
   color: var(--bs-muted-terracotta, #9E3B26);
   border: 1px solid var(--bs-muted-terracotta, #9E3B26);

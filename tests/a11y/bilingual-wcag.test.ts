@@ -78,6 +78,7 @@ describe("Bilingual EN/ES key parity and mandatory microcopy", () => {
       ["web/content/steps-i18n.json", "web/pages/steps.html", "steps-i18n-data"],
       ["web/content/notes-i18n.json", "web/pages/notes.html", "notes-i18n-data"],
       ["web/content/privacy-i18n.json", "web/pages/privacy.html", "privacy-i18n-data"],
+      ["web/content/terms-i18n.json", "web/pages/terms.html", "terms-i18n-data"],
       ["web/content/help-i18n.json", "web/pages/help.html", "help-i18n-data"],
       ["web/content/how-it-works-i18n.json", "web/pages/how-it-works.html", "how-it-works-i18n-data"],
       ["web/content/about-i18n.json", "web/pages/about.html", "about-i18n-data"],
@@ -125,6 +126,7 @@ describe("Zero em-dashes and zero en-dashes across Sprint 1 deliverables", () =>
       "web/pages/steps.html",
       "web/pages/notes.html",
       "web/pages/privacy.html",
+      "web/pages/terms.html",
       "web/pages/help.html",
       "web/pages/how-it-works.html",
       "web/pages/about.html",
@@ -132,6 +134,7 @@ describe("Zero em-dashes and zero en-dashes across Sprint 1 deliverables", () =>
       "web/content/steps-i18n.json",
       "web/content/notes-i18n.json",
       "web/content/privacy-i18n.json",
+      "web/content/terms-i18n.json",
       "web/content/help-i18n.json",
       "web/content/how-it-works-i18n.json",
       "web/content/about-i18n.json",
@@ -214,6 +217,7 @@ describe("Option 5 brand assets, landmarks, 48px targets, lang switcher, and 320
       "web/pages/steps.html",
       "web/pages/notes.html",
       "web/pages/privacy.html",
+      "web/pages/terms.html",
       "web/pages/help.html",
       "web/pages/how-it-works.html",
       "web/pages/about.html",
@@ -242,6 +246,7 @@ describe("Option 5 brand assets, landmarks, 48px targets, lang switcher, and 320
       "web/pages/steps.html",
       "web/pages/notes.html",
       "web/pages/privacy.html",
+      "web/pages/terms.html",
       "web/pages/help.html",
       "web/pages/how-it-works.html",
       "web/pages/about.html",
@@ -305,5 +310,29 @@ describe("Option 5 brand assets, landmarks, 48px targets, lang switcher, and 320
     for (const match of baseCss.matchAll(/(?:^|[;{\s])width\s*:\s*(\d+)px/gi)) {
       expect(Number(match[1])).toBeLessThanOrEqual(320);
     }
+  });
+
+  it("verifies A2P 10DLC SMS compliance disclosures on /terms, /privacy, and /help", () => {
+    const termsHtml = readUtf8("web/pages/terms.html");
+    const privacyHtml = readUtf8("web/pages/privacy.html");
+    const helpHtml = readUtf8("web/pages/help.html");
+    const stepsHtml = readUtf8("web/pages/steps.html");
+
+    expect(termsHtml).toContain("help@beaconstep.org");
+    expect(termsHtml).toContain("Message and data rates may apply");
+    expect(termsHtml).toContain("STOPALL");
+    expect(termsHtml).toContain("UNSUBSCRIBE");
+    expect(termsHtml).toContain("Carriers are not liable for delayed or undelivered messages");
+    expect(termsHtml).toContain("pressing 7");
+    expect(termsHtml).toContain("Pressing 9 or hanging up exits");
+    expect(termsHtml).toContain("never sold, rented, leased, or shared with third parties or affiliates");
+
+    expect(privacyHtml).toContain("help@beaconstep.org");
+    expect(privacyHtml).toContain("never sold, rented, leased, or shared with third parties or affiliates");
+    expect(privacyHtml).toContain('href="/terms"');
+
+    expect(helpHtml).toContain('href="tel:911"');
+    expect(helpHtml).toContain('href="tel:988"');
+    expect(stepsHtml).toContain('href="/help"');
   });
 });

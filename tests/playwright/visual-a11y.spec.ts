@@ -12,12 +12,13 @@ const PAGE_REWRITES: Readonly<Record<string, string>> = {
   "/steps": "/pages/steps.html",
   "/notes": "/pages/notes.html",
   "/privacy": "/pages/privacy.html",
+  "/terms": "/pages/terms.html",
   "/help": "/pages/help.html",
   "/how-it-works": "/pages/how-it-works.html",
   "/about": "/pages/about.html",
 };
 
-const ROUTES = ["/", "/steps", "/notes", "/privacy", "/help", "/how-it-works", "/about"] as const;
+const ROUTES = ["/", "/steps", "/notes", "/privacy", "/terms", "/help", "/how-it-works", "/about"] as const;
 
 let server: http.Server;
 let baseUrl = "";
@@ -116,9 +117,16 @@ for (const route of ROUTES) {
     );
     expect(lightSevere, `Light mode axe violations on ${route}`).toEqual([]);
 
-    // 3. Toggle to Spanish (ES) + verify <html lang="es">
+    // 3. Toggle to Spanish (ES) + verify <html lang="es"> and ES-mode axe-core
     await page.click("#lang-toggle");
     await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    const esAxe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    const esSevere = esAxe.violations.filter(
+      (v) => v.impact === "critical" || v.impact === "serious",
+    );
+    expect(esSevere, `Spanish mode axe violations on ${route}`).toEqual([]);
 
     // 4. 320px mobile reflow (zero horizontal overflow)
     await page.setViewportSize({ width: 320, height: 640 });
