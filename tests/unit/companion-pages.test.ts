@@ -7,17 +7,21 @@ const ROOT = process.cwd();
 const STEPS_HTML_PATH = path.join(ROOT, "web/pages/steps.html");
 const NOTES_HTML_PATH = path.join(ROOT, "web/pages/notes.html");
 const PRIVACY_HTML_PATH = path.join(ROOT, "web/pages/privacy.html");
+const TERMS_HTML_PATH = path.join(ROOT, "web/pages/terms.html");
 const STEPS_I18N_PATH = path.join(ROOT, "web/content/steps-i18n.json");
 const NOTES_I18N_PATH = path.join(ROOT, "web/content/notes-i18n.json");
 const PRIVACY_I18N_PATH = path.join(ROOT, "web/content/privacy-i18n.json");
+const TERMS_I18N_PATH = path.join(ROOT, "web/content/terms-i18n.json");
 const COMPANION_JS_PATH = path.join(ROOT, "web/scripts/companion.js");
 
 const stepsHtml = fs.readFileSync(STEPS_HTML_PATH, "utf8");
 const notesHtml = fs.readFileSync(NOTES_HTML_PATH, "utf8");
 const privacyHtml = fs.readFileSync(PRIVACY_HTML_PATH, "utf8");
+const termsHtml = fs.readFileSync(TERMS_HTML_PATH, "utf8");
 const stepsI18nRaw = fs.readFileSync(STEPS_I18N_PATH, "utf8");
 const notesI18nRaw = fs.readFileSync(NOTES_I18N_PATH, "utf8");
 const privacyI18nRaw = fs.readFileSync(PRIVACY_I18N_PATH, "utf8");
+const termsI18nRaw = fs.readFileSync(TERMS_I18N_PATH, "utf8");
 const companionJs = fs.readFileSync(COMPANION_JS_PATH, "utf8");
 
 interface BilingualBundle {
@@ -28,6 +32,7 @@ interface BilingualBundle {
 const stepsI18n = JSON.parse(stepsI18nRaw) as BilingualBundle;
 const notesI18n = JSON.parse(notesI18nRaw) as BilingualBundle;
 const privacyI18n = JSON.parse(privacyI18nRaw) as BilingualBundle;
+const termsI18n = JSON.parse(termsI18nRaw) as BilingualBundle;
 
 function extractEmbeddedJson(html: string, scriptId: string): BilingualBundle {
   const regex = new RegExp(
@@ -65,6 +70,7 @@ describe("Bilingual i18n Parity & Authoritative Section 3 Microcopy", () => {
       ["steps", stepsI18n, stepsHtml, "steps-i18n-data"],
       ["notes", notesI18n, notesHtml, "notes-i18n-data"],
       ["privacy", privacyI18n, privacyHtml, "privacy-i18n-data"],
+      ["terms", termsI18n, termsHtml, "terms-i18n-data"],
     ] as const) {
       const enKeys = Object.keys(bundle.en).sort();
       const esKeys = Object.keys(bundle.es).sort();
@@ -231,6 +237,7 @@ describe("Notes Privacy Guardrails, Delete Capability Flow, Payload & Dash Hygie
       ["steps.html", stepsHtml],
       ["notes.html", notesHtml],
       ["privacy.html", privacyHtml],
+      ["terms.html", termsHtml],
       ["companion.js", companionJs],
     ] as const) {
       expect(html, `${name} zero localStorage`).not.toMatch(/localStorage/i);
@@ -292,6 +299,12 @@ describe("Notes Privacy Guardrails, Delete Capability Flow, Payload & Dash Hygie
     expect(companionJs).not.toMatch(/localStorage|sessionStorage|anonId/i);
     expect(Buffer.byteLength(companionJs, "utf8")).toBeLessThanOrEqual(6144);
     expect(zlib.gzipSync(Buffer.from(privacyHtml, "utf8")).byteLength).toBeLessThan(25 * 1024);
+    expect(zlib.gzipSync(Buffer.from(termsHtml, "utf8")).byteLength).toBeLessThan(25 * 1024);
+    expect(extractInlineHandlerScript(termsHtml).trim()).toBe("");
+    expect(termsHtml).not.toContain("\u2014");
+    expect(termsHtml).not.toContain("\u2013");
+    expect(termsI18nRaw).not.toContain("\u2014");
+    expect(termsI18nRaw).not.toContain("\u2013");
     expect(privacyHtml).not.toContain("\u2014");
     expect(privacyHtml).not.toContain("\u2013");
     expect(privacyI18nRaw).not.toContain("\u2014");

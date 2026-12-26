@@ -49,7 +49,8 @@
     "disclaimerHeading": "Important to know",
     "disclaimerBody": "Important to know: BeaconStep is not a law firm, and Belen is an AI helper, not a lawyer. We share general steps and connect you to local help. We do not give legal advice, represent you in court, or create an attorney-client relationship. What you share here is not legally privileged.",
     "footerText": "BeaconStep offers calm, plain-language steps in English and Spanish.",
-    "footerPrivacyLink": "Privacy notice"
+    "footerPrivacyLink": "Privacy notice",
+    "footerTermsLink": "SMS terms"
   },
   "es": {
     "pageTitle": "BeaconStep | Un paso claro a la vez",
@@ -101,6 +102,7 @@
     "disclaimerHeading": "Importante",
     "disclaimerBody": "Importante: BeaconStep no es un bufete de abogados y Belén es una guía de inteligencia artificial, no una abogada. Compartimos pasos generales y le conectamos con ayuda local. No damos asesoría legal, no le representamos en corte ni creamos una relación de abogado y cliente. Lo que comparta aquí no tiene secreto profesional legal.",
     "footerText": "BeaconStep ofrece pasos claros y sencillos en inglés y español.",
-    "footerPrivacyLink": "Aviso de privacidad"
+    "footerPrivacyLink": "Aviso de privacidad",
+    "footerTermsLink": "Términos de SMS"
   }
 }

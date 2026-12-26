@@ -32,13 +32,18 @@
     "shelterCardTitle": "Local Sonoma County reentry and shelter partners",
     "shelterCardBody": "Local community organizations in Santa Rosa and Sonoma County offer shelter, transitional housing, and behavioral health support. Ask the courtroom self-help desk or Legal Aid intake for current open referral hours.",
     "emergencyBanner": "If you are in immediate danger or a medical emergency, call 911. For a mental health crisis, call or text 988.",
+    "call911Label": "Call emergency:",
+    "call911Aria": "Call 911 for immediate emergency services",
+    "call988Label": "Crisis lifeline:",
+    "call988Aria": "Call 988 Suicide and Crisis Lifeline",
     "privacyHeading": "Your privacy comes first",
     "privacyCard": "Your privacy comes first. We automatically remove names and personal details before our AI helper reads them, though no system is perfect. Please do not share Social Security numbers or private case secrets. You can skip any question or erase your saved BeaconStep notes anytime. Your phone company still keeps normal call logs.",
     "privacyLinkText": "Read our full privacy notice",
     "disclaimerHeading": "Important to know",
     "disclaimerBody": "Important to know: BeaconStep is an independent public-benefit guide, not a law firm, and is not affiliated with Legal Aid of Sonoma County or the court. We do not give legal advice or create an attorney-client relationship.",
     "footerText": "BeaconStep offers calm, plain-language steps in English and Spanish.",
-    "footerPrivacyLink": "Privacy notice"
+    "footerPrivacyLink": "Privacy notice",
+    "footerTermsLink": "SMS terms"
   },
   "es": {
     "pageTitle": "BeaconStep | Ayuda humana local",
@@ -73,12 +78,17 @@
     "shelterCardTitle": "Organizaciones locales de reingreso y refugio en el condado de Sonoma",
     "shelterCardBody": "Organizaciones comunitarias en Santa Rosa y el condado de Sonoma ofrecen refugio, vivienda transicional y apoyo de salud conductual. Pregunte en el centro de autoayuda de la corte o en Legal Aid por los horarios actuales de referencia.",
     "emergencyBanner": "Si está en peligro inmediato o en una emergencia médica, llame al 911. Para una crisis de salud mental, llame o envíe un mensaje de texto al 988.",
+    "call911Label": "Llamar emergencia:",
+    "call911Aria": "Llamar al 911 para servicios de emergencia inmediata",
+    "call988Label": "Línea de crisis:",
+    "call988Aria": "Llamar a la línea 988 de prevención del suicidio y crisis",
     "privacyHeading": "Su privacidad es primero",
     "privacyCard": "Su privacidad es primero. Quitamos automáticamente nombres y datos personales antes de que nuestra guía de IA los lea, aunque ningún sistema es perfecto. Por favor, no comparta su Seguro Social ni secretos privados de su caso. Puede omitir preguntas o borrar sus notas guardadas en BeaconStep cuando quiera. Su compañía telefónica guarda registros normales de llamadas.",
     "privacyLinkText": "Leer nuestro aviso de privacidad completo",
     "disclaimerHeading": "Importante",
     "disclaimerBody": "Importante: BeaconStep es una guía independiente de beneficio público, no un bufete de abogados, y no está afiliada con Legal Aid of Sonoma County ni con la corte. No damos asesoría legal ni creamos una relación abogado-cliente.",
     "footerText": "BeaconStep ofrece pasos claros y sencillos en inglés y español.",
-    "footerPrivacyLink": "Aviso de privacidad"
+    "footerPrivacyLink": "Aviso de privacidad",
+    "footerTermsLink": "Términos de SMS"
   }
 }

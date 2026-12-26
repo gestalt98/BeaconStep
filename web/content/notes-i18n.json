@@ -58,7 +58,8 @@
     "disclaimerHeading": "Important to know",
     "disclaimerBody": "Important to know: BeaconStep is not a law firm, and Belen is an AI helper, not a lawyer. These notes track general steps only and do not create an attorney-client relationship. What you share here is not legally privileged.",
     "footerText": "BeaconStep offers calm, plain-language steps in English and Spanish.",
-    "footerPrivacyLink": "Privacy notice"
+    "footerPrivacyLink": "Privacy notice",
+    "footerTermsLink": "SMS terms"
   },
   "es": {
     "pageTitle": "BeaconStep | Mis notas guardadas",
@@ -119,6 +120,7 @@
     "disclaimerHeading": "Importante",
     "disclaimerBody": "Importante: BeaconStep no es un bufete de abogados y Belén es una guía de inteligencia artificial, no una abogada. Estas notas solo registran pasos generales y no crean una relación abogado-cliente. Lo que comparta aquí no tiene secreto profesional legal.",
     "footerText": "BeaconStep ofrece pasos claros y sencillos en inglés y español.",
-    "footerPrivacyLink": "Aviso de privacidad"
+    "footerPrivacyLink": "Aviso de privacidad",
+    "footerTermsLink": "Términos de SMS"
   }
 }

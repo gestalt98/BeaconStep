@@ -9,7 +9,7 @@ const can = $("delete-cancel-btn"), fm = $("delete-notes-form"), inp = $("delete
 const lst = $("milestone-list"), prt = $("print-checklist-btn");
 const cards = [...q("[data-ledger-step]")], pBtn = $("step-prev-btn"), nBtn = $("step-next-btn"), dBtn = $("step-done-btn"), ctr = $("step-counter");
 const W = "status-warning", I = "status-info", AL = "aria-label", EX = "aria-expanded", B = "/assets/brand/beaconstep-";
-const RT = /^\/(?:$|steps|notes|privacy|help|how-it-works|about)(?:[/?#]|$)/;
+const RT = /^\/(?:$|steps|notes|privacy|terms|help|how-it-works|about)(?:[/?#]|$)/;
 const on = (n, ev, fn) => n?.addEventListener(ev, fn), sa = (n, a, v) => n && v && n.setAttribute(a, v);
 const d = () => copy[lang] || copy.en || {};
 const msg = (k, c) => { sKey = k; if (st) { st.className = c ? `status-chip ${c}` : "status-region"; st.textContent = d()[k] || ""; } };
