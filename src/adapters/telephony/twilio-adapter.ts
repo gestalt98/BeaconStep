@@ -47,6 +47,7 @@ export interface TurnTwimlOptions {
   readonly isDisclosure?: boolean;
   readonly numDigits?: number;
   readonly timeoutSec?: number;
+  readonly speechTimeout?: string;
   readonly hints?: readonly string[];
 }
 
@@ -66,9 +67,42 @@ export const DEFAULT_SPEECH_HINTS: readonly string[] = [
   "ayuda",
 ] as const;
 
+export function sanitizeSpokenText(raw: string): string {
+  const normalizedLines = raw
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !/^[-_*]{3,}$/.test(line))
+    .map((line) =>
+      line
+        .replace(/^#{1,6}\s+/, "")
+        .replace(/^(?:[-*•+]|(?:\d+[.)]))\s+/, "")
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+        .replace(/[*_`~]+/g, "")
+        .replace(/\s+/g, " ")
+        .trim(),
+    )
+    .filter((line) => line.length > 0);
+
+  if (normalizedLines.length === 0) {
+    return "";
+  }
+
+  return normalizedLines
+    .map((line, index) => {
+      if (index === normalizedLines.length - 1) {
+        return line;
+      }
+      return /[.?!:]$/.test(line) ? line : `${line}.`;
+    })
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function formatBelenSsml(text: string, isDisclosure = false): string {
-  // Escape XML first, then inject Belen 0.90x SSML pace and pause rhythm (500/800/1000 ms).
-  const escaped = escapeXml(text.trim());
+  // Sanitize markdown/lists to natural prose, escape XML, then inject Belen 0.90x SSML pace and pause rhythm.
+  const escaped = escapeXml(sanitizeSpokenText(text));
   const withDigitPauses = escaped.replaceAll(
     "... ",
     `<break time="${BELEN_PAUSE_RHYTHM.numbersMs}ms"/> `,
@@ -102,12 +136,13 @@ export function buildTurnTwiml(options: TurnTwimlOptions): string {
   const actionUrl = escapeXml(options.actionUrl);
   const timeoutSec = options.timeoutSec ?? 6;
   const numDigits = options.numDigits ?? 1;
+  const speechTimeout = escapeXml(options.speechTimeout ?? "1");
   const hintsAttr = escapeXml((options.hints ?? DEFAULT_SPEECH_HINTS).join(", "));
 
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     "<Response>",
-    `  <Gather input="dtmf speech" action="${actionUrl}" method="POST" numDigits="${numDigits}" timeout="${timeoutSec}" speechTimeout="auto" bargeIn="true" language="${sayLang}" hints="${hintsAttr}">`,
+    `  <Gather input="dtmf speech" action="${actionUrl}" method="POST" numDigits="${numDigits}" timeout="${timeoutSec}" speechTimeout="${speechTimeout}" speechModel="phone_call" enhanced="true" bargeIn="true" language="${sayLang}" hints="${hintsAttr}">`,
     `    <Say voice="${voice}" language="${sayLang}">${ssmlBody}</Say>`,
     "  </Gather>",
     `  <Redirect method="POST">${actionUrl}</Redirect>`,
@@ -253,7 +288,7 @@ export function buildInboundTwiml(options: InboundTwimlOptions): string {
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     "<Response>",
-    `  <Gather input="dtmf speech" action="${actionUrl}" method="POST" numDigits="${numDigits}" timeout="${timeoutSec}" speechTimeout="auto" bargeIn="true" language="${sayLang}">`,
+    `  <Gather input="dtmf speech" action="${actionUrl}" method="POST" numDigits="${numDigits}" timeout="${timeoutSec}" speechTimeout="1" speechModel="phone_call" enhanced="true" bargeIn="true" language="${sayLang}">`,
     `    <Say voice="${voice}" language="${sayLang}">${greeting}</Say>`,
     "  </Gather>",
     `  <Redirect method="POST">${actionUrl}</Redirect>`,

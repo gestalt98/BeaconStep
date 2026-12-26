@@ -308,7 +308,7 @@ describe("Cloudflare Worker Router (S2-ARCH-02)", () => {
     );
     expect(authInbound.status).toBe(200);
     const inboundXml = await authInbound.text();
-    expect(inboundXml).toContain("My name is Belen");
+    expect(inboundXml).toContain("I am Belen");
     expect(inboundXml).not.toContain("<Record");
     await Promise.all(pending);
     expect(fetchMock).toHaveBeenCalledTimes(1);

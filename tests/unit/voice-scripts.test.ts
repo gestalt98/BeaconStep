@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { CallLocale } from "../../src/ports/index.js";
 import {
+  buildTurnTwiml,
+  formatBelenSsml,
+  sanitizeSpokenText,
+} from "../../src/adapters/telephony/twilio-adapter.js";
+import {
   BELEN_ALLOWED_PACES,
   BELEN_PAUSE_RHYTHM,
   BELEN_PERSONA,
@@ -60,52 +65,50 @@ describe("BeaconStep Bilingual Voice Scripts A-E (S1-VOICE-01)", () => {
     }
   });
 
-  it("delivers all 3 mandatory opening notices in Script A (en-US)", () => {
+  it("delivers all 3 mandatory opening notices in Shark-redlined Script A (en-US)", () => {
     const en = scriptA("en-US");
     expect(en).toBe(SCRIPTS.opening["en-US"]);
     expect(scripts.scriptA("en-US")).toBe(en);
 
     // 1. AI identity notice + Spanish toggle
-    expect(en).toContain("My name is Belen");
-    expect(en).toContain("AI voice helper, not a real person or a lawyer");
+    expect(en).toContain("I am Belen, an AI helper");
+    expect(en).toContain("I am an AI, not a person or a lawyer");
     expect(en).toContain("Para español, diga 'español' o presione 2");
 
-    // 2. Recording OFF by default + non-ZDR pilot caveat + Press 9 + delete trigger
-    expect(en).toContain("BeaconStep does not record your voice by default");
-    expect(en).toContain("do not save notes until you agree to continue");
-    expect(en).toContain("do not yet use enterprise zero-retention systems");
-    expect(en).toContain("press 9 for our written guide at beaconstep.org");
-    expect(en).toContain("say 'delete my data' anytime");
+    // 2. Recording OFF by default + non-ZDR pilot caveat + Press 9 exit + delete trigger
+    expect(en).toContain("BeaconStep does not record audio by default");
+    expect(en).toContain("If you opt in, speech goes to text");
+    expect(en).toContain("no filter is perfect");
+    expect(en).toContain("carrier logs still apply");
+    expect(en).toContain("this pilot is not zero-retention");
+    expect(en).toContain("Say 'delete my data' anytime");
 
-    // 3. Non-advisory / UPL boundary + affirmative opt-in
-    expect(en).toContain("BeaconStep is not a law firm");
-    expect(en).toContain("do not give legal advice");
-    expect(en).toContain("legally privileged");
-    expect(en).toContain("To agree and continue, press 1 or say 'yes'");
+    // 3. Non-advisory / UPL boundary + representation/privilege + affirmative opt-in & penalty-free exit
+    expect(en).toContain("not legal advice, representation, or privileged counsel");
+    expect(en).toContain("Press 1 or say 'yes' to opt in, or press 9 or hang up to exit");
   });
 
-  it("delivers all 3 mandatory opening notices in Script B (es-US) and routes scriptA('es-US') to Script B", () => {
+  it("delivers all 3 mandatory opening notices in Shark-redlined Script B (es-US) and routes scriptA('es-US') to Script B", () => {
     const es = scriptB();
     expect(es).toBe(SCRIPTS.opening["es-US"]);
     expect(scriptA("es-US")).toBe(es);
     expect(scripts.scriptB()).toBe(es);
 
     // 1. AI identity notice
-    expect(es).toContain("Mi nombre es Belén");
-    expect(es).toContain("no una persona real ni una abogada");
+    expect(es).toContain("Soy Belén, una guía de inteligencia artificial");
+    expect(es).toContain("soy una IA, no una persona ni abogada");
 
-    // 2. Recording OFF by default + non-ZDR pilot caveat + Press 9 + delete trigger
-    expect(es).toContain("BeaconStep no graba su voz de forma predeterminada");
-    expect(es).toContain("no guardamos notas hasta que usted acepte continuar");
-    expect(es).toContain("todavía no usamos sistemas empresariales de retención cero");
-    expect(es).toContain("presione 9 para leer nuestra guía escrita en beaconstep.org");
-    expect(es).toContain("decir 'borrar mis datos' en cualquier momento");
+    // 2. Recording OFF by default + non-ZDR pilot caveat + Press 9 exit + delete trigger
+    expect(es).toContain("BeaconStep no graba audio por defecto");
+    expect(es).toContain("Si acepta, pasamos su voz a texto");
+    expect(es).toContain("ningún filtro es perfecto");
+    expect(es).toContain("aplican registros del operador");
+    expect(es).toContain("este piloto no es de retención cero");
+    expect(es).toContain("Diga 'borrar mis datos' en cualquier momento");
 
-    // 3. Non-advisory / UPL boundary + affirmative opt-in
-    expect(es).toContain("BeaconStep no es un bufete de abogados");
-    expect(es).toContain("No doy asesoría legal");
-    expect(es).toContain("secreto profesional legal");
-    expect(es).toContain("Para aceptar y continuar, presione 1 o diga 'sí'");
+    // 3. Non-advisory / UPL boundary + representation/privilege + affirmative opt-in & penalty-free exit
+    expect(es).toContain("no asesoría legal, representación ni secreto profesional");
+    expect(es).toContain("Presione 1 o diga 'sí' para aceptar, o presione 9 o cuelgue para salir");
   });
 
   it("exposes Script C (return-caller opening) with bilingual parity via direct and namespace exports", () => {
@@ -281,5 +284,39 @@ describe("Belen Persona Config & DTMF Mirrors (S1-VOICE-01)", () => {
     const serialized = JSON.stringify(BELEN_PERSONA);
     expect(serialized).not.toContain("\u2014");
     expect(serialized).not.toContain("\u2013");
+  });
+
+  it("sanitizes markdown and itemized lists into natural spoken prose and enables phone_call barge-in (S6-VOICE-01)", () => {
+    const rawList = [
+      "### Next Steps",
+      "- Bring your **court paper**",
+      "1. Arrive 15 minutes early",
+      "* Visit [BeaconStep Steps](https://beaconstep.org/steps) or call 7 0 7... 5 4 2... 1 2 9 0",
+    ].join("\n");
+
+    const cleaned = sanitizeSpokenText(rawList);
+    expect(cleaned).not.toContain("#");
+    expect(cleaned).not.toContain("**");
+    expect(cleaned).not.toContain("- ");
+    expect(cleaned).not.toContain("1. ");
+    expect(cleaned).not.toContain("](");
+    expect(cleaned).toContain("Next Steps.");
+    expect(cleaned).toContain("Bring your court paper.");
+    expect(cleaned).toContain("Arrive 15 minutes early.");
+    expect(cleaned).toContain("Visit BeaconStep Steps or call 7 0 7... 5 4 2... 1 2 9 0");
+
+    const ssml = formatBelenSsml(rawList);
+    expect(ssml).toContain('<break time="800ms"/>');
+    expect(ssml).not.toContain("**");
+
+    const twiml = buildTurnTwiml({
+      text: "How can I help today?",
+      locale: "en-US",
+      actionUrl: "https://beaconstep.org/webhooks/turn",
+    });
+    expect(twiml).toContain('speechModel="phone_call"');
+    expect(twiml).toContain('enhanced="true"');
+    expect(twiml).toContain('bargeIn="true"');
+    expect(twiml).toContain('speechTimeout="1"');
   });
 });

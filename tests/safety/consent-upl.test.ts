@@ -65,24 +65,20 @@ describe("Dec 17 Script A-E compliance and data deletion (Rulings 9 and 10)", ()
     const esC = scripts.scriptC("es-US");
 
     expect(BELEN_PERSONA.audioRecordingDefault).toBe(false);
-    expect(enA).toContain("not a real person or a lawyer");
-    expect(esB).toContain("no una persona real ni una abogada");
+    expect(enA).toContain("not a person or a lawyer");
+    expect(esB).toContain("no una persona ni abogada");
     expect(enC).toContain("not a real person or a lawyer");
     expect(esC).toContain("no una persona real ni una abogada");
 
-    expect(enA).toContain("BeaconStep does not record your voice by default");
-    expect(enA).toContain("we do not save notes until you agree to continue");
-    expect(enA).toContain("enterprise zero-retention systems");
-    expect(enA).toContain("not a law firm");
-    expect(enA).toContain("do not give legal advice");
-    expect(enA).toContain("legally privileged");
+    expect(enA).toContain("BeaconStep does not record audio by default");
+    expect(enA).toContain("If you opt in, speech goes to text");
+    expect(enA).toContain("not zero-retention");
+    expect(enA).toContain("not legal advice, representation, or privileged counsel");
 
-    expect(esB).toContain("BeaconStep no graba su voz de forma predeterminada");
-    expect(esB).toContain("no guardamos notas hasta que usted acepte continuar");
+    expect(esB).toContain("BeaconStep no graba audio por defecto");
+    expect(esB).toContain("Si acepta, pasamos su voz a texto");
     expect(esB).toContain("retención cero");
-    expect(esB).toContain("bufete de abogados");
-    expect(esB).toContain("No doy asesoría legal");
-    expect(esB).toContain("secreto profesional legal");
+    expect(esB).toContain("no asesoría legal, representación ni secreto profesional");
 
     expect(enC).toContain("not legal advice");
     expect(enC).toContain("not legally privileged");

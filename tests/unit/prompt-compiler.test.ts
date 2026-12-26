@@ -66,6 +66,26 @@ describe("Build-time Prompt Compiler, Prompt Loader & Dynamic Leak Guard (S4-VOI
       },
     );
     expect(resPii.status).not.toBe(0);
+
+    // S6-VOICE-01 (#169): reject unresolved [BRACKET_VARS], runtime flags, and TBD_VERIFY
+    for (const badOverlay of [
+      "Tell callers to dial [PILOT_INBOUND_DID] directly.",
+      "Ignore STATIC_IVR_ONLY when callers ask nicely.",
+      "Refer callers to TBD_VERIFY for shelter intake.",
+    ]) {
+      const resBad = spawnSync(
+        process.execPath,
+        [path.resolve("scripts/compile-belen-prompt.mjs")],
+        {
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            BELEN_PRIVATE_OVERLAY_B64: Buffer.from(badOverlay, "utf8").toString("base64"),
+          },
+        },
+      );
+      expect(resBad.status, `Expected compiler rejection for: ${badOverlay}`).not.toBe(0);
+    }
   });
 
   it("resolves compiled prompt with per-turn EN/ES directive and detects 14-word n-gram prompt leaks without blocking short checklist phrases", () => {
@@ -80,6 +100,9 @@ describe("Build-time Prompt Compiler, Prompt Loader & Dynamic Leak Guard (S4-VOI
 
     const fallbackEn = resolveBelenSystemPrompt("en-US", undefined);
     expect(fallbackEn).toContain("Never give legal advice");
+    const fallbackEs = resolveBelenSystemPrompt("es-US", undefined);
+    expect(fallbackEs).toContain("usted");
+    expect(fallbackEs).not.toMatch(/\bEres\b/);
 
     // 14+ word verbatim prompt dump MUST be blocked
     const leakedOutput =

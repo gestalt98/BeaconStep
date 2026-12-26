@@ -639,7 +639,9 @@ describe("Speech Adapters & Local Stub (S1-VOICE-04)", () => {
       locale: "en-US",
       actionUrl: "https://staging.beaconstep.org/webhooks/turn",
     });
-    expect(inbound).toContain('speechTimeout="auto"');
+    expect(inbound).toContain('speechTimeout="1"');
+    expect(inbound).toContain('speechModel="phone_call"');
+    expect(inbound).toContain('enhanced="true"');
     expect(inbound).toContain('bargeIn="true"');
     expect(inbound).toContain('<Redirect method="POST">https://staging.beaconstep.org/webhooks/turn</Redirect>');
     expect(inbound).not.toContain("<Record");
@@ -675,7 +677,9 @@ describe("Speech Adapters & Local Stub (S1-VOICE-04)", () => {
     expect(enTurn).toContain('<break time="800ms"/>');
     expect(enTurn).toContain('<break time="1000ms"/>');
     expect(enTurn).toContain('bargeIn="true"');
-    expect(enTurn).toContain('speechTimeout="auto"');
+    expect(enTurn).toContain('speechTimeout="1"');
+    expect(enTurn).toContain('speechModel="phone_call"');
+    expect(enTurn).toContain('enhanced="true"');
     expect(enTurn).toContain("delete my data");
     expect(enTurn).toContain("borrar mis datos");
     expect(enTurn).not.toContain("<Record");
