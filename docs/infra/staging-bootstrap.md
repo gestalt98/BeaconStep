@@ -33,7 +33,9 @@ All ongoing staging deployments run strictly from merged `main` commits through 
    In GitHub Settings -> Environments -> `staging`, configure:
    - Secret `CLOUDFLARE_API_TOKEN` (least-privilege token scoped strictly to Workers Scripts Edit + D1 Edit)
    - Secret `CLOUDFLARE_ACCOUNT_ID`
-   - Variable `STAGING_WORKER_URL` (e.g., `https://beaconstep-pilot-staging.<subdomain>.workers.dev`)
+   - Variable `STAGING_WORKER_URL` (e.g., `https://pilot.<subdomain>.workers.dev`)
+
+   > **Worker Rename Cutover Note (`#87`):** Cloudflare Worker secrets do not auto-copy when a Worker is renamed (for example, from `beaconstep-pilot-staging` to `pilot`). Before retiring the old Worker, run `npx wrangler secret put <NAME> --env staging` for each secret in Step 2, update `STAGING_WORKER_URL` in GitHub Environment `staging` (and repo variable if used by `monitor-health.yml`), and point any staging Twilio webhook to `https://pilot.<subdomain>.workers.dev/webhooks/inbound` so `PUBLIC_ORIGIN` HMAC verification matches.
 
 4. **Trigger CI staging deploy:**
    Open GitHub Actions -> **Deploy Staging (Cloudflare Workers + D1)** -> Run workflow from `main`.
@@ -61,7 +63,7 @@ Complete these steps in GCP (`us-west1`) before running `.github/workflows/build
 
 ## 4. Post-Bootstrap Verification Checklist
 
-- [ ] Cloudflare staging `/`, `/steps`, `/notes`, `/privacy`, `/styles/base.css`, `/scripts/companion.js`, `/assets/brand/beaconstep-mark-180.png`, `/ivr/static` pass automated workflow verification.
+- [ ] Cloudflare staging `/`, `/steps`, `/notes`, `/privacy`, `/terms`, `/help`, `/how-it-works`, `/about`, `/styles/base.css`, `/scripts/companion.js`, `/assets/brand/beaconstep-mark-180.png`, `/ivr/static` pass automated workflow verification.
 - [ ] Synthetic `POST /api/notes/delete` passes once (`200`), rejects invalid token (`403`), and rejects replay (`410`) with `Cache-Control: no-store`.
 - [ ] Cloud Run TCP `8080` startup/liveness probe passes; unauthenticated `/v1/health` and `/v1/redact` return `401`; `/openapi.json` returns `404`; authenticated `GET /v1/health` returns `200 {"status":"ok","ner_loaded":true}` (note: `/healthz` is reserved by Cloud Run GFE and remains a local Docker alias only).
 - [ ] Measured Cloud Run EN+ES cold-start fits inside the 30 to 45 s Script A/B greeting window.
