@@ -48,6 +48,11 @@ import {
   welcomeSms,
 } from "./voice/scripts.js";
 import { resolveBelenSystemPrompt } from "./voice/promptLoader.js";
+import { D1CountyResourceStore } from "./adapters/store/d1-resource-store.js";
+import {
+  FALLBACK_CORE_RESOURCE_CONTEXT,
+  formatVerifiedResourceContext,
+} from "./core/county-resources.js";
 
 export interface AssetsBindingLike {
   fetch(request: Request | string): Promise<Response>;
@@ -84,6 +89,7 @@ export interface WorkerEnv {
   readonly GROQ_MODEL?: string;
   readonly GROQ_API_KEY?: string;
   readonly BELEN_COMPILED_PROMPT?: string;
+  readonly COUNTY_CODE?: string;
   readonly TWILIO_ACCOUNT_SID?: string;
   readonly TWILIO_AUTH_TOKEN?: string;
   readonly TWILIO_FROM_NUMBER?: string;
@@ -951,6 +957,20 @@ export async function handleWorkerRequest(
       env.LLM_PRIMARY_PROVIDER === "gemini_free" ? "gemini_free" : "groq_free";
     const parsedRatio = Number.parseFloat(env.LLM_PRIMARY_BUDGET_RATIO ?? "");
     const primaryBudgetRatio = Number.isFinite(parsedRatio) ? parsedRatio : undefined;
+    // S5-VOICE-01 (Ruling S5-2): Query D1 county_resources directly (zero KV) and append
+    // verified resource context strictly AFTER the frozen static prompt prefix; fail closed to static core.
+    const countyCode = (env.COUNTY_CODE ?? "sonoma_ca").trim() || "sonoma_ca";
+    let countyResourceContext = FALLBACK_CORE_RESOURCE_CONTEXT[effectiveLocale];
+    if (env.DB) {
+      try {
+        const resourceStore = new D1CountyResourceStore(env.DB);
+        const verifiedRows = await resourceStore.listVerifiedResources(countyCode);
+        countyResourceContext = formatVerifiedResourceContext(verifiedRows, effectiveLocale);
+      } catch {
+        countyResourceContext = FALLBACK_CORE_RESOURCE_CONTEXT[effectiveLocale];
+      }
+    }
+
     const llm = createGeminiGroqFailoverAdapter({
       primaryProvider,
       primaryBudgetRatio,
@@ -964,7 +984,8 @@ export async function handleWorkerRequest(
       groqModel: env.GROQ_MODEL ?? "openai/gpt-oss-20b",
       groqQuota,
       invokedPostRedactionGate: true,
-      resolveSystemPrompt: (locale) => resolveBelenSystemPrompt(locale, env.BELEN_COMPILED_PROMPT),
+      resolveSystemPrompt: (locale) =>
+        resolveBelenSystemPrompt(locale, env.BELEN_COMPILED_PROMPT, countyResourceContext),
       cid: "turn",
       log,
       fetchImpl,
