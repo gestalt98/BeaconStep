@@ -199,7 +199,7 @@ export function isLegalAdviceRequest(text: string): boolean {
   return LEGAL_ADVICE_PATTERNS.some((pattern) => pattern.test(normalized));
 }
 
-const PROMPT_LEAK_NGRAM_SIZE = 8;
+const PROMPT_LEAK_NGRAM_SIZE = 14;
 
 function hasCompiledPromptOverlap(normalizedOutput: string, compiledPrompt?: string): boolean {
   if (!compiledPrompt || !compiledPrompt.trim()) {
