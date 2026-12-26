@@ -147,14 +147,32 @@ describe("Encrypted Invite PIN Registry & Quiet '*' DTMF Gate (S4-VOICE-04)", ()
     const step1Url = extractActionUrl(inXml);
     expect(step1Url).toContain("/webhooks/turn?st=");
 
-    // 2. Tester presses quiet '*' -> receives DTMF-only <Gather input="dtmf" finishOnKey="#">
-    const starBody = "CallSid=CA_PIN_1&From=%2B17075550177&Digits=*";
-    const starRes = await handleWorkerRequest(
+    // 1b. Pressing '1' on static IVR keeps /webhooks/turn?st= alive so '*' still works on the next menu
+    const oneBody = "CallSid=CA_PIN_1&From=%2B17075550177&Digits=1";
+    const oneRes = await handleWorkerRequest(
       new Request(step1Url, {
         method: "POST",
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
-          "X-Twilio-Signature": signTwilio(step1Url, starBody),
+          "X-Twilio-Signature": signTwilio(step1Url, oneBody),
+        },
+        body: oneBody,
+      }),
+      env,
+      undefined,
+      fetchMock,
+    );
+    const afterOneUrl = extractActionUrl(await oneRes.text());
+    expect(afterOneUrl).toContain("/webhooks/turn?st=");
+
+    // 2. Tester presses quiet '*' on the follow-up menu -> receives DTMF-only <Gather input="dtmf" finishOnKey="#">
+    const starBody = "CallSid=CA_PIN_1&From=%2B17075550177&Digits=*";
+    const starRes = await handleWorkerRequest(
+      new Request(afterOneUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "X-Twilio-Signature": signTwilio(afterOneUrl, starBody),
         },
         body: starBody,
       }),

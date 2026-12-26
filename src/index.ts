@@ -755,10 +755,24 @@ export async function handleWorkerRequest(
         );
       }
       log({ cid: "static_ivr", stage: "consent", status: "handoff", ms: 0 });
+      const nextStaticLocale: CallLocale =
+        digit === "2" ? "es-US" : digit === "1" ? "en-US" : state.locale;
+      const nextStaticActionUrl = pinGateConfigured
+        ? signNextUrl({
+            locale: nextStaticLocale,
+            consented: false,
+            retryCount: 0,
+            lastAction: "static_ivr",
+            lastReplyKey: state.lastReplyKey,
+            ivrOnlyOverride: false,
+            pinMode: false,
+          })
+        : `${origin}/ivr/static/dtmf`;
       return xmlResponse(
         buildStaticIvrTwiml({
-          actionUrl: `${origin}/ivr/static/dtmf`,
+          actionUrl: nextStaticActionUrl,
           digit: digit || null,
+          locale: nextStaticLocale,
         }),
         200,
       );
