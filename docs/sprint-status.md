@@ -1,13 +1,13 @@
-# BeaconStep Sprint 5 Status Board (Sanitized)
+# BeaconStep Sprint 6 Status Board (Sanitized)
 
-- **Milestone:** `Sprint 5 / 3-Layer Prompt Hygiene, D1 Resources & Token Efficiency` (`#4`)
-- **Plan Baseline:** Sprint 5 Atomized Plan `v1.0 LOCKED` (`38` completed pts across `15` tasks; `S5-VOICE-02` `3` pts + `#151`, conditional `S5-SMS-01` `2` pts, and `S5-HUMAN-01` carried to Sprint 6 Milestone `#5` per human owner ruling)
-- **Prior Baseline:** Sprint 4 **COMPLETE & SIGNED OFF** ([sprint-04-signoff.md](releases/sprint-04-signoff.md), `main` at `9b23b6c`, `$0.00` actual spend)
-- **Governance Active:** Covenants v1.3 (`docs/governance/covenants.md`), Agent GitOps Policy v1.3 (`docs/governance/gitops-policy.md`), ADR-001 + Addenda v2, v3, v4 + ADR-002
-- **Budget Lock:** `$0` unapproved spend, `$0` overages, `$0` paid API spend; sole human-owner-approved exception carried from Sprint 4 (`Ruling S4-5`): `<= $25` one-time + `$2/mo` Sole Proprietor A2P 10DLC vetting on existing `707` DID (`#60`); enterprise ZDR stays `enabled: false` pending `#7`
-- **Carried to Sprint 6 (Milestone `#5`):** `#151` (Lee's Belen refinements), `#169` (`S5-VOICE-02`), `#174` (`S5-SMS-01` gated on `#60`), `#176` (`S5-HUMAN-01` 5 Sonoma schedules), `#156` (SMS Roadmap S6)
-- **Held / Tracked Backlog:** `#7`, `#87`, `#154`, SMS Roadmap `#157` (S7 / `S5-EPIC-AUTH-01`), `#158` (S8), `#159` (S9), `#160` (S10)
-- **Sprint State:** **`SPRINT 5 COMPLETE & SIGNED OFF (15/15 COMPLETED TASKS, 38 PTS, $0.00 SPEND)`**
+- **Milestone:** `Sprint 6 / Belen Refinements, Verified Resource SMS & Live Polish` (`#5`)
+- **Plan Baseline:** Sprint 6 Atomized Plan `v1.1 LOCKED` (`28` unconditional pts across `13` engineering tasks + `2` human gates; `2` conditional pts for `#174` gated on `#60`)
+- **Prior Baseline:** Sprint 5 **COMPLETE & SIGNED OFF** ([sprint-05-signoff.md](releases/sprint-05-signoff.md), `main` at `761dcc7`, `38` pts, `$0.00` actual spend, `848,851` total / `41,785` uncached tokens per pt)
+- **Token-Burn Forecast (Sprint 5 Trailing Baseline):** `~23.8M` total tokens / `~1.17M` uncached tokens (`28` unconditional pts)
+- **Governance Active:** Covenants v1.3 (`docs/governance/covenants.md`), Agent GitOps Policy v1.3+ (`#154` wave resets & model pinning), ADR-001 + Addenda v2..v4 + ADR-002, Rulings `S6-1` (PIN-gated SMS + Press `9` exit-only) & `S6-2` (`help@beaconstep.org`)
+- **Budget Lock:** `$0` unapproved spend, `$0` overages, `$0` paid API spend; sole human-owner-approved exception carried (`Ruling S4-5`): `<= $25` one-time + `$2/mo` Sole Proprietor A2P 10DLC vetting on existing `707` DID (`#60`); enterprise ZDR stays `enabled: false` pending `#7`
+- **Held / Tracked Backlog:** `#7`, `#60` (external A2P 10DLC), `#65` (fiscal sponsor shield & licensed CA counsel delta sign-off), SMS Roadmap `#157` (S7 / `S5-EPIC-AUTH-01`), `#158` (S8), `#159` (S9), `#160` (S10)
+- **Sprint State:** **`WAVE 0 CLEARED -> READY FOR WAVE 1 (A2P 10DLC WEB & STAGING URL CLEANUP)`**
 - **Last Updated:** December 26, 2026
 
 ---
@@ -16,30 +16,30 @@
 
 | Gate | Scope | Status |
 | --- | --- | --- |
-| `CP-S5-0` | Wave 0: `S5-SPEC-01` (`#161`), `S5-OPS-00` (`#163` private repo), `S5-GOV-00` (`#153`) + `S5-GOV-01` (`#164`), `S5-LEAD-01` (`#162`) | `CLEARED` |
-| `CP-S5-1` | Wave 1: `S5-ARCH-01` (`#165` 3-layer audit + ADR-002), `S5-DATA-01` (`#166` D1 `0004` + 7-domain seed), `S5-DEVOPS-01` (`#167` worktree helper) | `CLEARED` |
-| `CP-S5-2` | Wave 2: `S5-VOICE-01` (`#168` Done), `S5-SMS-00` (`#170` Done); `S5-VOICE-02` (`#169` + `#151`) carried to Sprint 6 per owner ruling | `CLEARED` |
-| `CP-S5-3` | Wave 3: `S5-QA-01` (`#171`), `S5-QA-02` (`#172`), `S5-DEVOPS-02` (`#155`), `S5-OPS-01` (`#173` staging `51972159704` + prod `51972347800`); conditional `S5-SMS-01` (`#174`) carried to Sprint 6 | `CLEARED` |
-| `CP-S5-4` | Wave 4: `S5-LEAD-02` (`#175` 5-axis sign-off, retrospective token/point calibration `848,851` total / `41,785` uncached per pt, Milestone `#4` closed) | `CLEARED` |
+| `CP-S6-0` | Wave 0: `S6-GOV-01` (`#154` wave resets, model pinning, punchlist ADR-002 sync, Rulings `S6-1..S6-2`), `S6-LEAD-01` (Milestone `#5` mirror + status board init); Human Gates `#187` (`S6-HUMAN-01`) & `#176` (`S5-HUMAN-01`) tracked | `CLEARED` |
+| `CP-S6-1` | Wave 1: `S6-WEB-01` (`#188` A2P 10DLC `/terms`, `/privacy`, `/how-it-works`, routes), `S6-WEB-02` (`#189` `/help` parity, crisis `tel:`, dark-mode CSS), `S6-DEVOPS-02` (`#87` staging URL cleanup) | `PENDING` |
+| `CP-S6-2` | Wave 2: `S6-VOICE-01` (`#151`/`#169` Belen v2.0, Shark opening, TTS sanitizer, `<Gather>` barge-in), `S6-SMS-01` & `S6-SMS-02` (`#156` D1 verified resource SMS, atomic `claimIdemKey`, Press `7` trigger, Press `9` exit-only, pre-live fixes) | `PENDING` |
+| `CP-S6-3` | Wave 3: `S6-QA-01` (`#190`), `S6-QA-02` (`#191`), `S6-DEVOPS-01` (`#192` deploy/monitor hardening & live release); Conditional `S6-SMS-04` (`#174` gated on `#60`) | `PENDING` |
+| `CP-S6-4` | Wave 4: `S6-LEAD-02` (`#193` 5-axis sign-off, offline token/point calibration & Milestone `#5` closeout) | `PENDING` |
 
 ---
 
-## Sprint 5 Engineering Task Tracker (`38` Completed Points)
+## Sprint 6 Engineering Task Tracker (`28` Unconditional Pts + `2` Conditional Pts)
 
 | Wave | Task ID | Issue | Pts | Owner | Retention | Status | PR / Evidence |
-| --- | --- | --- | :-: | --- | --- | --- | --- |
-| 0 | `S5-SPEC-01` | `#161` | `1` | `lead-swe` + `beaconstep-architect` | `local` | `Done` | Closed `#161` (one-shot builder check PASS) |
-| 0 | `S5-OPS-00` | `#163` | `3` | `beaconstep-devops-deploy` + `Lee` | `local` | `Done` | Closed `#163` (`BeaconStep-private` created & migrated, 0 secrets) |
-| 0 | `S5-GOV-00` | `#153` | `3` | `lead-swe` + `beaconstep-devops-deploy` | `local` | `Done` | PR `#177` (Wave Caching bundle, v1.3 policies, SMS brief; 6/6 CI green) |
-| 0 | `S5-GOV-01` | `#164` | `1` | `lead-swe` | `local` | `Done` | PR `#177` (Per-slice tool-call budget & 2-fail escalation cap in invariant header) |
-| 0 | `S5-LEAD-01` | `#162` | `2` | `lead-swe` | `local` | `Done` | PR `#178` (Milestone `#4` mirrored with Story Points + status board init) |
-| 1 | `S5-ARCH-01` | `#165` | `3` | `beaconstep-architect` | `local` | `Done` | PR `#179` (Stripped skill placeholders/flags + ADR-002 + Rulings `S5-1..S5-3`) |
-| 1 | `S5-DATA-01` | `#166` | `5` | `beaconstep-architect` + `beaconstep-privacy-security` | `local` | `Done` | PR `#180` (`0004_county_resources.sql`, 7-domain seed, zero-dep guards, 5/5 tests) |
-| 1 | `S5-DEVOPS-01` | `#167` | `1` | `beaconstep-devops-deploy` | `local` | `Done` | PR `#181` (`scripts/worktree.sh` zero-dep parallel slice helper + docs) |
-| 2 | `S5-VOICE-01` | `#168` | `5` | `beaconstep-voice-telephony` | `redacted_non_zdr` | `Done` | PR `#182` (Post-prefix D1 context injection, prefix-hash stability, fail-closed fallback) |
-| 2 | `S5-SMS-00` | `#170` | `3` | `beaconstep-voice-telephony` + `beaconstep-privacy-security` | `local` | `Done` | PR `#183` (Stateless HMAC `/webhooks/sms` zero-LLM EN/ES auto-reply, 3/3 tests) |
-| 3 | `S5-QA-01` | `#171` | `3` | `beaconstep-qa-evals` | `local` | `Done` | PR `#184` (`check-three-layer-hygiene.mjs` in `check:static`, 3/3 tests) |
-| 3 | `S5-QA-02` | `#172` | `1` | `beaconstep-qa-evals` | `local` | `Done` | PR `#184` (Red-green TDD proof gate rule in `beaconstep-qa-evals/SKILL.md`) |
-| 3 | `S5-DEVOPS-02` | `#155` | `3` | `beaconstep-devops-deploy` + `lead-swe` | `local` | `Done` | PR `#185` (`scripts/report-sprint-tokens.mjs` offline token/point calibration CLI) |
-| 3 | `S5-OPS-01` | `#173` | `2` | `beaconstep-devops-deploy` | `local` | `Done` | Closed `#173`: live staging (`51972159704`) & prod (`51972347800`) green with D1 `0004` |
-| 4 | `S5-LEAD-02` | `#175` | `2` | `lead-swe` | `local` | `Done` | 5-axis Sprint 5 release sign-off ([sprint-05-signoff.md](releases/sprint-05-signoff.md)) + Milestone `#4` closed |
+| :-: | --- | --- | :-: | --- | --- | --- | --- |
+| 0 | `S6-GOV-01` | `#154` | `1` | `lead-swe` + `beaconstep-architect` | `local` | `In Review` | Wave 0 PR (`gitops-policy.md`, `wave-0-invariant-header.md`, `punchlist.md`, Rulings `S6-1..S6-2`) |
+| 0 | `S6-LEAD-01` | `#187..#193` | `2` | `lead-swe` | `local` | `In Review` | Milestone `#5` mirrored (`sprint-6` label + issues `#187` to `#193`) + status board init |
+| 0 | `S6-HUMAN-01` | `#187` | `Gate` | `role:human(Lee)` | `local` | `Ready` | Create & route `help@beaconstep.org` mailbox for A2P 10DLC contact |
+| 0 | `S5-HUMAN-01` | `#176` | `Gate` | `role:human(Lee)` | `local` | `Ready` | Manually verify 5 Sonoma County `verify_before_live` schedules |
+| 1 | `S6-WEB-01` | `#188` | `3` | `beaconstep-frontend-a11y` + `jackie` + `beaconstep-privacy-security` | `local` | `Ready` | A2P 10DLC bilingual `/terms`, `/privacy`, `/how-it-works`, footers & `wrangler.toml` route |
+| 1 | `S6-WEB-02` | `#189` | `2` | `beaconstep-frontend-a11y` | `local` | `Ready` | Verified Sonoma numbers on `/help`, crisis `tel:`, dark-mode CSS & CTA fallback (batched with `S6-WEB-01`) |
+| 1 | `S6-DEVOPS-02` | `#87` | `2` | `beaconstep-devops-deploy` + `beaconstep-architect` | `local` | `Ready` | Remove redundant `-staging` naming in staging `workers.dev` URL |
+| 2 | `S6-VOICE-01` | `#151`, `#169` | `3` | `beaconstep-voice-telephony` + `belen` + `lead-swe` | `redacted_non_zdr` | `Ready` | Belen v2.0 overlay, Shark-redlined opening, TTS sanitizer, `<Gather>` barge-in, compiler scan |
+| 2 | `S6-SMS-01` | `#156` | `3` | `beaconstep-architect` + `beaconstep-privacy-security` + `beaconstep-voice-telephony` | `local` | `Ready` | D1 `getVerifiedResourceById`, allowlist, atomic `claimIdemKey`, `<= 160` GSM-7 formatter |
+| 2 | `S6-SMS-02` | `#156` | `3` | `beaconstep-voice-telephony` + `beaconstep-privacy-security` | `local` | `Ready` | Press `7` + spoken referral trigger (PIN-gated), Press `9` exit-only, pre-live SMS fixes |
+| 3 | `S6-QA-01` | `#190` | `3` | `beaconstep-qa-evals` | `local` | `Pending` | Offline `#156` SMS suite, multi-migration hygiene gate, `#169` determinism & 18-scenario safety re-run |
+| 3 | `S6-QA-02` | `#191` | `2` | `beaconstep-qa-evals` | `local` | `Pending` | EN + ES Playwright/axe-core for A2P 10DLC web pages & `#87` staging fixtures |
+| 3 | `S6-DEVOPS-01` | `#192` | `2` | `beaconstep-devops-deploy` | `local` | `Pending` | `/webhooks/sms` `403` probe, `prompt_sha256` summary, 8-route monitor & live staging/prod deploy |
+| 3 | `S6-SMS-04` | `#174` | `2` (Cond.) | `beaconstep-voice-telephony` + `beaconstep-devops-deploy` | `local` | `Pending` | Conditional live `SMS_ENABLED="true"` flip + mobile/landline QA (gated on `#60`) |
+| 4 | `S6-LEAD-02` | `#193` | `2` | `lead-swe` | `local` | `Pending` | 5-axis Sprint 6 release sign-off, offline token/point calibration & Milestone `#5` closeout |

@@ -11,3 +11,4 @@ Pass into downstream waves. Do NOT re-read full `covenants.md`, `gitops-policy.m
 - **GitOps:** ~100-250L slices, SHA-pinned Actions, `contents: read`; batch coupled UI slices; update `docs/sprint-status.md` once at wave closeout.
 - **Quota Guardrail (S5-GOV-01):** Max 25 tool calls per vertical slice; stop and escalate if 2 consecutive test runs fail.
 - **3-Layer & Dual Scoring:** Ruling S5-1 (TS/env flags, D1 resources, timeless .md); Modified Fibonacci Story Points pre-lock + offline closeout token calibration.
+- **Wave Resets & Model Pinning (`#154`):** `/compact` or fresh session at wave boundaries (`CP-0..CP-3`); Planning=`Neon High`, Execution=`Neon Medium` (no high-context mid-thread switches).

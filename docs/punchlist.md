@@ -1,5 +1,7 @@
 # Pre-Fiscal-Sponsorship Engineering Punchlist ($0 Budget)
 
+> **Status Note (ADR-002 / Sprint 6 Sync):** Live pilot services run on Cloudflare Workers + D1 (`migrations/0004_county_resources.sql`) per [ADR-001](adr/adr-001-sprint1-quota-policy.md) and [ADR-002](adr/adr-002-three-layer-prompt-separation.md). The Python `src/legalai_mesh/` and Partition B appliance items below are **Phase 2+ deferred reference work** and are not active pilot sprint targets unless explicitly pulled into a locked sprint plan.
+
 All items below require **$0 out-of-pocket spend** and **no active EIN/cloud grant accounts**.
 
 ## Priority 1 - Repo & Core Hub Skeleton

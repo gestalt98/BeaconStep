@@ -98,8 +98,13 @@ To preserve build quotas and maximize prompt prefix cache hit rates across multi
    1. Static system and shared core anchor (`beaconstep-core.md`)
    2. Task slice (assigned `SKILL.md`, `wave-0-invariant-header.md`, target file paths)
    3. Mutable files and live state last (PR diff, test output, `docs/sprint-status.md`)
-4. **Warm-Session Batching:** Batch tightly coupled UI/copy slices (for example `S4-A11Y-01`) inside a single warm session instead of cold-starting a new session per sub-PR.
+4. **Warm-Session Batching:** Batch tightly coupled UI/copy slices (for example `S4-A11Y-01` or `S6-WEB-01`/`S6-WEB-02`) inside a single warm session instead of cold-starting a new session per sub-PR.
 5. **Wave-Closeout Status Sync:** Update `docs/sprint-status.md` **once at wave closeout**, never mid-wave.
+6. **Wave-Boundary Context Reset (`#154`):** Run `/compact` or start a fresh coordinator session with the frozen Wave 0 invariant header at each major wave checkpoint (`CP-0`, `CP-1`, `CP-2`, `CP-3`) instead of carrying a `400K+` context thread across all waves.
+7. **Explicit Session Model Pinning (`#154`):**
+   - **Planning sessions** (architecture, sprint drafting, rulings, acceptance review): pin to **`Gemini Neon (High)`** at session start.
+   - **Execution sessions** (implementation waves, tests, PR merges, deploys): pin to **`Gemini Neon (Medium)`** at session start.
+   - Avoid mid-thread model switches at high context; switch tiers only at a clean session or wave boundary so prefix caches stay warm.
 
 ---
 
