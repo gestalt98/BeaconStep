@@ -123,8 +123,8 @@ describe("Live Multi-Turn /webhooks/turn Orchestration (S3-VOICE-01)", () => {
     );
     expect(esRes.status).toBe(200);
     const esXml = await esRes.text();
-    expect(esXml).toContain("Mi nombre es Belén");
-    expect(esXml).toContain("no graba su voz de forma predeterminada");
+    expect(esXml).toContain("Soy Belén");
+    expect(esXml).toContain("no graba audio por defecto");
     const afterEsUrl = extractActionUrl(esXml);
     const stParam = new URL(afterEsUrl).searchParams.get("st");
     const verified = verifyTurnStateToken(stParam, TURN_SECRET, "CA_RET");

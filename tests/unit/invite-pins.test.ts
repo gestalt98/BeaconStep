@@ -200,7 +200,7 @@ describe("Encrypted Invite PIN Registry & Quiet '*' DTMF Gate (S4-VOICE-04)", ()
       fetchMock,
     );
     const pinXml = await pinRes.text();
-    expect(pinXml).toContain("My name is Belen");
+    expect(pinXml).toContain("I am Belen");
     const consentUrl = extractActionUrl(pinXml);
     const consentSt = verifyTurnStateToken(
       new URL(consentUrl).searchParams.get("st"),
