@@ -14,6 +14,7 @@ export interface CountyResourceStore {
     countyCode: string,
     domain?: CountyResourceDomain,
   ): Promise<CountyResourceRecord[]>;
+  getVerifiedResourceById(id: string): Promise<CountyResourceRecord | null>;
   listAllResources(countyCode: string): Promise<CountyResourceRecord[]>;
 }
 
@@ -88,6 +89,25 @@ export class D1CountyResourceStore implements CountyResourceStore {
       }
     }
     return validated;
+  }
+
+  async getVerifiedResourceById(id: string): Promise<CountyResourceRecord | null> {
+    const cleanId = id.trim();
+    if (!cleanId) {
+      return null;
+    }
+    const row = await this.db
+      .prepare(
+        "SELECT id, county_code, domain, name_en, name_es, phone, address, hours_en, hours_es, " +
+          "verification_status, last_verified_date, notes_en, notes_es, crisis_priority " +
+          "FROM county_resources WHERE id = ? AND verification_status = 'verified'",
+      )
+      .bind(cleanId)
+      .first<RawCountyResourceRow>();
+    if (!row) {
+      return null;
+    }
+    return toRecord(row);
   }
 
   async listAllResources(countyCode: string): Promise<CountyResourceRecord[]> {

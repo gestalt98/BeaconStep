@@ -3,8 +3,11 @@
 // Never place phone numbers, transcripts, caller names, or LLM text inside this token.
 
 import { createHmac } from "node:crypto";
+import { COUNTY_RESOURCE_DOMAINS, type CountyResourceDomain } from "../core/county-resources.js";
 import type { CallLocale } from "../ports/index.js";
 import { timingSafeEqualStr } from "./webhook-auth.js";
+
+const VALID_DOMAINS: ReadonlySet<string> = new Set(COUNTY_RESOURCE_DOMAINS);
 
 export const MAX_TURN_STATE_TTL_SEC = 1800;
 
@@ -41,6 +44,7 @@ export interface TurnStatePayload {
   readonly lastReplyKey: ReplyTemplateKey;
   readonly ivrOnlyOverride?: boolean;
   readonly pinMode?: boolean;
+  readonly lastResourceDomain?: CountyResourceDomain;
   readonly exp: number;
 }
 
@@ -85,6 +89,9 @@ export function signTurnStateToken(
           lastReplyKey: payload.lastReplyKey,
           ivrOnlyOverride: payload.ivrOnlyOverride === true,
           pinMode: payload.pinMode === true,
+          ...(payload.lastResourceDomain && VALID_DOMAINS.has(payload.lastResourceDomain)
+            ? { lastResourceDomain: payload.lastResourceDomain }
+            : {}),
           exp: boundedExp,
         }
       : {
@@ -169,6 +176,11 @@ export function verifyTurnStateToken(
       lastReplyKey: rec.lastReplyKey as ReplyTemplateKey,
       ivrOnlyOverride: rec.v === 2 ? rec.ivrOnlyOverride === true : false,
       pinMode: rec.v === 2 ? rec.pinMode === true : false,
+      ...(rec.v === 2 &&
+      typeof rec.lastResourceDomain === "string" &&
+      VALID_DOMAINS.has(rec.lastResourceDomain)
+        ? { lastResourceDomain: rec.lastResourceDomain as CountyResourceDomain }
+        : {}),
       exp: rec.exp,
     },
   };
