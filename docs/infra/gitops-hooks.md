@@ -17,3 +17,20 @@ git config core.hooksPath .githooks
    - Plaintext secret patterns (OpenAI, GitHub PAT, Google API, AWS access keys, PEM private keys)
 
 Note: Local hooks provide immediate developer feedback; `.github/workflows/ci.yml` enforces the same checks as the authoritative merge gate.
+
+## Parallel Vertical-Slice Worktrees (`S5-DEVOPS-01`)
+
+Run independent vertical-slice PRs in parallel without dirtying `main`:
+
+```bash
+# Create an isolated sibling worktree off origin/main (enforces branch naming regex)
+scripts/worktree.sh add feat/s5-voice-01-d1-context
+
+# Inspect active worktrees
+scripts/worktree.sh list
+
+# Clean teardown after PR squash-merge
+scripts/worktree.sh remove feat/s5-voice-01-d1-context
+```
+
+By default, worktrees live in `../<repo-name>-worktrees/` (override with `BEACONSTEP_WORKTREE_DIR`).
