@@ -65,6 +65,10 @@ export const DEFAULT_SPEECH_HINTS: readonly string[] = [
   "repetir",
   "help",
   "ayuda",
+  "text me that number",
+  "send me that number",
+  "envíeme ese número",
+  "mándeme ese número",
 ] as const;
 
 export function sanitizeSpokenText(raw: string): string {
@@ -153,11 +157,17 @@ export function buildTurnTwiml(options: TurnTwimlOptions): string {
 export function buildPressZeroDirectoryTwiml(options: {
   readonly locale: CallLocale;
   readonly actionUrl: string;
+  readonly smsEnabled?: boolean;
 }): string {
+  const smsCue = options.smsEnabled
+    ? options.locale === "es-US"
+      ? " Presione 7 para recibir el número por mensaje de texto."
+      : " Press 7 to have that number texted to you."
+    : "";
   const repeatPrompt =
     options.locale === "es-US"
-      ? "Presione 8 para escuchar estos números de nuevo, o presione 9 para nuestra guía escrita en beaconstep.org/steps."
-      : "Press 8 to hear these numbers again, or press 9 for our written guide at beaconstep.org/steps.";
+      ? `Presione 8 para escuchar estos números de nuevo,${smsCue} o presione 9 para nuestra guía escrita en beaconstep.org/steps.`
+      : `Press 8 to hear these numbers again,${smsCue} or press 9 for our written guide at beaconstep.org/steps.`;
   return buildTurnTwiml({
     text: `${intakeDirectory(options.locale)} ${repeatPrompt}`,
     locale: options.locale,
@@ -460,8 +470,16 @@ export class TwilioAdapter implements TelephonyAdapter {
   }
 
   async sendSms(to: string, body: string, idemKey: string): Promise<void> {
+    await this.sendSmsWithStatus(to, body, idemKey);
+  }
+
+  async sendSmsWithStatus(
+    to: string,
+    body: string,
+    idemKey: string,
+  ): Promise<"sent" | "landline_skipped" | "duplicate"> {
     if (this.sentIdemKeys.has(idemKey)) {
-      return;
+      return "duplicate";
     }
 
     const endpoint = `${this.apiBaseUrl}/Accounts/${encodeURIComponent(this.accountSid)}/Messages.json`;
@@ -495,12 +513,13 @@ export class TwilioAdapter implements TelephonyAdapter {
       }
       if (twilioCode === 21614) {
         this.sentIdemKeys.add(idemKey);
-        return;
+        return "landline_skipped";
       }
       throw new Error(`Twilio SMS dispatch failed with HTTP ${response.status}`);
     }
 
     this.sentIdemKeys.add(idemKey);
+    return "sent";
   }
 
   async transferWarm(callSid: string, target: string, brief: string): Promise<void> {

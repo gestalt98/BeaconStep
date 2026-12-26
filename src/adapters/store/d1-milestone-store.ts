@@ -53,6 +53,20 @@ export class D1MilestoneStore implements MilestoneStore {
       .run();
   }
 
+  async claimIdemKey(key: string, ttlSec: number): Promise<boolean> {
+    const now = this.nowSec();
+    const expiresAt = now + Math.max(1, Math.floor(ttlSec));
+    await this.db
+      .prepare("DELETE FROM idempotency_keys WHERE idem_key = ? AND expires_at <= ?")
+      .bind(key, now)
+      .run();
+    const result = await this.db
+      .prepare("INSERT OR IGNORE INTO idempotency_keys (idem_key, status, expires_at) VALUES (?, 200, ?)")
+      .bind(key, expiresAt)
+      .run();
+    return (result.meta?.changes ?? 0) === 1;
+  }
+
   async incrementLockoutCounter(key: string, ttlSec: number): Promise<number> {
     const now = this.nowSec();
     const expiresAt = now + Math.max(1, Math.floor(ttlSec));

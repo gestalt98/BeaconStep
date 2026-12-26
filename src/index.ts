@@ -46,13 +46,15 @@ import {
   scriptD,
   scriptE,
   summarySms,
-  welcomeSms,
 } from "./voice/scripts.js";
 import { resolveBelenSystemPrompt } from "./voice/promptLoader.js";
 import { D1CountyResourceStore } from "./adapters/store/d1-resource-store.js";
 import {
   FALLBACK_CORE_RESOURCE_CONTEXT,
+  detectResourceDomainFromText,
+  formatResourceReferralSms,
   formatVerifiedResourceContext,
+  type CountyResourceDomain,
 } from "./core/county-resources.js";
 
 export interface AssetsBindingLike {
@@ -157,6 +159,30 @@ function isValidUsE164(raw: string | undefined | null): raw is string {
   return typeof raw === "string" && /^\+1[2-9]\d{9}$/.test(raw.trim());
 }
 
+const MAX_SMS_PER_CALL = 3;
+
+function isResourceSmsRequest(speech: string, digit: string): boolean {
+  if (digit === "7") return true;
+  if (!speech.trim()) return false;
+  return /\b(?:text|send)\s+(?:me\s+)?(?:that|the)\s+(?:number|info|phone)|(?:env[ií]e?me|m[aá]nde?me|env[ií]ame|m[aá]ndame)\s+(?:ese|el)\s+n[uú]mero\b/i.test(
+    speech,
+  );
+}
+
+function isSmsOptOut(optOutType: string, body: string): boolean {
+  if (optOutType.trim().toUpperCase() === "STOP") return true;
+  return /^(?:STOP|STOPALL|UNSUBSCRIBE|CANCEL|END|QUIT)$/i.test(body.trim());
+}
+
+function detectInboundSmsLocale(body: string, explicitLocale: string | null): CallLocale {
+  if (explicitLocale === "es-US") return "es-US";
+  if (explicitLocale === "en-US") return "en-US";
+  if (/[áéíóúñ¿¡]/i.test(body) || /\b(?:hola|ayuda|corte|necesito|gracias|espa[nñ]ol|numero|abogado)\b/i.test(body)) {
+    return "es-US";
+  }
+  return "en-US";
+}
+
 async function tryDispatchSms(params: {
   readonly env: WorkerEnv;
   readonly store: D1MilestoneStore | null;
@@ -164,9 +190,10 @@ async function tryDispatchSms(params: {
   readonly to: string | null;
   readonly body: string;
   readonly idemKey: string;
+  readonly callSid?: string;
   readonly ctx?: ExecutionContextLike;
   readonly log: (entry: TurnLog) => void;
-}): Promise<void> {
+}): Promise<boolean> {
   if (
     params.env.SMS_ENABLED !== "true" ||
     !params.env.TWILIO_ACCOUNT_SID ||
@@ -175,18 +202,31 @@ async function tryDispatchSms(params: {
     !isValidUsE164(params.to) ||
     !params.store
   ) {
-    return;
+    return false;
   }
   const d1Key = `sms_sent:${params.idemKey}`;
-  const alreadySent = await params.store.getIdemResult(d1Key);
-  if (alreadySent !== null) {
-    return;
+  const claimed = await params.store.claimIdemKey(d1Key, 3600);
+  if (!claimed) {
+    return false;
   }
-  await params.store.saveIdemResult(d1Key, 200, 3600);
+  if (params.callSid) {
+    const sentCount = await params.store.incrementLockoutCounter(
+      `sms_cap:${params.callSid}`,
+      3600,
+    );
+    if (sentCount > MAX_SMS_PER_CALL) {
+      params.log({ cid: "sms_cap", stage: "consent", status: "fail_closed", ms: 0 });
+      return false;
+    }
+  }
   const sendTask = params.adapter
-    .sendSms(params.to.trim(), params.body, params.idemKey)
-    .then(() => {
-      params.log({ cid: "sms", stage: "consent", status: "ok", ms: 0 });
+    .sendSmsWithStatus(params.to.trim(), params.body, params.idemKey)
+    .then((outcome) => {
+      if (outcome === "landline_skipped") {
+        params.log({ cid: "sms_landline", stage: "consent", status: "ok", ms: 0 });
+      } else {
+        params.log({ cid: "sms", stage: "consent", status: "ok", ms: 0 });
+      }
     })
     .catch(() => {
       params.log({ cid: "sms", stage: "consent", status: "fail_closed", ms: 0 });
@@ -196,6 +236,7 @@ async function tryDispatchSms(params: {
   } else {
     await sendTask;
   }
+  return true;
 }
 
 function safeTryDeriveAnonId(rawFrom: string | null, hmacKey: string | undefined): string | null {
@@ -515,8 +556,14 @@ export async function handleWorkerRequest(
     }
 
     if (pathname === "/webhooks/sms") {
-      // S5-SMS-00 (Ruling S5-3): Stateless zero-LLM inbound SMS auto-reply; zero message body logged.
-      const smsLocale: CallLocale = url.searchParams.get("locale") === "es-US" ? "es-US" : "en-US";
+      // S5-SMS-00 & S6-SMS-02: Stateless zero-LLM inbound SMS auto-reply; zero message body logged.
+      const optOutType = params.get("OptOutType") ?? "";
+      const rawBody = params.get("Body") ?? "";
+      if (isSmsOptOut(optOutType, rawBody)) {
+        log({ cid: "sms_optout", stage: "consent", status: "opt_out", ms: 0 });
+        return xmlResponse('<?xml version="1.0" encoding="UTF-8"?>\n<Response/>', 200);
+      }
+      const smsLocale = detectInboundSmsLocale(rawBody, url.searchParams.get("locale"));
       const replyBody = inboundSmsAutoReply(smsLocale)
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
@@ -659,11 +706,13 @@ export async function handleWorkerRequest(
       lastReplyKey: ReplyTemplateKey;
       ivrOnlyOverride?: boolean;
       pinMode?: boolean;
+      lastResourceDomain?: CountyResourceDomain;
     }): string => {
       const ivrOnlyOverride = next.ivrOnlyOverride ?? state.ivrOnlyOverride === true;
       const pinMode = next.pinMode ?? false;
+      const lastResourceDomain = next.lastResourceDomain ?? state.lastResourceDomain;
       const payload =
-        ivrOnlyOverride || pinMode
+        ivrOnlyOverride || pinMode || lastResourceDomain
           ? {
               v: 2 as const,
               callSid,
@@ -674,6 +723,7 @@ export async function handleWorkerRequest(
               lastReplyKey: next.lastReplyKey,
               ivrOnlyOverride,
               pinMode,
+              ...(lastResourceDomain ? { lastResourceDomain } : {}),
               exp: nowSec + MAX_TURN_STATE_TTL_SEC,
             }
           : {
@@ -805,17 +855,8 @@ export async function handleWorkerRequest(
     // Pre-consent handling: EN->ES switch MUST replay full Script B before consented=true
     if (!state.consented) {
       if (digit === "9") {
+        // Ruling S6-1: Press 9 is strictly penalty-free exit-only (zero STT/LLM, zero SMS).
         log({ cid: "turn_opt_out", stage: "consent", status: "opt_out", ms: 0 });
-        await tryDispatchSms({
-          env,
-          store: env.DB ? new D1MilestoneStore(env.DB) : null,
-          adapter,
-          to: rawFrom,
-          body: welcomeSms(state.locale),
-          idemKey: `optout:${callSid}`,
-          ctx,
-          log,
-        });
         return xmlResponse(buildHangupTwiml(scriptE(state.locale), state.locale), 200);
       }
       if (isSpanishSwitchIntent(speech, digit)) {
@@ -950,6 +991,73 @@ export async function handleWorkerRequest(
     }
 
     const store = new D1MilestoneStore(env.DB);
+    const smsAllowed =
+      env.SMS_ENABLED === "true" &&
+      (env.STATIC_IVR_ONLY !== "true" || state.ivrOnlyOverride === true);
+
+    // S6-SMS-02 (Ruling S6-1): Consented Press 7 or spoken EN/ES verified resource referral SMS
+    if (isResourceSmsRequest(speech, digit)) {
+      const countyCodeForSms = (env.COUNTY_CODE ?? "sonoma_ca").trim() || "sonoma_ca";
+      const requestedDomain: CountyResourceDomain =
+        detectResourceDomainFromText(speech) ?? state.lastResourceDomain ?? "legal_aid";
+      const resourceStore = new D1CountyResourceStore(env.DB);
+      let targetResource =
+        requestedDomain === "legal_aid"
+          ? await resourceStore.getVerifiedResourceById("sonoma-legal-aid-main")
+          : requestedDomain === "mental_health_crisis"
+            ? await resourceStore.getVerifiedResourceById(
+                /\b911\b/i.test(speech) ? "sonoma-crisis-911" : "sonoma-crisis-988",
+              )
+            : null;
+      if (!targetResource) {
+        const domainRows = await resourceStore.listVerifiedResources(
+          countyCodeForSms,
+          requestedDomain,
+        );
+        targetResource =
+          domainRows[0] ?? (await resourceStore.getVerifiedResourceById("sonoma-legal-aid-main"));
+      }
+      const formattedSms = targetResource
+        ? formatResourceReferralSms(targetResource, effectiveLocale)
+        : null;
+      let dispatched = false;
+      if (smsAllowed && targetResource && formattedSms) {
+        dispatched = await tryDispatchSms({
+          env,
+          store,
+          adapter,
+          to: rawFrom,
+          body: formattedSms,
+          idemKey: `resource:${callSid}:${targetResource.id}`,
+          callSid,
+          ctx,
+          log,
+        });
+      }
+      const confirmReply = dispatched
+        ? effectiveLocale === "es-US"
+          ? "Listo, le envié ese número verificado por mensaje de texto. ¿En qué más puedo ayudarle hoy?"
+          : "Done, I just texted that verified number to your phone. What else can I help you with today?"
+        : effectiveLocale === "es-US"
+          ? "Los mensajes de texto no están disponibles en esta llamada ahora mismo. Puede escuchar los números locales presionando 0 o visitar beaconstep.org/help."
+          : "Text messages are not available on this call right now. You can press 0 to hear verified local numbers or visit beaconstep.org/help.";
+      return xmlResponse(
+        buildTurnTwiml({
+          text: confirmReply,
+          locale: effectiveLocale,
+          actionUrl: signNextUrl({
+            locale: effectiveLocale,
+            consented: true,
+            retryCount: 0,
+            lastAction: "resource_sms",
+            lastReplyKey: "continuePrompt",
+            lastResourceDomain: requestedDomain,
+          }),
+        }),
+        200,
+      );
+    }
+
     const quotaStore = new D1QuotaStore(env.DB);
     const geminiQuota = env.GEMINI_API_KEY
       ? createPersistentQuotaGovernor({
@@ -1056,16 +1164,7 @@ export async function handleWorkerRequest(
     }
 
     if (turnOut.action === "sms_guide") {
-      await tryDispatchSms({
-        env,
-        store,
-        adapter,
-        to: rawFrom,
-        body: welcomeSms(effectiveLocale),
-        idemKey: `optout:${callSid}`,
-        ctx,
-        log,
-      });
+      // Ruling S6-1: Press 9 is strictly exit-only (zero unsolicited SMS on exit).
       return xmlResponse(buildHangupTwiml(turnOut.reply, effectiveLocale), 200);
     }
 
@@ -1084,16 +1183,18 @@ export async function handleWorkerRequest(
             200,
           );
         }
-        // Ruling S3-2: Press 0 reads verified Legal Aid directory with repeat-on-request (8)
+        // Ruling S3-2 & S6-SMS-02: Press 0 reads verified Legal Aid directory with repeat (8) and optional Press 7 SMS
         return xmlResponse(
           buildPressZeroDirectoryTwiml({
             locale: effectiveLocale,
+            smsEnabled: smsAllowed,
             actionUrl: signNextUrl({
               locale: effectiveLocale,
               consented: true,
               retryCount: 0,
               lastAction: "handoff",
               lastReplyKey: "intakeDirectory",
+              lastResourceDomain: "legal_aid",
             }),
           }),
           200,
@@ -1102,32 +1203,34 @@ export async function handleWorkerRequest(
       return xmlResponse(buildHangupTwiml(turnOut.reply, effectiveLocale), 200);
     }
 
-    // S4-VOICE-01: Dispatch single-segment /notes#c=<code> summary SMS once per call when SMS_ENABLED="true"
-    if (turnOut.action === "speak" && env.SMS_ENABLED === "true") {
+    // S4-VOICE-01 & S6-SMS-02: Dispatch single-segment /notes#c=<code> summary SMS once per call
+    // after a substantive spoken turn (never on mid-call DTMF 1/2 language switch).
+    if (turnOut.action === "speak" && smsAllowed && digit !== "1" && digit !== "2") {
       const anonId = safeTryDeriveAnonId(rawFrom, env.ANON_ID_HMAC_KEY);
       if (anonId) {
         const smsIdemKey = `summary:${callSid}`;
-        const alreadySent = await store.getIdemResult(`sms_sent:${smsIdemKey}`);
-        if (alreadySent === null) {
-          const shortCode = randomBytes(12).toString("base64url").slice(0, 16);
-          const codeHash = createHash("sha256").update(shortCode, "utf8").digest("hex");
-          const jti = randomBytes(12).toString("hex");
-          const expiresAtIso = new Date((nowSec + 86400) * 1000).toISOString();
+        const shortCode = randomBytes(12).toString("base64url").slice(0, 16);
+        const codeHash = createHash("sha256").update(shortCode, "utf8").digest("hex");
+        const jti = randomBytes(12).toString("hex");
+        const expiresAtIso = new Date((nowSec + 86400) * 1000).toISOString();
+        const dispatched = await tryDispatchSms({
+          env,
+          store,
+          adapter,
+          to: rawFrom,
+          body: summarySms(effectiveLocale, shortCode),
+          idemKey: smsIdemKey,
+          callSid,
+          ctx,
+          log,
+        });
+        if (dispatched) {
           await store.createNoteCode(codeHash, anonId, jti, expiresAtIso).catch(() => {});
-          await tryDispatchSms({
-            env,
-            store,
-            adapter,
-            to: rawFrom,
-            body: summarySms(effectiveLocale, shortCode),
-            idemKey: smsIdemKey,
-            ctx,
-            log,
-          });
         }
       }
     }
 
+    const detectedDomain = detectResourceDomainFromText(speech) ?? state.lastResourceDomain;
     const nextReplyKey: ReplyTemplateKey =
       turnOut.action === "upl_pivot"
         ? "scriptD"
@@ -1145,6 +1248,7 @@ export async function handleWorkerRequest(
           retryCount: turnOut.retryCount,
           lastAction: turnOut.action,
           lastReplyKey: nextReplyKey,
+          ...(detectedDomain ? { lastResourceDomain: detectedDomain } : {}),
         }),
       }),
       200,

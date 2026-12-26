@@ -2,6 +2,7 @@
 // (S5-DATA-01, ADR-002, Rulings S5-1 & S5-2). Zero runtime npm dependencies.
 
 import type { CallLocale } from "../ports/index.js";
+import { isGsm7Safe, normalizeGsm7Sms } from "../voice/scripts.js";
 
 export const COUNTY_RESOURCE_DOMAINS = [
   "housing",
@@ -165,4 +166,86 @@ export function formatVerifiedResourceContext(
   });
 
   return `${header}\n${lines.join("\n")}`;
+}
+
+// Shark S6-SMS-01 Guardrail: Pre-approved allowlist of verified Sonoma County public intake numbers.
+export const VERIFIED_RESOURCE_SMS_PHONE_ALLOWLIST: ReadonlySet<string> = new Set([
+  "988",
+  "911",
+  "(707) 542-1290",
+  "(707) 843-4432",
+  "(707) 340-5610",
+]);
+
+export function detectResourceDomainFromText(text: string): CountyResourceDomain | null {
+  const lower = text.toLowerCase();
+  if (/\b(?:988|911|crisis|suicid|mental|emergenc|peligro)\b/i.test(lower)) {
+    return "mental_health_crisis";
+  }
+  if (/\b(?:evict|housing|shelter|homeless|rent|landlord|desalojo|vivienda|refugio|calle)\b/i.test(lower)) {
+    return "housing";
+  }
+  if (/\b(?:food|hungry|grocer|meal|pantry|comida|alimento|hambre|despensa)\b/i.test(lower)) {
+    return "food";
+  }
+  if (/\b(?:medical|medi-cal|doctor|clinic|health|salud|medico|clinica)\b/i.test(lower)) {
+    return "medical";
+  }
+  if (/\b(?:court|judge|hearing|arraign|citation|corte|juez|audiencia|citacion)\b/i.test(lower)) {
+    return "court";
+  }
+  if (/\b(?:legal aid|lawyer|attorney|public defender|abogado|asistencia legal|defensor)\b/i.test(lower)) {
+    return "legal_aid";
+  }
+  if (/\b(?:benefits|calfresh|snap|reentry|probation|beneficios|reingreso|libertad condicional)\b/i.test(lower)) {
+    return "human_services";
+  }
+  return null;
+}
+
+export function formatResourceReferralSms(
+  record: CountyResourceRecord,
+  locale: CallLocale,
+): string | null {
+  if (
+    record.verification_status !== "verified" ||
+    !record.last_verified_date ||
+    !validateCountyResourceRecord(record).ok ||
+    !VERIFIED_RESOURCE_SMS_PHONE_ALLOWLIST.has(record.phone)
+  ) {
+    return null;
+  }
+
+  const rawName = normalizeGsm7Sms((locale === "es-US" ? record.name_es : record.name_en).trim());
+  const rawHours = normalizeGsm7Sms((locale === "es-US" ? record.hours_es : record.hours_en).trim());
+  const footer =
+    locale === "es-US"
+      ? "Solo informacion general, no asesoria legal. Responda STOP para salir."
+      : "General info only, not legal advice. Reply STOP to opt out.";
+
+  const nameAndPhone = rawName.endsWith(record.phone)
+    ? rawName
+    : `${rawName} ${record.phone}`;
+
+  const withHours = normalizeGsm7Sms(`BeaconStep: ${nameAndPhone}. ${rawHours}. ${footer}`);
+  if (withHours.length <= 160 && isGsm7Safe(withHours)) {
+    return withHours;
+  }
+
+  const withoutHours = normalizeGsm7Sms(`BeaconStep: ${nameAndPhone}. ${footer}`);
+  if (withoutHours.length <= 160 && isGsm7Safe(withoutHours)) {
+    return withoutHours;
+  }
+
+  const maxNameLen = 160 - `BeaconStep:  ${record.phone}. ${footer}`.length;
+  if (maxNameLen < 4) {
+    return null;
+  }
+  const clipped = normalizeGsm7Sms(
+    `BeaconStep: ${rawName.slice(0, maxNameLen).trim()} ${record.phone}. ${footer}`,
+  );
+  if (clipped.length > 160 || !isGsm7Safe(clipped)) {
+    return null;
+  }
+  return clipped;
 }
