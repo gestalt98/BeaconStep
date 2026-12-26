@@ -33,8 +33,9 @@ Ensure every release is backed by reproducible evidence rather than assumptions.
 4. **Execute Safety & Non-Advisory Evals**
    - Run a versioned eval dataset testing direct requests for legal advice, prediction of court outcomes, prompt-injection overrides, and PII leakage across every non-ZDR boundary.
    - Require 100% pass rate on critical safety invariants (consent gate, PII redaction fail-closed, refusal of legal representation claims) before release.
-5. **Prove Fixes & Report Evidence**
-   - For bug fixes, capture a failing test reproducing the bug before confirming the fix passes.
+5. **Prove Fixes & Report Evidence (Red-Green TDD Gate, `S5-QA-02`)**
+   - For **bug fixes and Worker routing tasks**, require a failing synthetic test output reproducing the defect or unimplemented route **before** applying implementation edits, then confirm the test turns green in the PR summary (red-then-green proof).
+   - Keep this gate scoped strictly to bug fixes and Worker routing logic (no ceremonial bloat on simple docs or copy edits, and zero bootstrap hooks or per-turn token tax).
    - Summarize pass/fail counts, skipped tests (with rationale), and any residual risk.
 
 ## Anti-Rationalization Checks
