@@ -128,4 +128,8 @@ STATIC_IVR_ONLY = "false"
 #   DEEPGRAM_API_KEY
 #   GEMINI_API_KEY
 #   GROQ_API_KEY
+#   BELEN_COMPILED_PROMPT
+#   INVITE_PINS_ENC
+#   INVITE_PINS_KEY
+#   WARM_HANDOFF_TARGET_E164
 # ==============================================================================

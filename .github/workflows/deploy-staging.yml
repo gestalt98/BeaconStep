@@ -89,13 +89,16 @@ jobs:
           BELEN_PRIVATE_OVERLAY_B64: ${{ secrets.BELEN_PRIVATE_OVERLAY_B64 }}
         run: |
           set -euo pipefail
+          trap 'rm -f /tmp/belen-prompt-staging.txt' EXIT
           if [ -z "${BELEN_PRIVATE_OVERLAY_B64:-}" ]; then
             echo "BELEN_PRIVATE_OVERLAY_B64 not set in staging environment; skipping prompt secret sync."
+            echo "PROMPT_SHA256=skipped" >> "$GITHUB_ENV"
             exit 0
           fi
-          node scripts/compile-belen-prompt.mjs --output /tmp/belen-prompt-staging.txt
+          META=$(node scripts/compile-belen-prompt.mjs --output /tmp/belen-prompt-staging.txt)
+          SHA=$(echo "${META}" | node -e 'const d = JSON.parse(require("fs").readFileSync(0, "utf8")); process.stdout.write(d.prompt_sha256 || "unknown");')
+          echo "PROMPT_SHA256=${SHA}" >> "$GITHUB_ENV"
           npx wrangler secret put BELEN_COMPILED_PROMPT --env staging < /tmp/belen-prompt-staging.txt
-          rm -f /tmp/belen-prompt-staging.txt
 
       - name: Deploy Cloudflare Worker to staging from immutable Git SHA
         if: ${{ !inputs.dry_run }}
@@ -142,7 +145,13 @@ jobs:
           echo "${DEL_HEADERS}" | head -n 1 | grep -q "403"
           echo "${DEL_HEADERS}" | grep -iq "cache-control:.*no-store"
 
-          echo "Staging HTTP, CSP, immutable brand cache, static IVR, and delete no-store checks PASSED."
+          SMS_CODE=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+            -H "Content-Type: application/x-www-form-urlencoded" \
+            -d "From=%2B17075550199&Body=SyntheticProbe" \
+            "${BASE}/webhooks/sms")
+          test "${SMS_CODE}" = "403"
+
+          echo "Staging HTTP, CSP, immutable brand cache, static IVR, SMS 403 fail-closed, and delete no-store checks PASSED."
 
       - name: Publish deployment step summary
         if: always()
@@ -158,6 +167,7 @@ jobs:
             echo "| --- | --- |"
             echo "| Git SHA | \`${SHORT_SHA}\` |"
             echo "| Environment | \`staging\` (\`pilot\`) |"
+            echo "| Prompt SHA-256 | \`${PROMPT_SHA256:-unset}\` |"
             echo "| Dry Run | \`${DRY_RUN}\` |"
             echo "| Result | \`${JOB_STATUS}\` |"
           } >> "$GITHUB_STEP_SUMMARY"

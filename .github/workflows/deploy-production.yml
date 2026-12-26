@@ -223,13 +223,16 @@ jobs:
           BELEN_PRIVATE_OVERLAY_B64: ${{ secrets.BELEN_PRIVATE_OVERLAY_B64 }}
         run: |
           set -euo pipefail
+          trap 'rm -f /tmp/belen-prompt-prod.txt' EXIT
           if [ -z "${BELEN_PRIVATE_OVERLAY_B64:-}" ]; then
             echo "BELEN_PRIVATE_OVERLAY_B64 not set in production environment; skipping prompt secret sync."
+            echo "PROMPT_SHA256=skipped" >> "$GITHUB_ENV"
             exit 0
           fi
-          node scripts/compile-belen-prompt.mjs --output /tmp/belen-prompt-prod.txt
+          META=$(node scripts/compile-belen-prompt.mjs --output /tmp/belen-prompt-prod.txt)
+          SHA=$(echo "${META}" | node -e 'const d = JSON.parse(require("fs").readFileSync(0, "utf8")); process.stdout.write(d.prompt_sha256 || "unknown");')
+          echo "PROMPT_SHA256=${SHA}" >> "$GITHUB_ENV"
           npx wrangler secret put BELEN_COMPILED_PROMPT < /tmp/belen-prompt-prod.txt
-          rm -f /tmp/belen-prompt-prod.txt
 
       - name: Deploy Cloudflare Worker to beaconstep.org from immutable Git SHA
         env:
@@ -255,7 +258,7 @@ jobs:
           done
           test "${ROOT_CODE}" = "200"
 
-          for route in / /steps /notes /privacy /help /how-it-works /about /styles/base.css /scripts/companion.js; do
+          for route in / /steps /notes /privacy /terms /help /how-it-works /about /styles/base.css /scripts/companion.js; do
             HEADERS=$(curl -sS -D - -o /dev/null "${BASE}${route}")
             echo "${HEADERS}" | head -n 1 | grep -q "200"
             echo "${HEADERS}" | grep -iq "content-security-policy:.*script-src 'self'"
@@ -285,7 +288,13 @@ jobs:
             echo "${API_HEADERS}" | grep -iq "cache-control:.*no-store"
           done
 
-          echo "Live beaconstep.org production route, HSTS, CSP, brand cache, and static IVR checks PASSED."
+          SMS_CODE=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+            -H "Content-Type: application/x-www-form-urlencoded" \
+            -d "From=%2B17075550199&Body=SyntheticProbe" \
+            "${BASE}/webhooks/sms")
+          test "${SMS_CODE}" = "403"
+
+          echo "Live beaconstep.org production route, HSTS, CSP, brand cache, SMS 403 fail-closed, and static IVR checks PASSED."
 
       - name: Publish production deployment summary
         if: always()
@@ -300,5 +309,6 @@ jobs:
             echo "| --- | --- |"
             echo "| Git SHA | \`${SHORT_SHA}\` |"
             echo "| Environment | \`production\` (\`beaconstep.org\`) |"
+            echo "| Prompt SHA-256 | \`${PROMPT_SHA256:-unset}\` |"
             echo "| Result | \`${JOB_STATUS}\` |"
           } >> "$GITHUB_STEP_SUMMARY"

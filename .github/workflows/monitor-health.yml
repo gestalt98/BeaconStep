@@ -55,12 +55,30 @@ jobs:
             fi
           }
 
+          check_post_403() {
+            local label="$1"
+            local url="$2"
+            local code
+            code=$(curl -sS -m 10 -o /dev/null -w '%{http_code}' -X POST \
+              -H "Content-Type: application/x-www-form-urlencoded" \
+              -d "From=%2B17075550199&Body=SyntheticProbe" \
+              "${url}" || echo "000")
+            echo "${label}: HTTP ${code} (expected 403)"
+            if [ "${code}" != "403" ]; then
+              FAILURES="${FAILURES}${label}=HTTP_${code}_expected_403; "
+            fi
+          }
+
           check_url "staging_root" "${STAGING_URL}/" "200|302"
           check_url "staging_steps" "${STAGING_URL}/steps" "200"
           check_url "staging_notes" "${STAGING_URL}/notes" "200"
           check_url "staging_privacy" "${STAGING_URL}/privacy" "200"
           check_url "staging_terms" "${STAGING_URL}/terms" "200"
+          check_url "staging_help" "${STAGING_URL}/help" "200"
+          check_url "staging_how_it_works" "${STAGING_URL}/how-it-works" "200"
+          check_url "staging_about" "${STAGING_URL}/about" "200"
           check_url "staging_ivr" "${STAGING_URL}/ivr/static" "200"
+          check_post_403 "staging_sms_webhook_403" "${STAGING_URL}/webhooks/sms"
 
           if [ "${CHECK_PRODUCTION}" = "true" ]; then
             check_url "prod_root" "${PROD_URL}/" "200|302"
@@ -68,7 +86,11 @@ jobs:
             check_url "prod_notes" "${PROD_URL}/notes" "200"
             check_url "prod_privacy" "${PROD_URL}/privacy" "200"
             check_url "prod_terms" "${PROD_URL}/terms" "200"
+            check_url "prod_help" "${PROD_URL}/help" "200"
+            check_url "prod_how_it_works" "${PROD_URL}/how-it-works" "200"
+            check_url "prod_about" "${PROD_URL}/about" "200"
             check_url "prod_ivr" "${PROD_URL}/ivr/static" "200"
+            check_post_403 "prod_sms_webhook_403" "${PROD_URL}/webhooks/sms"
           fi
 
           node scripts/check-quota-health.mjs --fixture tests/fixtures/quota-ok.json
