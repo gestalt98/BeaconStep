@@ -232,6 +232,17 @@ export function reminderSms(locale: CallLocale = "en-US"): string {
   return SCRIPTS.reminderSms[locale];
 }
 
+export function inboundSmsAutoReply(locale: CallLocale = "en-US"): string {
+  if (locale === "es-US") {
+    return normalizeGsm7Sms(
+      "BeaconStep aun no lee mensajes. Llame a este numero para Belen, visite https://beaconstep.org/help o llame al 988/911. Responda STOP para cancelar.",
+    );
+  }
+  return normalizeGsm7Sms(
+    "BeaconStep does not read text replies yet. Call this number for Belen, visit https://beaconstep.org/help, or call 988/911 in crisis. Reply STOP to opt out.",
+  );
+}
+
 export const scripts = {
   SCRIPTS,
   LEGAL_AID_INTAKE_NUMBERS,
@@ -250,4 +261,5 @@ export const scripts = {
   welcomeSms,
   summarySms,
   reminderSms,
+  inboundSmsAutoReply,
 } as const;

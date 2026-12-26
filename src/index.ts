@@ -37,6 +37,7 @@ import {
 } from "./security/turn-state.js";
 import {
   deleteDataGuidance,
+  inboundSmsAutoReply,
   intakeDirectory,
   safeFallback,
   scriptA,
@@ -434,11 +435,12 @@ export async function handleWorkerRequest(
     return xmlResponse(twiml, 200);
   }
 
-  // Authenticated Twilio inbound, turn, and warm-handoff status webhooks
+  // Authenticated Twilio inbound, turn, warm-handoff status, and inbound SMS webhooks
   if (
     pathname === "/webhooks/inbound" ||
     pathname === "/webhooks/turn" ||
-    pathname === "/webhooks/handoff-status"
+    pathname === "/webhooks/handoff-status" ||
+    pathname === "/webhooks/sms"
   ) {
     if (request.method !== "POST") {
       return jsonResponse({ error: "method_not_allowed" }, 405);
@@ -508,6 +510,20 @@ export async function handleWorkerRequest(
     } catch {
       log({ cid: "hmac_key_reuse", stage: "consent", status: "fail_closed", ms: 0 });
       return jsonResponse({ error: "misconfigured_keys" }, 503);
+    }
+
+    if (pathname === "/webhooks/sms") {
+      // S5-SMS-00 (Ruling S5-3): Stateless zero-LLM inbound SMS auto-reply; zero message body logged.
+      const smsLocale: CallLocale = url.searchParams.get("locale") === "es-US" ? "es-US" : "en-US";
+      const replyBody = inboundSmsAutoReply(smsLocale)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+      log({ cid: "sms_inbound", stage: "consent", status: "ok", ms: 0 });
+      return xmlResponse(
+        `<?xml version="1.0" encoding="UTF-8"?>\n<Response>\n  <Message>${replyBody}</Message>\n</Response>`,
+        200,
+      );
     }
 
     if (pathname === "/webhooks/handoff-status") {
