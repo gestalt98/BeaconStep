@@ -18,7 +18,7 @@ const LOCALE_DIRECTIVES: Readonly<Record<CallLocale, string>> = {
     "Responda con calma en espanol sencillo y breve (menos de 3 oraciones cortas), usando 'usted', adecuado para lectura por telefono.",
 };
 
-export function resolveBelenSystemPrompt(
+export function resolveFrozenBelenPrefix(
   locale: CallLocale,
   compiledPrompt?: string,
 ): string {
@@ -27,4 +27,17 @@ export function resolveBelenSystemPrompt(
     return FALLBACK_PUBLIC_PROMPTS[locale];
   }
   return `${trimmed}\n\n${LOCALE_DIRECTIVES[locale]}`;
+}
+
+export function resolveBelenSystemPrompt(
+  locale: CallLocale,
+  compiledPrompt?: string,
+  resourceContext?: string,
+): string {
+  const frozenPrefix = resolveFrozenBelenPrefix(locale, compiledPrompt);
+  const trimmedContext = typeof resourceContext === "string" ? resourceContext.trim() : "";
+  if (!trimmedContext) {
+    return frozenPrefix;
+  }
+  return `${frozenPrefix}\n\n${trimmedContext}`;
 }
