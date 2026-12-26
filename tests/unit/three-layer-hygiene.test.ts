@@ -26,18 +26,20 @@ describe("S5-QA-01: 3-layer prompt hygiene & D1 county_resources CI gate", () =>
     expect(violations.some((v) => v.includes("ivr_only="))).toBe(true);
   });
 
-  it("fails cleanly on invalid D1 resource records (verified TBD_VERIFY or missing domains)", () => {
+  it("fails cleanly on invalid D1 resource records (verified TBD_VERIFY, NULL last_verified_date, or missing domains)", () => {
     const badSql = `
       CREATE TABLE county_resources (
         id TEXT PRIMARY KEY, county_code TEXT, domain TEXT, name_en TEXT, name_es TEXT,
-        phone TEXT, hours_en TEXT, hours_es TEXT, verification_status TEXT, crisis_priority INTEGER
+        phone TEXT, hours_en TEXT, hours_es TEXT, verification_status TEXT,
+        last_verified_date TEXT, crisis_priority INTEGER
       );
       INSERT INTO county_resources VALUES (
-        'bad-1', 'sonoma_ca', 'housing', 'Test', 'Prueba', 'TBD_VERIFY', '24/7', '24/7', 'verified', 0
+        'bad-1', 'sonoma_ca', 'housing', 'Test', 'Prueba', 'TBD_VERIFY', '24/7', '24/7', 'verified', NULL, 0
       );
     `;
     const violations = validateCountyResourcesMigration(badSql);
     expect(violations.some((v) => v.includes("invalid phone"))).toBe(true);
+    expect(violations.some((v) => v.includes("last_verified_date"))).toBe(true);
     expect(violations.some((v) => v.includes("missing required domain"))).toBe(true);
   });
 });

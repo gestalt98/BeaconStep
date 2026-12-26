@@ -33,6 +33,23 @@ describe("Build-time Prompt Compiler, Prompt Loader & Dynamic Leak Guard (S4-VOI
 
       const written = readFileSync(outFile, "utf8");
       expect(written).toContain("Sonoma County courthouse arrival steps");
+
+      // S6-QA-01 (#169): Deterministic compilation yields identical bytes & SHA-256
+      const res2 = spawnSync(
+        process.execPath,
+        [path.resolve("scripts/compile-belen-prompt.mjs")],
+        {
+          encoding: "utf8",
+          env: {
+            ...process.env,
+            BELEN_PRIVATE_OVERLAY_B64: Buffer.from(syntheticOverlay, "utf8").toString("base64"),
+          },
+        },
+      );
+      expect(res2.status, res2.stderr).toBe(0);
+      const meta2 = JSON.parse(res2.stdout.trim()) as { ok: boolean; bytes: number; prompt_sha256: string };
+      expect(meta2.bytes).toBe(meta.bytes);
+      expect(meta2.prompt_sha256).toBe(meta.prompt_sha256);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
