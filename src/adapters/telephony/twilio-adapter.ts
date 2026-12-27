@@ -216,7 +216,7 @@ export function buildPinGatherTwiml(options: {
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     "<Response>",
-    `  <Gather input="dtmf" finishOnKey="#" numDigits="8" timeout="10" action="${actionUrl}" method="POST">`,
+    `  <Gather input="dtmf" finishOnKey="#" numDigits="6" timeout="10" action="${actionUrl}" method="POST">`,
     `    <Say voice="${voice}" language="${sayLang}">${formatBelenSsml(prompt)}</Say>`,
     "  </Gather>",
     `  <Redirect method="POST">${actionUrl}</Redirect>`,

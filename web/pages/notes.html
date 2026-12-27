@@ -61,6 +61,47 @@
       </div>
     </section>
 
+    <section aria-labelledby="auth-heading" class="no-print">
+      <div class="card">
+        <h2 id="auth-heading" data-i18n="authHeading">Unlock your saved notes with your pilot PIN</h2>
+        <p data-i18n="authIntro">Enter the phone number you called from and your 6-digit pilot PIN, or open your single-use text link. Sign Out closes your session on a shared phone without deleting saved milestones.</p>
+        <form id="notes-auth-form" action="/api/notes/auth" method="post" novalidate>
+          <div class="form-field">
+            <label for="notes-phone-input" data-i18n="authPhoneLabel">Phone number used on your call</label>
+            <input
+              id="notes-phone-input"
+              name="phone"
+              type="tel"
+              inputmode="tel"
+              autocomplete="off"
+              class="text-input mono"
+              placeholder="(707) 555-0100"
+            >
+          </div>
+          <div class="form-field">
+            <label for="notes-pin-input" data-i18n="authPinLabel">6-digit pilot PIN</label>
+            <input
+              id="notes-pin-input"
+              name="pin"
+              type="password"
+              inputmode="numeric"
+              pattern="[0-9]{6}"
+              maxlength="6"
+              autocomplete="one-time-code"
+              class="text-input mono"
+            >
+          </div>
+          <div class="action-bar">
+            <button type="submit" id="notes-unlock-btn" class="btn-primary" data-i18n="authSubmitButton">Unlock my notes</button>
+          </div>
+        </form>
+        <div class="action-bar">
+          <button type="button" id="notes-signout-btn" class="btn-secondary" data-i18n="signOutButton" hidden>Sign out on this device</button>
+        </div>
+        <div id="notes-auth-status" role="status" aria-live="polite" class="status-region"></div>
+      </div>
+    </section>
+
     <section aria-labelledby="checklist-heading">
       <h2 id="checklist-heading" data-i18n="checklistHeading">Saved checklist milestones</h2>
       <ul class="step-list" id="milestone-list">
@@ -192,6 +233,17 @@
     "themeDarkAria": "Switch to dark mode",
     "heroHeading": "Your saved milestone notes",
     "heroIntro": "BeaconStep stores only basic procedural milestones, never full call transcripts or SSNs.",
+    "authHeading": "Unlock your saved notes with your pilot PIN",
+    "authIntro": "Enter the phone number you called from and your 6-digit pilot PIN, or open your single-use text link. Sign Out closes your session on a shared phone without deleting saved milestones.",
+    "authPhoneLabel": "Phone number used on your call",
+    "authPinLabel": "6-digit pilot PIN",
+    "authSubmitButton": "Unlock my notes",
+    "signOutButton": "Sign out on this device",
+    "authSubmitting": "Checking your pilot PIN now.",
+    "authInvalidInput": "Please enter your phone number and 6-digit numeric PIN.",
+    "authInvalid": "That phone number or PIN could not be verified. Please check and try again.",
+    "authLocked": "Too many PIN attempts. Please wait 15 minutes before trying again, or call Legal Aid for help.",
+    "signedOutMessage": "You are signed out on this device. Your saved milestones were not erased.",
     "checklistHeading": "Saved checklist milestones",
     "milestoneCourtDateLabel": "Court date",
     "milestoneCourtDateValue": "Check your court paper for your scheduled date and room.",
@@ -254,6 +306,17 @@
     "themeDarkAria": "Cambiar a modo oscuro",
     "heroHeading": "Sus notas de hitos guardadas",
     "heroIntro": "BeaconStep guarda solo hitos básicos de procedimientos, nunca transcripciones completas de llamadas ni números de Seguro Social.",
+    "authHeading": "Desbloquee sus notas con su PIN piloto",
+    "authIntro": "Ingrese el número de teléfono desde el que llamó y su PIN piloto de 6 dígitos, o abra su enlace de texto de un solo uso. Cerrar sesión cierra su acceso en un teléfono compartido sin borrar sus hitos guardados.",
+    "authPhoneLabel": "Número de teléfono usado en su llamada",
+    "authPinLabel": "PIN piloto de 6 dígitos",
+    "authSubmitButton": "Desbloquear mis notas",
+    "signOutButton": "Cerrar sesión en este dispositivo",
+    "authSubmitting": "Verificando su PIN piloto ahora.",
+    "authInvalidInput": "Por favor ingrese su número de teléfono y su PIN numérico de 6 dígitos.",
+    "authInvalid": "No se pudo verificar ese número o PIN. Revise e intente de nuevo.",
+    "authLocked": "Demasiados intentos de PIN. Espere 15 minutos antes de intentar de nuevo o llame a ayuda legal.",
+    "signedOutMessage": "Cerró sesión en este dispositivo. Sus hitos guardados no se borraron.",
     "checklistHeading": "Lista de hitos guardados",
     "milestoneCourtDateLabel": "Fecha de corte",
     "milestoneCourtDateValue": "Revise su papel de corte para confirmar la fecha y la sala.",
@@ -303,5 +366,6 @@
   </script>
 
   <script src="/scripts/companion.js" defer></script>
+  <script src="/scripts/notes-auth.js" defer></script>
 </body>
 </html>
