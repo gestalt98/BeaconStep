@@ -297,4 +297,24 @@ describe("S6-SMS-01 & S6-SMS-02: D1 Verified Resource SMS, Atomic Idempotency & 
       logSpy.mockRestore();
     }
   });
+
+  it("formats <= 160 GSM-7 referral SMS in EN and ES for all 15 verified Sonoma County rows after 0005_verify_sonoma_schedules.sql", async () => {
+    const sqlite = new DatabaseSync(":memory:");
+    sqlite.exec(readFileSync(path.resolve("migrations/0004_county_resources.sql"), "utf8"));
+    sqlite.exec(readFileSync(path.resolve("migrations/0005_verify_sonoma_schedules.sql"), "utf8"));
+    const resourceStore = new D1CountyResourceStore(createSqliteD1Adapter(sqlite));
+    const verified = await resourceStore.listVerifiedResources("sonoma_ca");
+    expect(verified).toHaveLength(15);
+
+    for (const record of verified) {
+      for (const locale of ["en-US", "es-US"] as const) {
+        const msg = formatResourceReferralSms(record, locale);
+        expect(msg, `SMS missing for ${record.id} (${locale})`).not.toBeNull();
+        expect(msg!.length).toBeLessThanOrEqual(160);
+        expect(isGsm7Safe(msg!)).toBe(true);
+        expect(msg).toContain(record.phone);
+        expect(msg).toContain("STOP");
+      }
+    }
+  });
 });
