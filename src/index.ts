@@ -45,7 +45,6 @@ import {
 } from "./security/turn-state.js";
 import {
   deleteDataGuidance,
-  inboundSmsAutoReply,
   intakeDirectory,
   safeFallback,
   scriptA,
@@ -55,6 +54,7 @@ import {
   scriptE,
   summarySms,
 } from "./voice/scripts.js";
+import { routeInboundSmsKeyword } from "./voice/sms-keywords.js";
 import { resolveBelenSystemPrompt } from "./voice/promptLoader.js";
 import { D1CountyResourceStore } from "./adapters/store/d1-resource-store.js";
 import {
@@ -176,11 +176,6 @@ function isResourceSmsRequest(speech: string, digit: string): boolean {
   return /\b(?:text|send)\s+(?:me\s+)?(?:that|the)\s+(?:number|info|phone)|(?:env[ií]e?me|m[aá]nde?me|env[ií]ame|m[aá]ndame)\s+(?:ese|el)\s+n[uú]mero\b/i.test(
     speech,
   );
-}
-
-function isSmsOptOut(optOutType: string, body: string): boolean {
-  if (optOutType.trim().toUpperCase() === "STOP") return true;
-  return /^(?:STOP|STOPALL|UNSUBSCRIBE|CANCEL|END|QUIT)$/i.test(body.trim());
 }
 
 function detectInboundSmsLocale(body: string, explicitLocale: string | null): CallLocale {
@@ -636,19 +631,41 @@ export async function handleWorkerRequest(
     }
 
     if (pathname === "/webhooks/sms") {
-      // S5-SMS-00 & S6-SMS-02: Stateless zero-LLM inbound SMS auto-reply; zero message body logged.
+      // S7-SMS-02 (#158): Deterministic zero-LLM inbound SMS keyword router + FCC 7-keyword opt-out; zero body logged.
       const optOutType = params.get("OptOutType") ?? "";
-      const rawBody = params.get("Body") ?? "";
-      if (isSmsOptOut(optOutType, rawBody)) {
+      const rawSmsBody = params.get("Body") ?? "";
+      const smsLocale = detectInboundSmsLocale(rawSmsBody, url.searchParams.get("locale"));
+      const routed = routeInboundSmsKeyword({
+        optOutType,
+        rawBody: rawSmsBody,
+        detectedLocale: smsLocale,
+      });
+
+      const anonId = safeTryDeriveAnonId(rawFrom, env.ANON_ID_HMAC_KEY);
+      if (env.DB && anonId) {
+        const store = new D1MilestoneStore(env.DB);
+        if (routed.eraseCallerData) {
+          await store.deleteCallerData(anonId);
+        } else if (routed.purgeAuthCodes) {
+          await store.purgeWebAuthCodes(anonId);
+        }
+      }
+
+      if (routed.action === "opt_out" || routed.reply === null) {
         log({ cid: "sms_optout", stage: "consent", status: "opt_out", ms: 0 });
         return xmlResponse('<?xml version="1.0" encoding="UTF-8"?>\n<Response/>', 200);
       }
-      const smsLocale = detectInboundSmsLocale(rawBody, url.searchParams.get("locale"));
-      const replyBody = inboundSmsAutoReply(smsLocale)
+
+      const replyBody = routed.reply
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;");
-      log({ cid: "sms_inbound", stage: "consent", status: "ok", ms: 0 });
+      log({
+        cid: routed.action === "fallback" ? "sms_inbound" : `sms_${routed.action}`,
+        stage: "consent",
+        status: "ok",
+        ms: 0,
+      });
       return xmlResponse(
         `<?xml version="1.0" encoding="UTF-8"?>\n<Response>\n  <Message>${replyBody}</Message>\n</Response>`,
         200,
