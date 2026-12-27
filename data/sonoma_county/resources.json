@@ -1,20 +1,22 @@
 {
   "jurisdiction": "Sonoma County, California",
-  "verification_status": "PARTIALLY_VERIFIED_LEGAL_AID_ONLY",
+  "verification_status": "VERIFIED_SONOMA_7_DOMAINS",
   "beaconstep_entity": {
     "name": "BeaconStep",
     "status": "independent_public_benefit_pilot_preparing_fiscal_sponsorship",
     "legal_affiliation_disclaimer": "BeaconStep is an independent public-benefit guide, not a law firm, not a government agency, and is not affiliated with the Sonoma County Superior Court, law enforcement, probation, or Legal Aid of Sonoma County.",
-    "verified_at_iso": "2026-12-22T00:00:00Z"
+    "verified_at_iso": "2026-12-26T00:00:00Z"
   },
   "resources": [
     {
-      "name": "Sonoma County Public Defender's Office",
+      "name": "Sonoma County Public Defender Office",
       "category": "legal_representation",
-      "phone": "TBD_VERIFY",
-      "verification_status": "UNVERIFIED",
-      "verified_at_iso": null,
-      "notes": "Indigent criminal defense representation; prepare client questions ahead of meetings."
+      "phone": "(707) 565-2791",
+      "address": "600 Administration Drive, First Floor, Room 111J, Santa Rosa, CA 95403",
+      "hours": "Mon-Fri 8:00 AM - 5:00 PM",
+      "verification_status": "VERIFIED",
+      "verified_at_iso": "2026-12-26T00:00:00Z",
+      "notes": "Indigent criminal defense representation for eligible residents. Juvenile Unit: (707) 565-6304; CA Relay Service: 711."
     },
     {
       "name": "Legal Aid of Sonoma County",
@@ -27,36 +29,92 @@
       "notes": "Civil reentry support: eviction defense, benefits restoration, record expungement clinics (verified main, housing, and elder 60+ intake lines)."
     },
     {
-      "name": "Catholic Charities of Santa Rosa",
-      "category": "shelter_and_reentry",
-      "phone": "TBD_VERIFY",
-      "verification_status": "UNVERIFIED",
-      "verified_at_iso": null,
-      "notes": "Local housing and reentry shelter partner candidate."
+      "name": "Sonoma County Superior Court Self-Help",
+      "category": "court_self_help",
+      "phone": "(707) 521-6534",
+      "hours": "Mon-Thu 8:30 AM - 12:00 PM (ticket required before 11:00 AM)",
+      "verification_status": "VERIFIED",
+      "verified_at_iso": "2026-12-26T00:00:00Z",
+      "notes": "Court self-help procedural forms and guidance. Voicemail: (707) 521-6534; email: selfhelp@sonomacourt.org."
     },
     {
-      "name": "Sam Jones Hall",
+      "name": "Catholic Charities Caritas Center (Shelter & Drop-In)",
+      "category": "shelter_and_reentry",
+      "phone": "(707) 308-4684",
+      "address": "301 6th Street, Santa Rosa, CA 95401",
+      "hours": "Mon-Fri 9:00 AM - 5:00 PM",
+      "verification_status": "VERIFIED",
+      "verified_at_iso": "2026-12-26T00:00:00Z",
+      "notes": "Family Center, Sonoma Nightingale, and Drop-In Center. General client assistance line: (707) 528-8712."
+    },
+    {
+      "name": "COTS Mary Isaak Center (Emergency Shelter)",
       "category": "shelter",
-      "phone": "TBD_VERIFY",
-      "verification_status": "UNVERIFIED",
-      "verified_at_iso": null,
-      "notes": "Santa Rosa shelter resource."
+      "phone": "(707) 765-6530",
+      "address": "900 Hopper Street, Petaluma, CA 94952",
+      "hours": "Mon-Sun 8:00 AM - 6:30 PM",
+      "verification_status": "VERIFIED",
+      "verified_at_iso": "2026-12-26T00:00:00Z",
+      "notes": "Emergency shelter, meals, and housing support in Petaluma. Main entrance on SE side; check in at front desk."
     },
     {
-      "name": "Buckelew Programs",
+      "name": "Sonoma County Housing Authority",
+      "category": "housing",
+      "phone": "(707) 565-7500",
+      "address": "141 Stony Circle, Suite 210, Santa Rosa, CA 95401",
+      "hours": "Mon-Fri 8:00 AM - 5:00 PM (closed weekends)",
+      "verification_status": "VERIFIED",
+      "verified_at_iso": "2026-12-26T00:00:00Z",
+      "notes": "Housing Choice Voucher (Section 8) rental assistance. TDD: (707) 565-7555."
+    },
+    {
+      "name": "Redwood Empire Food Bank",
+      "category": "food",
+      "phone": "(707) 523-7903",
+      "hours": "Mon-Fri 8:00 AM - 4:30 PM",
+      "verification_status": "VERIFIED",
+      "verified_at_iso": "2026-12-26T00:00:00Z",
+      "notes": "Free groceries and nutrition assistance in Sonoma County. Online pre-registration and locations at refb.org/getfood.html."
+    },
+    {
+      "name": "Sonoma County Medi-Cal and Benefits",
+      "category": "medical_and_benefits",
+      "phone": "(707) 565-2715",
+      "address": "2550 Paulin Drive, Santa Rosa, CA 95403",
+      "hours": "Phone Mon-Wed, Fri 8am-4pm (Thu closed); Lobby Mon-Fri 8am-4pm",
+      "verification_status": "VERIFIED",
+      "verified_at_iso": "2026-12-26T00:00:00Z",
+      "notes": "Medi-Cal and county benefits office. Thursday phone line is closed; lobby remains open Mon-Fri 8:00 AM - 4:00 PM."
+    },
+    {
+      "name": "Sonoma County Adult and Aging Division",
+      "category": "human_services",
+      "phone": "(707) 565-5900",
+      "address": "3725 Westwind Blvd, 1st Floor, Santa Rosa, CA 95403",
+      "hours": "Mon-Fri 8:00 AM - 5:00 PM",
+      "verification_status": "VERIFIED",
+      "verified_at_iso": "2026-12-26T00:00:00Z",
+      "notes": "Sonoma County Adult and Aging Division services."
+    },
+    {
+      "name": "Sonoma County Day Reporting Center",
+      "category": "reentry_services",
+      "phone": "(707) 565-2149",
+      "address": "600 Administration Drive, Room 104J, Santa Rosa, CA 95403",
+      "hours": "Mon-Fri 8:00 AM - 5:00 PM",
+      "verification_status": "VERIFIED",
+      "verified_at_iso": "2026-12-26T00:00:00Z",
+      "notes": "Sonoma County Day Reporting Center reentry services and reporting."
+    },
+    {
+      "name": "NAMI Sonoma County WarmLine",
       "category": "behavioral_health",
-      "phone": "TBD_VERIFY",
-      "verification_status": "UNVERIFIED",
-      "verified_at_iso": null,
-      "notes": "Behavioral health and crisis support partner candidate."
-    },
-    {
-      "name": "InterFaith Shelter Network",
-      "category": "shelter_and_reentry",
-      "phone": "TBD_VERIFY",
-      "verification_status": "UNVERIFIED",
-      "verified_at_iso": null,
-      "notes": "Transitional housing and reentry support partner candidate."
+      "phone": "(866) 960-6264",
+      "address": "182 Farmers Lane, Suite 202, Santa Rosa, CA 95405",
+      "hours": "Mon-Fri 10:00 AM - 5:00 PM PT (closed weekends)",
+      "verification_status": "VERIFIED",
+      "verified_at_iso": "2026-12-26T00:00:00Z",
+      "notes": "Peer-run mental health WarmLine and support."
     }
   ]
 }

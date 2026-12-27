@@ -133,4 +133,45 @@ describe("S5-DATA-01: D1 county_resources migration, 7-domain seed & zero-dep gu
       FALLBACK_CORE_RESOURCE_CONTEXT["es-US"],
     );
   });
+
+  it("applies 0005_verify_sonoma_schedules.sql idempotently, promotes 10 rows to verified across all 7 domains, and keeps coordinated entry gated", async () => {
+    const sqlite = new DatabaseSync(":memory:");
+    const sql4 = readFileSync("migrations/0004_county_resources.sql", "utf8");
+    const sql5 = readFileSync("migrations/0005_verify_sonoma_schedules.sql", "utf8");
+    sqlite.exec(sql4);
+    sqlite.exec(sql5);
+    // Verify 0005 is strictly idempotent when re-applied
+    sqlite.exec(sql5);
+    const store = new D1CountyResourceStore(createSqliteD1Adapter(sqlite));
+
+    const all = await store.listAllResources("sonoma_ca");
+    expect(all.length).toBe(16);
+    for (const rec of all) {
+      expect(validateCountyResourceRecord(rec).ok).toBe(true);
+      expect(rec.hours_en.length).toBeLessThanOrEqual(80);
+      expect(rec.hours_es.length).toBeLessThanOrEqual(80);
+    }
+
+    const verified = await store.listVerifiedResources("sonoma_ca");
+    expect(verified.length).toBe(15);
+    expect(verified.every((r) => r.verification_status === "verified")).toBe(true);
+    expect(verified.some((r) => r.phone === "TBD_VERIFY")).toBe(false);
+
+    // Every single one of the 7 pilot domains now has at least one verified resource
+    const verifiedDomains = new Set(verified.map((r) => r.domain));
+    for (const domain of COUNTY_RESOURCE_DOMAINS) {
+      expect(verifiedDomains.has(domain)).toBe(true);
+    }
+
+    // Coordinated entry stays verify_before_live until independently confirmed
+    expect(await store.getVerifiedResourceById("sonoma-housing-coordinated-entry")).toBeNull();
+    // Newly verified housing, food, medical, human_services, court, and legal_aid rows are live
+    const housing = await store.listVerifiedResources("sonoma_ca", "housing");
+    expect(housing.map((r) => r.phone)).toEqual(
+      expect.arrayContaining(["(707) 765-6530", "(707) 308-4684", "(707) 565-7500"]),
+    );
+    const medical = await store.getVerifiedResourceById("sonoma-medical-human-services");
+    expect(medical?.phone).toBe("(707) 565-2715");
+    expect(medical?.hours_en).toContain("Thu closed");
+  });
 });

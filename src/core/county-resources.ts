@@ -168,13 +168,23 @@ export function formatVerifiedResourceContext(
   return `${header}\n${lines.join("\n")}`;
 }
 
-// Shark S6-SMS-01 Guardrail: Pre-approved allowlist of verified Sonoma County public intake numbers.
+// Shark S6-SMS-01 / S7-DATA-01 Guardrail: Pre-approved allowlist of verified Sonoma County public intake numbers.
 export const VERIFIED_RESOURCE_SMS_PHONE_ALLOWLIST: ReadonlySet<string> = new Set([
   "988",
   "911",
   "(707) 542-1290",
   "(707) 843-4432",
   "(707) 340-5610",
+  "(707) 523-7903",
+  "(707) 565-2715",
+  "(707) 565-5900",
+  "(707) 565-2149",
+  "(866) 960-6264",
+  "(707) 565-2791",
+  "(707) 521-6534",
+  "(707) 765-6530",
+  "(707) 308-4684",
+  "(707) 565-7500",
 ]);
 
 export function detectResourceDomainFromText(text: string): CountyResourceDomain | null {
