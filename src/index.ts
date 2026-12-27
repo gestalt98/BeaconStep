@@ -373,6 +373,10 @@ export async function handleWorkerRequest(
     }
     const assetUrl = new URL(pageTarget, url.origin).toString();
     const assetRes = await env.ASSETS.fetch(new Request(assetUrl, { method: request.method }));
+    const notesNoStore =
+      pathname === "/notes" || pathname === "/notes/"
+        ? { "Cache-Control": "no-store, max-age=0", Pragma: "no-cache" }
+        : undefined;
     if (request.method === "GET") {
       let html = await assetRes.text();
       if (url.searchParams.get("theme") === "light") {
@@ -390,9 +394,10 @@ export async function handleWorkerRequest(
           statusText: assetRes.statusText,
           headers: assetRes.headers,
         }),
+        notesNoStore,
       );
     }
-    return withSecurityHeaders(assetRes);
+    return withSecurityHeaders(assetRes, notesNoStore);
   }
 
   // Static CSS, externalized companion JS, and immutable Option 5 brand assets
@@ -433,7 +438,10 @@ export async function handleWorkerRequest(
       body: rawBody,
     });
     const res = await handler(clonedReq);
-    return withSecurityHeaders(res, { "Cache-Control": "no-store" });
+    return withSecurityHeaders(res, {
+      "Cache-Control": "no-store, max-age=0",
+      Pragma: "no-cache",
+    });
   }
 
   // Signed single-use capability-token delete endpoint (Ruling 8)
@@ -458,7 +466,10 @@ export async function handleWorkerRequest(
       body: rawBody,
     });
     const res = await handler(clonedReq);
-    return withSecurityHeaders(res, { "Cache-Control": "no-store" });
+    return withSecurityHeaders(res, {
+      "Cache-Control": "no-store, max-age=0",
+      Pragma: "no-cache",
+    });
   }
 
   // Zero-AI bilingual static IVR rollback endpoints (/ivr/static and /ivr/static/dtmf)

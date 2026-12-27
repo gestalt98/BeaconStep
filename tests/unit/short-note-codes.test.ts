@@ -80,7 +80,8 @@ describe("Short SMS Capability Codes (/notes#c=, S4-ARCH-02)", () => {
         env,
       );
       expect(sumRes.status).toBe(200);
-      expect(sumRes.headers.get("Cache-Control")).toBe("no-store");
+      expect(sumRes.headers.get("Cache-Control")).toBe("no-store, max-age=0");
+      expect(sumRes.headers.get("Pragma")).toBe("no-cache");
       const raw = await sumRes.text();
       expect(raw).not.toContain("anon-code-1");
       const parsed = JSON.parse(raw) as { milestones: Array<{ step: string }> };
@@ -100,7 +101,8 @@ describe("Short SMS Capability Codes (/notes#c=, S4-ARCH-02)", () => {
       env,
     );
     expect(del1.status).toBe(200);
-    expect(del1.headers.get("Cache-Control")).toBe("no-store");
+    expect(del1.headers.get("Cache-Control")).toBe("no-store, max-age=0");
+    expect(del1.headers.get("Pragma")).toBe("no-cache");
 
     // Cascade delete removes all other codes for the same caller
     const siblingAfterDelete = await handleWorkerRequest(
