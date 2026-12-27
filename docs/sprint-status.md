@@ -8,7 +8,7 @@
 - **Budget Lock:** `$0` unapproved spend, `$0` overages, `$0` paid API spend; sole human-owner-approved exception carried (`Ruling S4-5`): `<= $25` one-time + `$2/mo` Sole Proprietor A2P 10DLC vetting on existing `707` DID (`#60`); enterprise ZDR stays `enabled: false` pending `#7`
 - **Held / Tracked Backlog:** `#7`, `#60` (external A2P 10DLC), `#65` (fiscal sponsor shield & licensed CA counsel delta sign-off), SMS Roadmap `#157` (S7 / `S5-EPIC-AUTH-01`), `#158` (S8), `#159` (S9), `#160` (S10)
 - **Sprint State:** **`COMPLETE & SIGNED OFF (docs/releases/sprint-06-signoff.md)`**
-- **Last Updated:** December 26, 2026
+- **Last Updated:** December 27, 2026
 
 ---
 
@@ -40,6 +40,6 @@
 | 2 | `S6-SMS-02` | `#156` | `3` | `beaconstep-voice-telephony` + `beaconstep-privacy-security` | `local` | `Done` | PR `#198` (`a1308c5`, Press `7` + spoken trigger PIN-gated, Press `9` exit-only, `OptOutType` + pre-live fixes) |
 | 3 | `S6-QA-01` | `#190` | `3` | `beaconstep-qa-evals` | `local` | `Done` | PR `#199` (`330f4bb`, multi-migration 3-layer gate, `last_verified_date` check, `#169` determinism, 28/28 suites) |
 | 3 | `S6-QA-02` | `#191` | `2` | `beaconstep-qa-evals` | `local` | `Done` | PR `#195` & `#199` (8-route EN + ES Playwright/axe-core + `320px` reflow verified) |
-| 3 | `S6-DEVOPS-01` | `#192` | `2` | `beaconstep-devops-deploy` | `local` | `Done` | PR `#200` (`50a3799`, `/webhooks/sms` `403` probes, 8-route parity, `prompt_sha256` summary, prod deploy `52017751213` queued for approval) |
+| 3 | `S6-DEVOPS-01` | `#192` | `2` | `beaconstep-devops-deploy` | `local` | `Done` | PR `#200` (`50a3799`); live staging (`52152526444`), chaos + live smoke (`52153228174`), health monitor (`52150378800`), & prod `beaconstep.org` verified green |
 | 3 | `S6-SMS-04` | `#174` | `2` (Cond.) | `beaconstep-voice-telephony` + `beaconstep-devops-deploy` | `local` | `Held (#60)` | Conditional live `SMS_ENABLED="true"` flip deferred until `#60` A2P 10DLC campaign clears |
 | 4 | `S6-LEAD-02` | `#193` | `2` | `lead-swe` | `local` | `Done` | [sprint-06-signoff.md](releases/sprint-06-signoff.md) (`28` pts, `$0.00` spend, `698,301` total / `40,265` uncached tokens per pt) |
