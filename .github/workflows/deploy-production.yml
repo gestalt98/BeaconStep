@@ -268,7 +268,7 @@ jobs:
             exit 1
           }
 
-          for route in / /steps /notes /privacy /terms /help /how-it-works /about /styles/base.css /scripts/companion.js; do
+          for route in / /steps /notes /privacy /terms /help /how-it-works /about /styles/base.css /scripts/companion.js /scripts/notes-auth.js; do
             check_get_route "${route}"
           done
 
@@ -291,7 +291,7 @@ jobs:
             exit 1
           fi
 
-          for api_route in /api/notes/delete /api/notes/summary; do
+          for api_route in /api/notes/delete /api/notes/summary /api/notes/auth /api/notes/logout; do
             API_OK=0
             API_STATUS=""
             for attempt in 1 2 3 4 5; do
