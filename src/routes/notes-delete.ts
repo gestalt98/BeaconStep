@@ -4,6 +4,12 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import type { DeleteCapabilityPayload, MilestoneStore } from "../ports/index.js";
 import { timingSafeEqualStr } from "../security/webhook-auth.js";
+import {
+  buildWebSessionClearCookieHeader,
+  extractWebSessionCookie,
+  validateNotesCsrfHeaders,
+  verifyWebSessionCookieValue,
+} from "../security/web-session.js";
 
 export const MAX_SHORT_NOTE_CODE_TTL_SEC = 7 * 24 * 60 * 60;
 const SHORT_CODE_REGEX = /^[A-Za-z0-9_-]{16,32}$/;
@@ -119,16 +125,23 @@ export function verifyDeleteCapabilityToken(
 export interface NotesDeleteHandlerDeps {
   readonly store: MilestoneStore;
   readonly tokenSecret: string;
+  readonly webSessionSecret?: string;
+  readonly publicOrigin?: string;
   readonly nowSec?: () => number;
 }
 
-function jsonResponse(status: number, body: Record<string, unknown>): Response {
+function jsonResponse(
+  status: number,
+  body: Record<string, unknown>,
+  extraHeaders?: Record<string, string>,
+): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store, max-age=0",
       Pragma: "no-cache",
+      ...extraHeaders,
     },
   });
 }
@@ -162,6 +175,31 @@ export function createNotesDeleteHandler(deps: NotesDeleteHandlerDeps) {
     }
     const rawCode = typeof rec.code === "string" ? rec.code.trim() : "";
     const rawToken = typeof rec.token === "string" ? rec.token.trim() : "";
+
+    const sessionCookie = extractWebSessionCookie(req.headers.get("Cookie"));
+    if (rawCode.length === 0 && rawToken.length === 0 && sessionCookie && deps.webSessionSecret) {
+      if (deps.publicOrigin) {
+        const csrf = validateNotesCsrfHeaders(req, deps.publicOrigin);
+        if (!csrf.ok) {
+          return jsonResponse(403, { error: csrf.error });
+        }
+      }
+      const verifiedSession = verifyWebSessionCookieValue(
+        sessionCookie,
+        deps.webSessionSecret,
+        getNowSec(),
+      );
+      if (!verifiedSession.ok) {
+        return jsonResponse(401, { error: verifiedSession.error });
+      }
+      await deps.store.deleteCallerData(verifiedSession.payload.anonId);
+      return jsonResponse(
+        200,
+        { deleted: true },
+        { "Set-Cookie": buildWebSessionClearCookieHeader() },
+      );
+    }
+
     if (rawCode.length === 0 && rawToken.length === 0) {
       return jsonResponse(400, { error: "missing_token" });
     }
@@ -239,6 +277,30 @@ export function createNotesSummaryHandler(deps: NotesDeleteHandlerDeps) {
     }
     const rawCode = typeof rec.code === "string" ? rec.code.trim() : "";
     const rawToken = typeof rec.token === "string" ? rec.token.trim() : "";
+
+    const sessionCookie = extractWebSessionCookie(req.headers.get("Cookie"));
+    if (rawCode.length === 0 && rawToken.length === 0 && sessionCookie && deps.webSessionSecret) {
+      if (deps.publicOrigin) {
+        const csrf = validateNotesCsrfHeaders(req, deps.publicOrigin);
+        if (!csrf.ok) {
+          return jsonResponse(403, { error: csrf.error });
+        }
+      }
+      const verifiedSession = verifyWebSessionCookieValue(
+        sessionCookie,
+        deps.webSessionSecret,
+        getNowSec(),
+      );
+      if (!verifiedSession.ok) {
+        return jsonResponse(401, { error: verifiedSession.error });
+      }
+      if (!deps.store.listMilestoneSummaries) {
+        return jsonResponse(500, { error: "summary_store_unavailable" });
+      }
+      const milestones = await deps.store.listMilestoneSummaries(verifiedSession.payload.anonId);
+      return jsonResponse(200, { status: "ok", milestones });
+    }
+
     if (rawCode.length === 0 && rawToken.length === 0) {
       return jsonResponse(400, { error: "missing_token" });
     }

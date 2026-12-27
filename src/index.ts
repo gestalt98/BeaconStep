@@ -26,9 +26,17 @@ import {
   createNotesDeleteHandler,
   createNotesSummaryHandler,
 } from "./routes/notes-delete.js";
+import {
+  createNotesAuthHandler,
+  createNotesLogoutHandler,
+} from "./routes/notes-auth.js";
 import { assertDistinctHmacKeys, deriveAnonId } from "./security/caller-identity.js";
 import { detectPromptInjection, isLegalAdviceRequest } from "./security/injection-guard.js";
 import { verifyInvitePin } from "./security/invite-pins.js";
+import {
+  WEB_AUTH_CODE_TTL_SEC,
+  evaluateLockoutPreCheck,
+} from "./security/web-session.js";
 import {
   MAX_TURN_STATE_TTL_SEC,
   signTurnStateToken,
@@ -417,6 +425,61 @@ export async function handleWorkerRequest(
     return withSecurityHeaders(assetRes, cacheExtra);
   }
 
+  // Unified single-PIN & single-use link session exchange (S7-AUTH-02, ADR-003, Ruling S7-3)
+  if (pathname === "/api/notes/auth") {
+    if (request.method !== "POST") {
+      return jsonResponse({ error: "method_not_allowed" }, 405);
+    }
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > MAX_API_BODY_BYTES) {
+      return jsonResponse({ error: "payload_too_large" }, 413);
+    }
+    if (!env.DB || !env.WEB_SESSION_HMAC_KEY) {
+      return jsonResponse({ error: "service_unconfigured" }, 503);
+    }
+    try {
+      assertDistinctHmacKeys({
+        anonIdKey: env.ANON_ID_HMAC_KEY,
+        deleteTokenKey: env.DELETE_TOKEN_HMAC_KEY,
+        turnStateKey: env.TURN_STATE_HMAC_KEY,
+        invitePinsKey: env.INVITE_PINS_KEY,
+        webSessionKey: env.WEB_SESSION_HMAC_KEY,
+      });
+    } catch {
+      return jsonResponse({ error: "misconfigured_keys" }, 503);
+    }
+    const handler = createNotesAuthHandler({
+      store: new D1MilestoneStore(env.DB),
+      publicOrigin: origin,
+      webSessionSecret: env.WEB_SESSION_HMAC_KEY,
+      anonIdHmacKey: env.ANON_ID_HMAC_KEY,
+      invitePinsEnc: env.INVITE_PINS_ENC,
+      invitePinsKey: env.INVITE_PINS_KEY,
+    });
+    const clonedReq = new Request(request.url, {
+      method: "POST",
+      headers: request.headers,
+      body: rawBody,
+    });
+    const res = await handler(clonedReq);
+    return withSecurityHeaders(res, {
+      "Cache-Control": "no-store, max-age=0",
+      Pragma: "no-cache",
+    });
+  }
+
+  if (pathname === "/api/notes/logout") {
+    if (request.method !== "POST") {
+      return jsonResponse({ error: "method_not_allowed" }, 405);
+    }
+    const handler = createNotesLogoutHandler(origin);
+    const res = await handler(request);
+    return withSecurityHeaders(res, {
+      "Cache-Control": "no-store, max-age=0",
+      Pragma: "no-cache",
+    });
+  }
+
   // Signed capability-token milestone summary endpoint (S3-ARCH-04, Ruling S3-6; non-burning read)
   if (pathname === "/api/notes/summary") {
     if (request.method !== "POST") {
@@ -432,6 +495,8 @@ export async function handleWorkerRequest(
     const handler = createNotesSummaryHandler({
       store: new D1MilestoneStore(env.DB),
       tokenSecret: env.DELETE_TOKEN_HMAC_KEY,
+      webSessionSecret: env.WEB_SESSION_HMAC_KEY,
+      publicOrigin: origin,
     });
     const clonedReq = new Request(request.url, {
       method: "POST",
@@ -460,6 +525,8 @@ export async function handleWorkerRequest(
     const handler = createNotesDeleteHandler({
       store: new D1MilestoneStore(env.DB),
       tokenSecret: env.DELETE_TOKEN_HMAC_KEY,
+      webSessionSecret: env.WEB_SESSION_HMAC_KEY,
+      publicOrigin: origin,
     });
     const clonedReq = new Request(request.url, {
       method: "POST",
@@ -768,7 +835,16 @@ export async function handleWorkerRequest(
       const store = new D1MilestoneStore(env.DB);
       const lockoutKey = `pin_lockout:${anonId}`;
       const existingLockout = await store.getIdemResult(lockoutKey);
-      if (existingLockout && existingLockout.status >= 3) {
+      let sharedLocked = false;
+      try {
+        const cred = await store.getCallerAuthCredential(anonId);
+        sharedLocked = !evaluateLockoutPreCheck(cred, nowSec).allowed;
+      } catch (err) {
+        if (!String(err).includes("no such table")) {
+          throw err;
+        }
+      }
+      if ((existingLockout && existingLockout.status >= 3) || sharedLocked) {
         log({ cid: "pin_locked", stage: "consent", status: "fail_closed", ms: 0 });
         return xmlResponse(
           buildStaticIvrTwiml({ actionUrl: `${origin}/ivr/static/dtmf`, digit: null }),
@@ -779,11 +855,26 @@ export async function handleWorkerRequest(
       const pinCheck = verifyInvitePin(digit, env.INVITE_PINS_ENC, env.INVITE_PINS_KEY);
       if (!pinCheck.valid) {
         await store.incrementLockoutCounter(lockoutKey, 1800);
+        try {
+          await store.recordCallerAuthFailure(anonId);
+        } catch (err) {
+          if (!String(err).includes("no such table")) {
+            throw err;
+          }
+        }
         log({ cid: "pin_invalid", stage: "consent", status: "fail_closed", ms: 0 });
         return xmlResponse(
           buildStaticIvrTwiml({ actionUrl: `${origin}/ivr/static/dtmf`, digit: null }),
           200,
         );
+      }
+
+      try {
+        await store.resetCallerAuthFailures(anonId);
+      } catch (err) {
+        if (!String(err).includes("no such table")) {
+          throw err;
+        }
       }
 
       // Valid PIN: prewarm redactor, set ivrOnlyOverride=true, keep consented=false for full disclosure
@@ -1225,7 +1316,7 @@ export async function handleWorkerRequest(
         const shortCode = randomBytes(12).toString("base64url").slice(0, 16);
         const codeHash = createHash("sha256").update(shortCode, "utf8").digest("hex");
         const jti = randomBytes(12).toString("hex");
-        const expiresAtIso = new Date((nowSec + 86400) * 1000).toISOString();
+        const expiresAtIso = new Date((nowSec + WEB_AUTH_CODE_TTL_SEC) * 1000).toISOString();
         const dispatched = await tryDispatchSms({
           env,
           store,
@@ -1239,6 +1330,7 @@ export async function handleWorkerRequest(
         });
         if (dispatched) {
           await store.createNoteCode(codeHash, anonId, jti, expiresAtIso).catch(() => {});
+          await store.createWebAuthCode(codeHash, anonId, "notes_summary", expiresAtIso).catch(() => {});
         }
       }
     }
