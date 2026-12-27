@@ -127,7 +127,8 @@ function jsonResponse(status: number, body: Record<string, unknown>): Response {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
+      "Cache-Control": "no-store, max-age=0",
+      Pragma: "no-cache",
     },
   });
 }

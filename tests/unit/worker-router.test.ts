@@ -86,7 +86,7 @@ describe("Cloudflare Worker Router (S2-ARCH-02)", () => {
     const blockedHtml = await blockedLegalAid.text();
     expect(blockedHtml).toContain('id="call-belen-cta" class="btn btn-call-belen" href="/help"');
 
-    for (const route of ["/steps", "/notes", "/privacy", "/help", "/how-it-works", "/about"]) {
+    for (const route of ["/steps", "/notes", "/privacy", "/terms", "/help", "/how-it-works", "/about"]) {
       const res = await handleWorkerRequest(
         new Request(`https://staging.beaconstep.org${route}`),
         env,
@@ -96,6 +96,11 @@ describe("Cloudflare Worker Router (S2-ARCH-02)", () => {
       expect(res.headers.get("X-Frame-Options")).toBe("DENY");
       expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
       expect(res.headers.get("Referrer-Policy")).toBe("no-referrer");
+      expect(res.headers.get("Set-Cookie"), `${route} zero cookies pre-login`).toBeNull();
+      if (route === "/notes") {
+        expect(res.headers.get("Cache-Control")).toBe("no-store, max-age=0");
+        expect(res.headers.get("Pragma")).toBe("no-cache");
+      }
       const html = await res.text();
       expect(html).toContain('<script src="/scripts/companion.js" defer></script>');
     }
@@ -142,7 +147,8 @@ describe("Cloudflare Worker Router (S2-ARCH-02)", () => {
       env,
     );
     expect(badRawId.status).toBe(400);
-    expect(badRawId.headers.get("Cache-Control")).toBe("no-store");
+    expect(badRawId.headers.get("Cache-Control")).toBe("no-store, max-age=0");
+    expect(badRawId.headers.get("Pragma")).toBe("no-cache");
 
     const invalidSig = await handleWorkerRequest(
       new Request("https://staging.beaconstep.org/api/notes/delete", {
@@ -167,7 +173,8 @@ describe("Cloudflare Worker Router (S2-ARCH-02)", () => {
       env,
     );
     expect(firstDelete.status).toBe(200);
-    expect(firstDelete.headers.get("Cache-Control")).toBe("no-store");
+    expect(firstDelete.headers.get("Cache-Control")).toBe("no-store, max-age=0");
+    expect(firstDelete.headers.get("Pragma")).toBe("no-cache");
 
     const replayDelete = await handleWorkerRequest(
       new Request("https://staging.beaconstep.org/api/notes/delete", {
@@ -195,7 +202,8 @@ describe("Cloudflare Worker Router (S2-ARCH-02)", () => {
       env,
     );
     expect(badRawId.status).toBe(400);
-    expect(badRawId.headers.get("Cache-Control")).toBe("no-store");
+    expect(badRawId.headers.get("Cache-Control")).toBe("no-store, max-age=0");
+    expect(badRawId.headers.get("Pragma")).toBe("no-cache");
 
     const invalidSig = await handleWorkerRequest(
       new Request("https://staging.beaconstep.org/api/notes/summary", {
@@ -223,7 +231,8 @@ describe("Cloudflare Worker Router (S2-ARCH-02)", () => {
         env,
       );
       expect(summaryRes.status).toBe(200);
-      expect(summaryRes.headers.get("Cache-Control")).toBe("no-store");
+      expect(summaryRes.headers.get("Cache-Control")).toBe("no-store, max-age=0");
+      expect(summaryRes.headers.get("Pragma")).toBe("no-cache");
       const rawJson = await summaryRes.text();
       expect(rawJson).not.toContain("anon-summary-1");
       expect(rawJson).not.toContain("anon_id");

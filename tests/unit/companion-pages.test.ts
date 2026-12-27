@@ -318,5 +318,19 @@ describe("Notes Privacy Guardrails, Delete Capability Flow, Payload & Dash Hygie
     expect(stepsHtml).not.toContain('data-i18n="completedChip"');
     expect(stepsHtml).not.toMatch(/href="#help-handoff"[^>]*data-i18n="primaryButton"/);
     expect(notesHtml).not.toMatch(/class="status-chip status-confirmed"[^>]*data-i18n="completedChip">/);
+
+    // S7-WEB-01: Shark Closed Pilot Access on /terms (with all 7 FCC opt-out keywords) & 15-min cookie disclosure on /privacy
+    expect(termsI18n.en.term6Title).toContain("Closed Pilot Access");
+    expect(termsI18n.es.term6Title).toContain("piloto cerrado");
+    for (const kw of ["STOP", "QUIT", "END", "REVOKE", "OPT OUT", "CANCEL", "UNSUBSCRIBE"]) {
+      expect(termsI18n.en.term3Body).toContain(kw);
+      expect(termsI18n.es.term3Body).toContain(kw);
+    }
+    expect(privacyI18n.en.rule6Title).toContain("Cookies and Browser Storage");
+    expect(privacyI18n.en.rule6Body).toContain("15 minutes");
+    expect(privacyI18n.en.rule6Body).toContain("/api/notes/*");
+    expect(privacyI18n.es.rule6Title).toContain("Cookies");
+    expect(privacyI18n.es.rule6Body).toContain("15 minutos");
+    expect(privacyI18n.es.rule6Body).toContain("/api/notes/*");
   });
 });
