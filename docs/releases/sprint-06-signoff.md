@@ -25,19 +25,21 @@
 
 Computed offline (`$0`) via `scripts/report-sprint-tokens.mjs` over the Sprint 6 coordinator session transcript (`28` unconditional story points across `13` engineering tasks):
 
-| Metric | Sprint 6 Actual | Sprint 5 Baseline | Notes |
-| :--- | ---: | ---: | --- |
-| **Total Tokens** | `19,552,414` (`19.6M`) | `32,256,343` (`32.3M`) | **17.8% under Sprint 6 forecast** (`23.8M`) |
-| **Cache Read Tokens** | `18,424,995` | `30,668,497` | High prefix reuse across waves |
-| **Fresh Input Tokens** | `988,372` | `1,422,279` | Scoped reads + wave compaction |
-| **Output Tokens** | `139,047` | `165,567` | Concise vertical slices |
-| **Uncached Burn (Fresh + Output)** | `1,127,419` (`1.13M`) | `1,587,846` (`1.59M`) | **3.6% under forecast** (`1.17M`), `$0` spend |
-| **Cache Hit %** | `94.91%` | `95.57%` | Wave Caching Protocol active |
-| **Turns** | `117` | `135` | Wave 0 `/compact` reset (`#154`) active |
-| **Peak / Avg Context** | `327,466` / `165,926` | `382,715` / `237,709` | **30.2% lower avg context per turn** |
-| **Completed Story Points** | `28` pts (`13` tasks) | `38` pts (`15` tasks) | 100% of unconditional Sprint 6 scope |
-| **Total Tokens / Story Point** | **`698,301`** | `848,851` | **17.7% improvement** per story point |
-| **Uncached Tokens / Story Point** | **`40,265`** | `41,785` | **3.6% improvement** per story point |
+| Metric | Sprint 4 (Pre-Caching) | Sprint 5 (Wave Caching) | Sprint 6 (`#154` Compaction) | Trend (S4 -> S6 / vs. S5) |
+| :--- | ---: | ---: | ---: | ---: |
+| **Total Tokens** | `105,000,000` (`105.0M`) | `32,256,343` (`32.3M`) | `19,552,414` (`19.6M`) | **-81.4%** vs. S4 (**-17.8%** under S6 forecast) |
+| **Cache Read Tokens** | n/a | `30,668,497` | `18,424,995` | -39.9% vs. S5 |
+| **Fresh Input Tokens** | n/a | `1,422,279` | `988,372` | -30.5% vs. S5 |
+| **Output Tokens** | n/a | `165,567` | `139,047` | -16.0% vs. S5 |
+| **Uncached Burn (Fresh + Output)** | n/a | `1,587,846` (`1.59M`) | `1,127,419` (`1.13M`) | **-29.0%** vs. S5 (**-3.6%** under S6 forecast) |
+| **Cache Hit %** | n/a | `95.57%` | `94.91%` | -0.66 pp vs. S5 |
+| **Coordinator Turns** | `369` | `135` | `117` | **-68.3%** vs. S4 |
+| **Peak / Avg Context** | `485,600` / `315,900` | `382,715` / `237,709` | `327,466` / `165,926` | **-32.6%** peak / **-47.5%** avg vs. S4 |
+| **Completed Story Points** | n/a | `38` pts (`15` tasks) | `28` pts (`13` tasks) | 100% of unconditional Sprint 6 scope |
+| **Total Tokens / Story Point** | n/a | `848,851` | **`698,301`** | **-17.7%** vs. S5 |
+| **Uncached Tokens / Story Point** | n/a | `41,785` | **`40,265`** | **-3.6%** vs. S5 |
+| **Total Tokens / Task** | n/a | `2,150,423` | **`1,504,032`** | **-30.1%** vs. S5 |
+| **Uncached Tokens / Task** | n/a | `105,856` | **`86,725`** | **-18.1%** vs. S5 |
 
 - **Updated 2-Sprint Rolling Forecast Formula (S5 + S6):**
   - `Predicted Total Tokens = Story Points x 773,576`

@@ -125,7 +125,9 @@ To reliably predict per-issue token cost by the end of each sprint without addin
      - **Actual Tokens per Story Point (Total & Uncached):** `Sprint Total Tokens / Completed Story Points` and `Sprint Uncached Tokens / Completed Story Points`.
      - **Per-Issue Attribution:** Direct token count when an issue executed in an isolated session/subagent, or transparent wave-level proration by story points when coupled slices shared a warm session.
    - Maintain a **Rolling Calibration Baseline** (trailing 3-sprint average of tokens per story point, segmented by model tier where applicable) so future sprints forecast per-issue cost as `Predicted Tokens = Story Points x Rolling Tokens/Point`.
-   - Include a sanitized numeric **Predicted vs. Actual Token Cost** table in every sprint retrospective / after-action log, flag any issue exceeding `2x` predicted cost with its root cause (for example, mid-thread model switch, rework loop, or missing spec detail), and update the rolling baseline before the next sprint's planning.
+   - Include in every sprint retrospective (`docs/releases/sprint-XX-signoff.md`):
+     1. A sanitized numeric **Multi-Sprint Longitudinal Efficiency Table** comparing the trailing 3+ sprints side by side across Total Tokens, Cache Read, Fresh Input, Output, Uncached Burn, Cache Hit %, Coordinator Turns, Peak/Avg Context, Completed Story Points, Total & Uncached Tokens per Story Point, and Total & Uncached Tokens per Task.
+     2. A **Predicted vs. Actual Token Cost** variance summary flagging any issue exceeding `2x` predicted cost with its root cause (for example, mid-thread model switch, rework loop, or missing spec detail), plus the updated trailing 3-sprint rolling baseline before the next sprint's planning.
    - All published telemetry in GitHub Issues, PRs, or release logs MUST be strictly numeric and sanitized (zero raw prompt text, zero PII, zero secrets, zero local usernames/home paths, zero Drive IDs/URLs).
 
 ---
