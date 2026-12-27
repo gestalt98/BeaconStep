@@ -247,52 +247,81 @@ jobs:
           set -euo pipefail
           BASE="${PRODUCTION_WORKER_URL%/}"
 
-          # Allow brief edge route propagation right after wrangler deploy
-          ROOT_CODE=""
-          for attempt in 1 2 3 4 5; do
-            ROOT_CODE=$(curl -sS -o /dev/null -w '%{http_code}' "${BASE}/" || true)
-            if [ "${ROOT_CODE}" = "200" ]; then
-              break
-            fi
-            sleep 2
-          done
-          test "${ROOT_CODE}" = "200"
+          # Bounded retry helper with sanitized diagnostics (fixes #205 silent pipefail)
+          check_get_route() {
+            local route="$1"
+            local headers=""
+            local status_line=""
+            for attempt in 1 2 3 4 5; do
+              headers=$(curl -sS -m 10 -D - -o /dev/null "${BASE}${route}" || true)
+              status_line=$(echo "${headers}" | head -n 1 | tr -d '\r')
+              if echo "${status_line}" | grep -q "200" \
+                && echo "${headers}" | grep -iq "content-security-policy:.*script-src 'self'" \
+                && echo "${headers}" | grep -iq "content-security-policy:.*font-src 'self'" \
+                && echo "${headers}" | grep -iq "strict-transport-security:"; then
+                echo "PASS GET ${route} (${status_line}, attempt ${attempt})"
+                return 0
+              fi
+              sleep 2
+            done
+            echo "ERROR: GET ${route} failed after 5 attempts (last status: '${status_line}')"
+            exit 1
+          }
 
           for route in / /steps /notes /privacy /terms /help /how-it-works /about /styles/base.css /scripts/companion.js; do
-            HEADERS=$(curl -sS -D - -o /dev/null "${BASE}${route}")
-            echo "${HEADERS}" | head -n 1 | grep -q "200"
-            echo "${HEADERS}" | grep -iq "content-security-policy:.*script-src 'self'"
-            echo "${HEADERS}" | grep -iq "content-security-policy:.*font-src 'self'"
-            echo "${HEADERS}" | grep -iq "strict-transport-security:"
+            check_get_route "${route}"
           done
 
           for asset in /assets/brand/beaconstep-mark-180.png /assets/fonts/atkinson-hyperlegible-next-latin-400.woff2; do
-            ASSET_HEADERS=$(curl -sS -D - -o /dev/null "${BASE}${asset}")
-            echo "${ASSET_HEADERS}" | head -n 1 | grep -q "200"
-            echo "${ASSET_HEADERS}" | grep -iq "cache-control:.*immutable"
+            ASSET_HEADERS=$(curl -sS -m 10 -D - -o /dev/null "${BASE}${asset}")
+            ASSET_STATUS=$(echo "${ASSET_HEADERS}" | head -n 1 | tr -d '\r')
+            if ! echo "${ASSET_STATUS}" | grep -q "200" || ! echo "${ASSET_HEADERS}" | grep -iq "cache-control:.*immutable"; then
+              echo "ERROR: Asset ${asset} failed check (status: '${ASSET_STATUS}')"
+              exit 1
+            fi
           done
 
-          IVR_BODY=$(curl -sS "${BASE}/ivr/static")
-          echo "${IVR_BODY}" | grep -q "<Response>"
+          IVR_BODY=$(curl -sS -m 10 "${BASE}/ivr/static")
+          if ! echo "${IVR_BODY}" | grep -q "<Response>"; then
+            echo "ERROR: Production /ivr/static missing <Response>."
+            exit 1
+          fi
           if echo "${IVR_BODY}" | grep -q "<Record"; then
             echo "ERROR: Production /ivr/static must never contain <Record> tags."
             exit 1
           fi
 
           for api_route in /api/notes/delete /api/notes/summary; do
-            API_HEADERS=$(curl -sS -D - -o /dev/null -X POST \
-              -H "Content-Type: application/json" \
-              -d '{"token":"invalid-synthetic-token"}' \
-              "${BASE}${api_route}")
-            echo "${API_HEADERS}" | head -n 1 | grep -Eq "403|503"
-            echo "${API_HEADERS}" | grep -iq "cache-control:.*no-store"
+            API_OK=0
+            API_STATUS=""
+            for attempt in 1 2 3 4 5; do
+              API_HEADERS=$(curl -sS -m 10 -D - -o /dev/null -X POST \
+                -H "Content-Type: application/json" \
+                -d '{"token":"invalid-synthetic-token"}' \
+                "${BASE}${api_route}" || true)
+              API_STATUS=$(echo "${API_HEADERS}" | head -n 1 | tr -d '\r')
+              if echo "${API_STATUS}" | grep -Eq "403|503" \
+                && echo "${API_HEADERS}" | grep -iq "cache-control:.*no-store"; then
+                echo "PASS POST ${api_route} (${API_STATUS}, attempt ${attempt})"
+                API_OK=1
+                break
+              fi
+              sleep 2
+            done
+            if [ "${API_OK}" != "1" ]; then
+              echo "ERROR: POST ${api_route} failed after 5 attempts (last status: '${API_STATUS}')"
+              exit 1
+            fi
           done
 
-          SMS_CODE=$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+          SMS_CODE=$(curl -sS -m 10 -o /dev/null -w '%{http_code}' -X POST \
             -H "Content-Type: application/x-www-form-urlencoded" \
             -d "From=%2B17075550199&Body=SyntheticProbe" \
             "${BASE}/webhooks/sms")
-          test "${SMS_CODE}" = "403"
+          if [ "${SMS_CODE}" != "403" ]; then
+            echo "ERROR: Unsigned POST /webhooks/sms expected HTTP 403, got ${SMS_CODE}"
+            exit 1
+          fi
 
           echo "Live beaconstep.org production route, HSTS, CSP, brand cache, SMS 403 fail-closed, and static IVR checks PASSED."
 

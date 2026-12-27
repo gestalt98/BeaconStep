@@ -22,6 +22,8 @@ All ongoing staging deployments run strictly from merged `main` commits through 
    - `REDACTOR_AUTH_TOKEN` (32+ byte random hex token matching Cloud Run Secret Manager)
    - `DELETE_TOKEN_HMAC_KEY` (32+ byte random hex key)
    - `ANON_ID_HMAC_KEY` (32+ byte random hex key)
+   - `TURN_STATE_HMAC_KEY` (32+ byte random hex key)
+   - `WEB_SESSION_HMAC_KEY` (32+ byte random hex key; MUST be distinct from all other HMAC keys and provisioned BEFORE deploying Unified Auth `#157`)
    - `TWILIO_ACCOUNT_SID` (staging sandbox or test credentials)
    - `TWILIO_AUTH_TOKEN`
    - `TWILIO_FROM_NUMBER`
