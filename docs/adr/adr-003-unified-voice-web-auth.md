@@ -38,20 +38,22 @@ Running two distinct PIN systems simultaneously creates unacceptable cognitive l
 - **Expand-Only Schema (`migrations/0006_unified_auth.sql`):**
   - `caller_auth_credentials (anon_id TEXT PRIMARY KEY, pin_hash TEXT NOT NULL, failed_attempts INTEGER NOT NULL DEFAULT 0, locked_until INTEGER, admin_review_required INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL)`
   - `web_auth_codes (code_hash TEXT PRIMARY KEY, anon_id TEXT NOT NULL, purpose TEXT NOT NULL, expires_at TEXT NOT NULL, consumed_at TEXT)` (`10`-minute TTL for single-use `#c=` / `#a=` links)
-- **Full Erasure Cascade:** `deleteCallerData(anonId)` MUST atomically delete rows across `milestones`, `note_codes`, `caller_auth_credentials`, and `web_auth_codes`.
+- **Full Erasure Cascade:** `deleteCallerData(anonId)` MUST atomically delete rows across `milestones`, `note_codes`, `caller_auth_credentials`, and `web_auth_codes` in a single atomic D1 `batch()`.
 
 ### 2.4 Web Session, CSRF, bfcache & Brute-Force Controls (Ruling `S7-3`)
-- **Key Separation:** Add `WEB_SESSION_HMAC_KEY` to `assertDistinctHmacKeys()` (`src/security/caller-identity.ts`), distinct from `ANON_ID_HMAC_KEY`, `DELETE_TOKEN_HMAC_KEY`, `TURN_STATE_HMAC_KEY`, and `INVITE_PINS_KEY`.
-- **Functional Session Cookie:** `POST /api/notes/auth` mints one signed `HttpOnly; Secure; SameSite=Strict; Path=/api/notes; Max-Age=900` (15-minute) cookie. `POST /api/notes/logout` expires it immediately. Zero `localStorage` and zero `sessionStorage` across the entire site.
-- **Shared-Device & bfcache Safety:**
-  - Client JS (`web/scripts/companion.js`) immediately scrubs `#c=` / `#a=` via `history.replaceState(null, "", "/notes")` before exchanging via `POST`.
+- **Key Separation:** Add `WEB_SESSION_HMAC_KEY` to `assertDistinctHmacKeys()` (`src/security/caller-identity.ts`), distinct from `ANON_ID_HMAC_KEY`, `DELETE_TOKEN_HMAC_KEY`, `TURN_STATE_HMAC_KEY`, and `INVITE_PINS_KEY` (fail closed if missing; provision `WEB_SESSION_HMAC_KEY` before Worker deploy).
+- **Functional Session Cookie:** `POST /api/notes/auth` mints one signed `__Secure-bs_notes_session` `HttpOnly; Secure; SameSite=Strict; Path=/api/notes; Max-Age=900` (15-minute) cookie. `POST /api/notes/logout` expires it immediately. Zero `localStorage` and zero `sessionStorage` across the entire site.
+- **Explicit Production Routes:** Add `beaconstep.org/api/notes/auth` and `beaconstep.org/api/notes/logout` to `wrangler.toml` production `routes = [...]` so production never 404s while staging (`workers_dev = true`) passes.
+- **Shared-Device, Bundle Budget & bfcache Safety:**
+  - Keep `/scripts/companion.js <= 6 KB` raw by placing `/notes` PIN/logout logic in a dedicated `/scripts/notes-auth.js` (`script-src 'self'`), keeping all 7 public routes lean.
+  - Client JS immediately scrubs `#c=` / `#a=` via `history.replaceState(null, "", location.pathname + location.search)` (preserving `?lang=es` and `?theme=light`) before exchanging via `POST`.
   - Worker serves `Cache-Control: no-store, max-age=0` and `Pragma: no-cache` on every `/api/notes/*` response and `/notes` so Back navigation cannot restore checklist state from bfcache.
-  - Provide one-tap **Sign Out** alongside **Erase My Notes** (`200 -> 410`).
+  - Provide one-tap **Sign Out** alongside **Erase My Notes** (`200 -> 410`) with `inputmode="numeric"` and `>= 48x48px` WCAG targets.
 - **CSRF Defense:** Validate strict `Origin` (matching `PUBLIC_ORIGIN`) and `Sec-Fetch-Site: same-origin` on every state-changing `/api/notes/*` `POST`/`PATCH`/`DELETE` request alongside `SameSite=Strict`.
-- **Single-PIN Brute-Force Protection:** Enforce per-IP and per-account rate limits, constant-time comparison (`timingSafeEqual`) against salted hashes, and progressive exponential lockout (`5` consecutive fails = `15`-minute lock, `10` fails = admin review required).
+- **Single-PIN Brute-Force Protection:** Check `locked_until` and `admin_review_required` pre-hash, return uniform `401`/`429` responses, enforce per-IP and per-account rate limits, constant-time comparison (`timingSafeEqual`) against salted hashes, and progressive exponential lockout (`5` consecutive fails = `15`-minute lock, `10` fails = admin review required). On voice calls, keep Belen's `3`-try per-call DTMF PIN cap (`numDigits="6"`, `#` terminator, `>= 8s` timeout, calm fallback to static IVR) while incrementing the shared D1 `5`/`10` lockout counter.
 - **Atomic Single-Use `#c=` Invalidation & FCC 7-Keyword Purge (Ruling `S7-4`):**
-  - Mark hashed `#c=` / `#a=` tokens consumed atomically on first successful exchange (fail closed on replay).
-  - Immediately purge all active unconsumed `#c=` / `#a=` tokens for `anon_id` upon `DELETE`/`BORRAR` wipe OR receipt of any of the 7 FCC opt-out keywords (`47 CFR 64.1200(a)(10)`): `STOP`, `QUIT`, `END`, `REVOKE`, `OPT OUT`, `CANCEL`, `UNSUBSCRIBE` (plus Spanish `ALTO`, `BAJA`).
+  - Consume hashed `#c=` / `#a=` tokens atomically via `UPDATE ... WHERE code_hash = ? AND consumed_at IS NULL AND expires_at > ?` requiring `changes === 1` (fail closed on concurrent replay).
+  - Verify Twilio HMAC signature fail-closed before parsing inbound SMS keywords; normalize case, whitespace, hyphens (`opt-out`), and punctuation; immediately purge all active unconsumed `#c=` / `#a=` tokens for `anon_id` upon `DELETE`/`BORRAR` wipe OR receipt of any of the 7 FCC opt-out keywords (`47 CFR 64.1200(a)(10)`): `STOP`, `QUIT`, `END`, `REVOKE`, `OPT OUT`, `CANCEL`, `UNSUBSCRIBE` (plus Spanish `ALTO`, `BAJA`).
 
 ---
 

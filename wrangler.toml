@@ -31,6 +31,8 @@ routes = [
   { pattern = "beaconstep.org/assets/fonts/*", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/api/notes/delete", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/api/notes/summary", zone_name = "beaconstep.org" },
+  { pattern = "beaconstep.org/api/notes/auth", zone_name = "beaconstep.org" },
+  { pattern = "beaconstep.org/api/notes/logout", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/webhooks/*", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/ivr/static", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/ivr/static/*", zone_name = "beaconstep.org" },
@@ -122,6 +124,7 @@ STATIC_IVR_ONLY = "false"
 #   DELETE_TOKEN_HMAC_KEY
 #   TURN_STATE_HMAC_KEY
 #   ANON_ID_HMAC_KEY
+#   WEB_SESSION_HMAC_KEY
 #   TWILIO_ACCOUNT_SID
 #   TWILIO_AUTH_TOKEN
 #   TWILIO_FROM_NUMBER
