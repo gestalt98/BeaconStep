@@ -7,7 +7,7 @@
 - **Governance Active:** Covenants v1.3+ (`docs/governance/covenants.md`, longitudinal multi-sprint table), Agent GitOps Policy v1.3+ (`#154` wave resets & model pinning), ADR-001 + Addenda v2..v4, ADR-002, ADR-003 (Single-PIN & Unified Auth), Rulings `S7-1..S7-4`
 - **Budget Lock:** `$0` unapproved spend, `$0` overages, `$0` paid API spend; sole human-owner-approved exception carried (`Ruling S4-5`): `<= $25` one-time + `$2/mo` Sole Proprietor A2P 10DLC vetting on existing `707` DID (`#60`); enterprise ZDR stays `enabled: false` pending `#7`
 - **Held / Tracked Backlog:** `#7` (ZDR/carrier credits), `#60` (external A2P 10DLC), `#65` (fiscal sponsor shield), `#210` (pre-onboarding CA counsel sign-off on 20-person Tester Acknowledgment), SMS Roadmap `#159` (S9), `#160` (S10)
-- **Sprint State:** **`WAVE 0 CLEARED -> READY FOR WAVE 1 (VERIFIED SONOMA D1, DEPLOY RETRY, /TERMS+/PRIVACY & AUTH SCHEMA)`**
+- **Sprint State:** **`WAVE 1 CLEARED (CP-S7-1) -> READY FOR WAVE 2 (SINGLE-PIN VOICE+WEB UI & BOUNDED SMS KEYWORDS)`**
 - **Last Updated:** December 27, 2026
 
 ---
@@ -17,7 +17,7 @@
 | Gate | Scope | Status |
 | --- | --- | --- |
 | `CP-S7-0` | Wave 0: `S7-ARCH-01` (`ADR-003`, Rulings `S7-1..S7-4`, `sms-product-brief.md` sync, Milestone `#6` issues `#157`, `#158`, `#174`, `#176`, `#187`, `#205..#209`, status board init); Human Gate `#187` tracked (`#210` held pre-onboarding with `#65`) | `CLEARED` |
-| `CP-S7-1` | Wave 1: `S7-DATA-01` (`#176` `0005_verify_sonoma_schedules.sql` + SMS allowlist sync), `S7-DEVOPS-01` (`#205` deploy retry & route diagnostics), `S7-WEB-01` (`#206` `/terms` Closed Pilot Access, `/privacy` CalOPPA 15-min cookie, `/notes` `no-store`), `S7-AUTH-01` (`#157` `0006_unified_auth.sql` + store + progressive lockout + CSRF) | `PENDING` |
+| `CP-S7-1` | Wave 1: `S7-DATA-01` (`#176` `0005_verify_sonoma_schedules.sql` + SMS allowlist sync), `S7-DEVOPS-01` (`#205` deploy retry & route diagnostics), `S7-WEB-01` (`#206` `/terms` Closed Pilot Access, `/privacy` CalOPPA 15-min cookie, `/notes` `no-store`), `S7-AUTH-01` (`#157` `0006_unified_auth.sql` + store + progressive lockout + CSRF) | `CLEARED` |
 | `CP-S7-2` | Wave 2: `S7-AUTH-02` (`#157` single-PIN voice + web `/notes` 15-min cookie exchange, one-tap Sign Out, `10`-min `#c=` scrub), `S7-SMS-02` (`#158` bounded zero-LLM SMS keyword router + FCC 7-keyword opt-out + atomic `#c=` purge) | `PENDING` |
 | `CP-S7-3` | Wave 3: `S7-QA-01` (`#207` offline security/lockout/CSRF/FCC/a11y suite), `S7-DEVOPS-02` (`#208` `0005`+`0006` rollout, `WEB_SESSION_HMAC_KEY`, chaos + live smoke); Conditional `S7-SMS-01` (`#174` live SMS flip gated on `#60`) | `PENDING` |
 | `CP-S7-4` | Wave 4: `S7-LEAD-01` (`#209` 5-axis sign-off, S4..S7 longitudinal token calibration & Milestone `#6` closeout) | `PENDING` |
@@ -30,10 +30,10 @@
 | :-: | --- | --- | :-: | --- | --- | --- | --- |
 | 0 | `S7-ARCH-01` | `#157` | `2` | `beaconstep-architect` + `lead-swe` | `local` | `Done` | PR `#211` (`a60af6d`, `ADR-003`, Rulings `S7-1..S7-4`, `sms-product-brief.md`, Milestone `#6` mirror) |
 | 0 | `S7-HUMAN-01` | `#187` | `Gate` | `role:human(Lee)` | `local` | `Ready` | Create & route `help@beaconstep.org` mailbox for A2P 10DLC contact |
-| 1 | `S7-DATA-01` | `#176` | `2` | `beaconstep-architect` + `beaconstep-privacy-security` | `local` | `Ready` | `migrations/0005_verify_sonoma_schedules.sql` + `VERIFIED_RESOURCE_SMS_PHONE_ALLOWLIST` + `/help` sync |
-| 1 | `S7-DEVOPS-01` | `#205` | `2` | `beaconstep-devops-deploy` | `local` | `Ready` | Bounded post-deploy edge-propagation retry & route diagnostics on deploy workflows |
-| 1 | `S7-WEB-01` | `#206` | `2` | `beaconstep-frontend-a11y` + `beaconstep-privacy-security` | `local` | `Ready` | `/terms` Closed Pilot Access, `/privacy` CalOPPA 15-min cookie disclosure, `/notes` `no-store` |
-| 1 | `S7-AUTH-01` | `#157` | `3` | `beaconstep-architect` + `beaconstep-privacy-security` | `local` | `Ready` | `0006_unified_auth.sql`, D1 auth store, `web-session.ts`, progressive `5`/`10` lockout, `Origin`/`Sec-Fetch-Site` CSRF |
+| 1 | `S7-DATA-01` | `#176` | `2` | `beaconstep-architect` + `beaconstep-privacy-security` | `local` | `Done` | PR `#214` (`03859f1`, `0005_verify_sonoma_schedules.sql`, 15 verified rows across 7 domains, SMS allowlist & `/help` sync) |
+| 1 | `S7-DEVOPS-01` | `#205` | `2` | `beaconstep-devops-deploy` | `local` | `Done` | PR `#213` (`e7a132c`, bounded 5-attempt deploy retries, sanitized route diagnostics, `/api/notes/auth`+`/logout` routes, ADR-003 additions) |
+| 1 | `S7-WEB-01` | `#206` | `2` | `beaconstep-frontend-a11y` + `beaconstep-privacy-security` | `local` | `Done` | PR `#215` (`bbfc8e5`, `/terms` Closed Pilot Access + 7 FCC keywords, `/privacy` CalOPPA 15-min cookie, `/notes` `no-store`+`Pragma: no-cache`) |
+| 1 | `S7-AUTH-01` | `#157` | `3` | `beaconstep-architect` + `beaconstep-privacy-security` | `local` | `Done` | `0006_unified_auth.sql`, `web-session.ts`, `WEB_SESSION_HMAC_KEY` key-separation, progressive `5`/`10` lockout, CSRF & atomic 4-table erasure |
 | 2 | `S7-AUTH-02` | `#157` | `5` | `beaconstep-voice-telephony` + `beaconstep-frontend-a11y` | `local` | `Ready` | Single-PIN unified voice + `/notes` `POST /api/notes/auth` & `/logout`, `10`-min `#c=` scrub, EN/ES Sign Out UI |
 | 2 | `S7-SMS-02` | `#158` | `5` | `beaconstep-voice-telephony` + `beaconstep-privacy-security` | `local` | `Ready` | Bounded zero-LLM SMS keywords (`STEPS`, `HELP`, `LEGAL`, `988`, `ES`/`EN`, `DELETE`/`BORRAR`) + FCC 7-keyword opt-out + `#c=` purge |
 | 3 | `S7-QA-01` | `#207` | `3` | `beaconstep-qa-evals` | `local` | `Pending` | Offline `$0` lockout, CSRF, bfcache `no-store`, FCC 7-keyword purge, `0005`+`0006` & EN/ES Playwright suite |

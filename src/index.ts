@@ -76,6 +76,7 @@ export interface WorkerEnv {
   readonly DELETE_TOKEN_HMAC_KEY?: string;
   readonly ANON_ID_HMAC_KEY?: string;
   readonly TURN_STATE_HMAC_KEY?: string;
+  readonly WEB_SESSION_HMAC_KEY?: string;
   readonly INVITE_PINS_ENC?: string;
   readonly INVITE_PINS_KEY?: string;
   readonly STATIC_IVR_ONLY?: string;
@@ -560,6 +561,7 @@ export async function handleWorkerRequest(
         deleteTokenKey: env.DELETE_TOKEN_HMAC_KEY,
         turnStateKey: env.TURN_STATE_HMAC_KEY,
         invitePinsKey: env.INVITE_PINS_KEY,
+        webSessionKey: env.WEB_SESSION_HMAC_KEY,
       });
     } catch {
       log({ cid: "hmac_key_reuse", stage: "consent", status: "fail_closed", ms: 0 });

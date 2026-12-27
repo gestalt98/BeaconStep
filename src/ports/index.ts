@@ -68,6 +68,22 @@ export interface NoteCodeRecord {
   readonly consumedAtIso: string | null;
 }
 
+export interface CallerAuthCredentialRecord {
+  readonly anonId: string;
+  readonly pinHash: string;
+  readonly failedAttempts: number;
+  readonly lockedUntil: number | null;
+  readonly adminReviewRequired: boolean;
+  readonly updatedAtIso: string;
+}
+
+export interface WebAuthCodeRecord {
+  readonly anonId: string;
+  readonly purpose: "notes_auth" | "notes_summary";
+  readonly expiresAtIso: string;
+  readonly consumedAtIso: string | null;
+}
+
 export interface MilestoneStore {
   getIdemResult(key: string): Promise<{ status: number } | null>;
   saveIdemResult(key: string, status: number, ttlSec: number): Promise<void>;
@@ -79,10 +95,31 @@ export interface MilestoneStore {
   createNoteCode?(codeHash: string, anonId: string, jti: string, expiresAtIso: string): Promise<void>;
   resolveNoteCode?(codeHash: string): Promise<NoteCodeRecord | null>;
   consumeNoteCode?(codeHash: string): Promise<{ consumed: boolean; anonId: string | null }>;
+  getCallerAuthCredential?(anonId: string): Promise<CallerAuthCredentialRecord | null>;
+  upsertCallerAuthCredential?(anonId: string, pinHash: string): Promise<void>;
+  recordCallerAuthFailure?(anonId: string): Promise<{
+    readonly failedAttempts: number;
+    readonly lockedUntil: number | null;
+    readonly adminReviewRequired: boolean;
+  }>;
+  resetCallerAuthFailures?(anonId: string): Promise<void>;
+  createWebAuthCode?(
+    codeHash: string,
+    anonId: string,
+    purpose: "notes_auth" | "notes_summary",
+    expiresAtIso: string,
+  ): Promise<void>;
+  consumeWebAuthCode?(codeHash: string): Promise<{
+    readonly consumed: boolean;
+    readonly anonId: string | null;
+    readonly purpose: "notes_auth" | "notes_summary" | null;
+  }>;
+  purgeWebAuthCodes?(anonId: string): Promise<number>;
   pruneExpiredRecords?(): Promise<{
     deletedIdemKeys: number;
     deletedDeleteTokens: number;
     deletedNoteCodes?: number;
+    deletedWebAuthCodes?: number;
   }>;
 }
 
