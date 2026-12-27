@@ -1,7 +1,13 @@
 // D1 / SQLite Minimized Milestone Store Adapter (S1-ARCH-04, ADR-001)
 // Parameterized SQL queries only; zero raw transcript or PII columns.
 
-import type { MilestoneStore, MilestoneSummaryItem, NoteCodeRecord } from "../../ports/index.js";
+import type {
+  CallerAuthCredentialRecord,
+  MilestoneStore,
+  MilestoneSummaryItem,
+  NoteCodeRecord,
+} from "../../ports/index.js";
+import { computeNextFailureState } from "../../security/web-session.js";
 
 export interface D1PreparedStatementLike {
   bind(...values: unknown[]): D1PreparedStatementLike;
@@ -12,6 +18,7 @@ export interface D1PreparedStatementLike {
 
 export interface D1DatabaseLike {
   prepare(query: string): D1PreparedStatementLike;
+  batch?(statements: readonly D1PreparedStatementLike[]): Promise<unknown[]>;
 }
 
 export interface MilestoneRow {
@@ -122,14 +129,175 @@ export class D1MilestoneStore implements MilestoneStore {
   }
 
   async deleteCallerData(anonId: string): Promise<void> {
-    await this.db.prepare("DELETE FROM milestones WHERE anon_id = ?").bind(anonId).run();
-    try {
-      await this.db.prepare("DELETE FROM note_codes WHERE anon_id = ?").bind(anonId).run();
-    } catch (err) {
-      if (!String(err).includes("no such table")) {
-        throw err;
+    if (typeof this.db.batch === "function") {
+      try {
+        await this.db.batch([
+          this.db.prepare("DELETE FROM milestones WHERE anon_id = ?").bind(anonId),
+          this.db.prepare("DELETE FROM note_codes WHERE anon_id = ?").bind(anonId),
+          this.db.prepare("DELETE FROM caller_auth_credentials WHERE anon_id = ?").bind(anonId),
+          this.db.prepare("DELETE FROM web_auth_codes WHERE anon_id = ?").bind(anonId),
+        ]);
+        return;
+      } catch (err) {
+        if (!String(err).includes("no such table")) {
+          throw err;
+        }
       }
     }
+
+    await this.db.prepare("DELETE FROM milestones WHERE anon_id = ?").bind(anonId).run();
+    for (const table of ["note_codes", "caller_auth_credentials", "web_auth_codes"] as const) {
+      try {
+        await this.db.prepare(`DELETE FROM ${table} WHERE anon_id = ?`).bind(anonId).run();
+      } catch (err) {
+        if (!String(err).includes("no such table")) {
+          throw err;
+        }
+      }
+    }
+  }
+
+  async getCallerAuthCredential(anonId: string): Promise<CallerAuthCredentialRecord | null> {
+    const row = await this.db
+      .prepare(
+        "SELECT anon_id, pin_hash, failed_attempts, locked_until, admin_review_required, updated_at " +
+          "FROM caller_auth_credentials WHERE anon_id = ?",
+      )
+      .bind(anonId)
+      .first<{
+        anon_id: string;
+        pin_hash: string;
+        failed_attempts: number;
+        locked_until: number | null;
+        admin_review_required: number;
+        updated_at: string;
+      }>();
+    if (!row || typeof row.anon_id !== "string") {
+      return null;
+    }
+    return {
+      anonId: row.anon_id,
+      pinHash: row.pin_hash,
+      failedAttempts: Number(row.failed_attempts ?? 0),
+      lockedUntil: typeof row.locked_until === "number" ? row.locked_until : null,
+      adminReviewRequired: Number(row.admin_review_required ?? 0) === 1,
+      updatedAtIso: row.updated_at,
+    };
+  }
+
+  async upsertCallerAuthCredential(anonId: string, pinHash: string): Promise<void> {
+    const updatedAt = new Date(this.nowSec() * 1000).toISOString();
+    await this.db
+      .prepare(
+        "INSERT INTO caller_auth_credentials " +
+          "(anon_id, pin_hash, failed_attempts, locked_until, admin_review_required, updated_at) " +
+          "VALUES (?, ?, 0, NULL, 0, ?) " +
+          "ON CONFLICT(anon_id) DO UPDATE SET " +
+          "pin_hash = excluded.pin_hash, failed_attempts = 0, locked_until = NULL, " +
+          "admin_review_required = 0, updated_at = excluded.updated_at",
+      )
+      .bind(anonId, pinHash, updatedAt)
+      .run();
+  }
+
+  async recordCallerAuthFailure(anonId: string): Promise<{
+    readonly failedAttempts: number;
+    readonly lockedUntil: number | null;
+    readonly adminReviewRequired: boolean;
+  }> {
+    const now = this.nowSec();
+    const updatedAt = new Date(now * 1000).toISOString();
+    const existing = await this.getCallerAuthCredential(anonId);
+    const next = computeNextFailureState(existing?.failedAttempts ?? 0, now);
+    if (!existing) {
+      await this.db
+        .prepare(
+          "INSERT INTO caller_auth_credentials " +
+            "(anon_id, pin_hash, failed_attempts, locked_until, admin_review_required, updated_at) " +
+            "VALUES (?, '__lockout_only__', ?, ?, ?, ?)",
+        )
+        .bind(anonId, next.failedAttempts, next.lockedUntil, next.adminReviewRequired ? 1 : 0, updatedAt)
+        .run();
+    } else {
+      await this.db
+        .prepare(
+          "UPDATE caller_auth_credentials SET failed_attempts = ?, locked_until = ?, " +
+            "admin_review_required = ?, updated_at = ? WHERE anon_id = ?",
+        )
+        .bind(next.failedAttempts, next.lockedUntil, next.adminReviewRequired ? 1 : 0, updatedAt, anonId)
+        .run();
+    }
+    return next;
+  }
+
+  async resetCallerAuthFailures(anonId: string): Promise<void> {
+    const updatedAt = new Date(this.nowSec() * 1000).toISOString();
+    await this.db
+      .prepare(
+        "UPDATE caller_auth_credentials SET failed_attempts = 0, locked_until = NULL, " +
+          "updated_at = ? WHERE anon_id = ? AND admin_review_required = 0",
+      )
+      .bind(updatedAt, anonId)
+      .run();
+  }
+
+  async createWebAuthCode(
+    codeHash: string,
+    anonId: string,
+    purpose: "notes_auth" | "notes_summary",
+    expiresAtIso: string,
+  ): Promise<void> {
+    await this.db
+      .prepare(
+        "INSERT INTO web_auth_codes (code_hash, anon_id, purpose, expires_at, consumed_at) " +
+          "VALUES (?, ?, ?, ?, NULL)",
+      )
+      .bind(codeHash, anonId, purpose, expiresAtIso)
+      .run();
+  }
+
+  async consumeWebAuthCode(codeHash: string): Promise<{
+    readonly consumed: boolean;
+    readonly anonId: string | null;
+    readonly purpose: "notes_auth" | "notes_summary" | null;
+  }> {
+    const nowIso = new Date(this.nowSec() * 1000).toISOString();
+    const row = await this.db
+      .prepare("SELECT anon_id, purpose FROM web_auth_codes WHERE code_hash = ?")
+      .bind(codeHash)
+      .first<{ anon_id: string; purpose: "notes_auth" | "notes_summary" }>();
+    if (!row || typeof row.anon_id !== "string") {
+      return { consumed: false, anonId: null, purpose: null };
+    }
+    const res = await this.db
+      .prepare(
+        "UPDATE web_auth_codes SET consumed_at = ? " +
+          "WHERE code_hash = ? AND consumed_at IS NULL AND expires_at > ?",
+      )
+      .bind(nowIso, codeHash, nowIso)
+      .run();
+    if ((res.meta?.changes ?? 0) !== 1) {
+      return { consumed: false, anonId: null, purpose: null };
+    }
+    return { consumed: true, anonId: row.anon_id, purpose: row.purpose };
+  }
+
+  async purgeWebAuthCodes(anonId: string): Promise<number> {
+    let purged = 0;
+    for (const table of ["web_auth_codes", "note_codes"] as const) {
+      try {
+        const res = await this.db
+          .prepare(`DELETE FROM ${table} WHERE anon_id = ? AND consumed_at IS NULL`)
+          .bind(anonId)
+          .run();
+        purged += res.meta?.changes ?? 0;
+      } catch (err) {
+        if (!String(err).includes("no such table")) {
+          throw err;
+        }
+      }
+    }
+    return purged;
   }
 
   async createNoteCode(
@@ -214,6 +382,7 @@ export class D1MilestoneStore implements MilestoneStore {
     deletedIdemKeys: number;
     deletedDeleteTokens: number;
     deletedNoteCodes: number;
+    deletedWebAuthCodes: number;
   }> {
     const now = this.nowSec();
     const nowIso = new Date(now * 1000).toISOString();
@@ -237,10 +406,23 @@ export class D1MilestoneStore implements MilestoneStore {
         throw err;
       }
     }
+    let deletedWebAuthCodes = 0;
+    try {
+      const webCodeRes = await this.db
+        .prepare("DELETE FROM web_auth_codes WHERE expires_at <= ?")
+        .bind(nowIso)
+        .run();
+      deletedWebAuthCodes = webCodeRes.meta?.changes ?? 0;
+    } catch (err) {
+      if (!String(err).includes("no such table")) {
+        throw err;
+      }
+    }
     return {
       deletedIdemKeys: idemRes.meta?.changes ?? 0,
       deletedDeleteTokens: tokenRes.meta?.changes ?? 0,
       deletedNoteCodes,
+      deletedWebAuthCodes,
     };
   }
 }
@@ -295,6 +477,24 @@ export function createSqliteD1Adapter(sqliteDb: NodeSqliteDatabaseLike): D1Datab
         },
       };
       return stmt;
+    },
+    async batch(statements: readonly D1PreparedStatementLike[]): Promise<unknown[]> {
+      sqliteDb.prepare("BEGIN").run();
+      try {
+        const results: unknown[] = [];
+        for (const stmt of statements) {
+          results.push(await stmt.run());
+        }
+        sqliteDb.prepare("COMMIT").run();
+        return results;
+      } catch (err) {
+        try {
+          sqliteDb.prepare("ROLLBACK").run();
+        } catch {
+          // Ignore rollback errors if transaction was not active
+        }
+        throw err;
+      }
     },
   };
 }

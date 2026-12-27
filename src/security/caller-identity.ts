@@ -42,6 +42,7 @@ export interface HmacKeyBundle {
   readonly deleteTokenKey?: string;
   readonly turnStateKey?: string;
   readonly invitePinsKey?: string;
+  readonly webSessionKey?: string;
 }
 
 export function assertDistinctHmacKeys(keys: HmacKeyBundle): void {
@@ -57,6 +58,9 @@ export function assertDistinctHmacKeys(keys: HmacKeyBundle): void {
   }
   if (keys.invitePinsKey && keys.invitePinsKey.trim().length > 0) {
     entries.push(["INVITE_PINS_KEY", keys.invitePinsKey.trim()]);
+  }
+  if (keys.webSessionKey && keys.webSessionKey.trim().length > 0) {
+    entries.push(["WEB_SESSION_HMAC_KEY", keys.webSessionKey.trim()]);
   }
 
   for (let i = 0; i < entries.length; i += 1) {
