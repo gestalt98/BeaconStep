@@ -19,6 +19,8 @@ routes = [
   { pattern = "beaconstep.org/privacy/*", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/terms", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/terms/*", zone_name = "beaconstep.org" },
+  { pattern = "beaconstep.org/sms", zone_name = "beaconstep.org" },
+  { pattern = "beaconstep.org/sms/*", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/help", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/help/*", zone_name = "beaconstep.org" },
   { pattern = "beaconstep.org/how-it-works", zone_name = "beaconstep.org" },

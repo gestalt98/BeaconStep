@@ -134,7 +134,7 @@ jobs:
             exit 1
           }
 
-          for route in / /steps /notes /privacy /terms /help /how-it-works /about /styles/base.css /scripts/companion.js /scripts/notes-auth.js; do
+          for route in / /steps /notes /privacy /terms /sms /help /how-it-works /about /styles/base.css /scripts/companion.js /scripts/notes-auth.js; do
             check_get_route "${route}"
           done
 

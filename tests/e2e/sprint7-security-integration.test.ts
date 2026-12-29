@@ -131,6 +131,7 @@ describe("S7-QA-01: Sprint 7 Cross-Cutting Offline Security, Migration, Cookie/C
       "/notes",
       "/privacy",
       "/terms",
+      "/sms",
       "/help",
       "/how-it-works",
       "/about",
