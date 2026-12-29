@@ -13,12 +13,13 @@ const PAGE_REWRITES: Readonly<Record<string, string>> = {
   "/notes": "/pages/notes.html",
   "/privacy": "/pages/privacy.html",
   "/terms": "/pages/terms.html",
+  "/sms": "/pages/sms.html",
   "/help": "/pages/help.html",
   "/how-it-works": "/pages/how-it-works.html",
   "/about": "/pages/about.html",
 };
 
-const ROUTES = ["/", "/steps", "/notes", "/privacy", "/terms", "/help", "/how-it-works", "/about"] as const;
+const ROUTES = ["/", "/steps", "/notes", "/privacy", "/terms", "/sms", "/help", "/how-it-works", "/about"] as const;
 
 let server: http.Server;
 let baseUrl = "";

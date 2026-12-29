@@ -262,6 +262,8 @@ const PAGE_REWRITES: Readonly<Record<string, string>> = {
   "/privacy/": "/pages/privacy.html",
   "/terms": "/pages/terms.html",
   "/terms/": "/pages/terms.html",
+  "/sms": "/pages/sms.html",
+  "/sms/": "/pages/sms.html",
   "/help": "/pages/help.html",
   "/help/": "/pages/help.html",
   "/how-it-works": "/pages/how-it-works.html",

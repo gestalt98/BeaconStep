@@ -8,20 +8,24 @@ const STEPS_HTML_PATH = path.join(ROOT, "web/pages/steps.html");
 const NOTES_HTML_PATH = path.join(ROOT, "web/pages/notes.html");
 const PRIVACY_HTML_PATH = path.join(ROOT, "web/pages/privacy.html");
 const TERMS_HTML_PATH = path.join(ROOT, "web/pages/terms.html");
+const SMS_HTML_PATH = path.join(ROOT, "web/pages/sms.html");
 const STEPS_I18N_PATH = path.join(ROOT, "web/content/steps-i18n.json");
 const NOTES_I18N_PATH = path.join(ROOT, "web/content/notes-i18n.json");
 const PRIVACY_I18N_PATH = path.join(ROOT, "web/content/privacy-i18n.json");
 const TERMS_I18N_PATH = path.join(ROOT, "web/content/terms-i18n.json");
+const SMS_I18N_PATH = path.join(ROOT, "web/content/sms-i18n.json");
 const COMPANION_JS_PATH = path.join(ROOT, "web/scripts/companion.js");
 
 const stepsHtml = fs.readFileSync(STEPS_HTML_PATH, "utf8");
 const notesHtml = fs.readFileSync(NOTES_HTML_PATH, "utf8");
 const privacyHtml = fs.readFileSync(PRIVACY_HTML_PATH, "utf8");
 const termsHtml = fs.readFileSync(TERMS_HTML_PATH, "utf8");
+const smsHtml = fs.readFileSync(SMS_HTML_PATH, "utf8");
 const stepsI18nRaw = fs.readFileSync(STEPS_I18N_PATH, "utf8");
 const notesI18nRaw = fs.readFileSync(NOTES_I18N_PATH, "utf8");
 const privacyI18nRaw = fs.readFileSync(PRIVACY_I18N_PATH, "utf8");
 const termsI18nRaw = fs.readFileSync(TERMS_I18N_PATH, "utf8");
+const smsI18nRaw = fs.readFileSync(SMS_I18N_PATH, "utf8");
 const companionJs = fs.readFileSync(COMPANION_JS_PATH, "utf8");
 
 interface BilingualBundle {
@@ -33,6 +37,7 @@ const stepsI18n = JSON.parse(stepsI18nRaw) as BilingualBundle;
 const notesI18n = JSON.parse(notesI18nRaw) as BilingualBundle;
 const privacyI18n = JSON.parse(privacyI18nRaw) as BilingualBundle;
 const termsI18n = JSON.parse(termsI18nRaw) as BilingualBundle;
+const smsI18n = JSON.parse(smsI18nRaw) as BilingualBundle;
 
 function extractEmbeddedJson(html: string, scriptId: string): BilingualBundle {
   const regex = new RegExp(
@@ -71,6 +76,7 @@ describe("Bilingual i18n Parity & Authoritative Section 3 Microcopy", () => {
       ["notes", notesI18n, notesHtml, "notes-i18n-data"],
       ["privacy", privacyI18n, privacyHtml, "privacy-i18n-data"],
       ["terms", termsI18n, termsHtml, "terms-i18n-data"],
+      ["sms", smsI18n, smsHtml, "sms-i18n-data"],
     ] as const) {
       const enKeys = Object.keys(bundle.en).sort();
       const esKeys = Object.keys(bundle.es).sort();
@@ -238,6 +244,7 @@ describe("Notes Privacy Guardrails, Delete Capability Flow, Payload & Dash Hygie
       ["notes.html", notesHtml],
       ["privacy.html", privacyHtml],
       ["terms.html", termsHtml],
+      ["sms.html", smsHtml],
       ["companion.js", companionJs],
     ] as const) {
       expect(html, `${name} zero localStorage`).not.toMatch(/localStorage/i);
@@ -332,5 +339,19 @@ describe("Notes Privacy Guardrails, Delete Capability Flow, Payload & Dash Hygie
     expect(privacyI18n.es.rule6Title).toContain("Cookies");
     expect(privacyI18n.es.rule6Body).toContain("15 minutos");
     expect(privacyI18n.es.rule6Body).toContain("/api/notes/*");
+
+    // #221: Static login-free bilingual /sms disclosure page (7 FCC keywords + ES + DELETE/BORRAR + shared-phone safety + TCR non-sharing)
+    expect(zlib.gzipSync(Buffer.from(smsHtml, "utf8")).byteLength).toBeLessThan(25 * 1024);
+    expect(extractInlineHandlerScript(smsHtml).trim()).toBe("");
+    expect(smsHtml).not.toContain("\u2014");
+    expect(smsHtml).not.toContain("\u2013");
+    for (const kw of ["STOP", "QUIT", "END", "REVOKE", "OPT OUT", "CANCEL", "UNSUBSCRIBE", "DELETE", "BORRAR"]) {
+      expect(smsI18n.en.sms3Body).toContain(kw);
+      expect(smsI18n.es.sms3Body).toContain(kw);
+    }
+    expect(smsI18n.en.sms4Body).toMatch(/share a phone/i);
+    expect(smsI18n.es.sms4Body).toMatch(/comparte un tel[eé]fono/i);
+    expect(smsI18n.en.sms5Body).toMatch(/never sold, rented, leased, or shared/i);
+    expect(smsI18n.es.sms5Body).toMatch(/nunca se venden, alquilan, arriendan ni comparten/i);
   });
 });
