@@ -80,3 +80,16 @@
 | **Sprint 9 (Stage 2A)** | `S9-QA-01` | `#235` | `3` | `beaconstep-qa-evals` | `#232`..`#234` |
 | **Sprint 10 (Stage 2B)** | `S10-AUTH-01` | `#236` | `5` | `beaconstep-architect` + `beaconstep-privacy-security` | `#65` Fiscal Sponsor + Jackie/Shark Sign-Off |
 | **Sprint 10 (Stage 2B)** | `S10-AUTH-02` | `#237` | `3` | `beaconstep-privacy-security` + `beaconstep-frontend-a11y` | `#236` + `#210` Counsel Review |
+
+---
+
+## 5. Multi-Sprint Product Brief Allocation (Sprints 8, 9, 10 & Phase 2+)
+
+Cross-referencing `docs/product/sms-product-brief.md`, `docs/adr/adr-004-blinded-civic-proof-graph.md`, `docs/punchlist.md`, and `docs/project-synthesis.md`:
+
+| Horizon | Theme | Allocated Issues & Story Points | Budget & Gate Posture |
+| :--- | :--- | :--- | :--- |
+| **Sprint 8** (`14` + `4` cond. pts) | **Live SMS Launch & Hardening** | `#60` (Human Gate), `S8-SMS-01` (TCR copy audit, `2`), `#224` (`beaconstep-jackie` scanner fix, `2`), `S8-SMS-02` (DID guard + webhook runbook, `3`), `S8-SMS-03` (SMS quota + kill-switch, `3`), `S8-QA-00` (offline SMS tests, `2`), `#174` (`S8-SMS-04` + `S8-QA-01` live flip & mobile/landline QA, `4` cond.), `S8-LEAD-01` (`2`). | `$0` + carried `Ruling S4-5` (`<= $25` + `$2/mo` 10DLC) or `$0` Toll-Free. |
+| **Sprint 9** (`24` pts) | **True 2FA Auth (Stage 2A), Opt-In SMS Micro-Nudges & Pilot Voice Quality** | `#232` (`S9-AUTH-01` `0007` schema + 8-table erasure, `3`), `#233` (`S9-AUTH-02` True 2FA `/notes` + `identity_phone_bindings`, `5`), `#234` (`S9-AUTH-03` `1`-`6` Personal Anchor + landline fallback, `5`), `#235` (`S9-QA-01` offline auth E2E, `3`), `#159` (`S9-SMS-01` opt-in single 24h micro-nudge + PII-free delivery telemetry, `5`), `#239` (`S9-VOICE-01` multi-turn Belen quality + golden-set evals, `3`). | `$0` Free-tier; zero dependency on `#65` or `#7`; unblocked immediately after Sprint 8 Live SMS. |
+| **Sprint 10** (`14`+ pts) | **Blinded Social OAuth (Stage 2B), Charity 10DLC, Multi-County Scale & Enterprise ZDR** | `#236` (`S10-AUTH-01` Google/Meta blinded OAuth adapters + deletion callback, `5`), `#237` (`S10-AUTH-02` `T3` 2-of-N Lost-SIM migration + `/privacy` OAuth disclosure, `3`), `#160` (501(c)(3) Charity 10DLC re-registration & counsel/ZDR review), `#240` (`S10-DATA-01` multi-county verified D1 routing, `3`), `#241` (`S10-ZDR-01` enterprise ZDR adapter switch, `3`). | Gated on `#65` (501(c)(3)/fiscal sponsor), `#7` (written credits + ZDR confirmation), `#210` (`Requires Counsel Review`), and Jackie/Shark sign-off. |
+| **Phase 2+ (Sprint 11+, Deferred)** | **Hybrid Civic Compute Mesh & Law Firm Appliances** | `docs/punchlist.md` & `docs/project-synthesis.md`: Python Sovereign Hub (`src/legalai_mesh/`), SQLCipher/Postgres+`pgvector`, `eyecite`, macOS Partition A/B daemon, WireGuard mTLS egress, and turnkey law firm appliances. | Strictly parked until `#65`, `#7`, and `@shark` UBIT / Form 990-T / entity-separation counsel sign-off clear. |
