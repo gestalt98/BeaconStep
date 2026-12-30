@@ -28,7 +28,8 @@ export function buildPublicWorkerPrompt({ lane, targetRef, agentsSource }) {
     `target_ref: ${targetRef}`,
     `public_personas: ${personas.join(", ")}`,
     `agents_source: ${agentsSource}`,
-    "constraints: Public and synthetic artifacts only. Never request or echo secrets, tokens, PINs, or PII. Output concise advisory findings using Critical/Required/Optional/Nit severity labels. Zero em-dashes or en-dashes.",
+    "task: Return a concise (< 150 words) advisory verification summary for this public GitOps lane using Critical/Required/Optional/Nit labels, then finish immediately without asking follow-up questions or running shell tools.",
+    "constraints: Public and synthetic artifacts only. Never request or echo secrets, tokens, PINs, or PII. Zero em-dashes or en-dashes.",
   ].join("\n");
 }
 
@@ -121,10 +122,10 @@ async function runLiveInteraction({ apiKey, prompt, model, maxPollAttempts, poll
         agentOutput: extractOutputText(latest),
       };
     }
-    if (status === "failed" || status === "cancelled" || status === "error") {
+    if (status === "failed" || status === "cancelled" || status === "error" || status === "requires_action") {
       return {
         interactionId: String(interactionId),
-        status: "fail",
+        status: status === "requires_action" ? "requires_action" : "fail",
         pollAttempts: attempt,
         summary: `AI Studio background interaction ended with status '${status}'.`,
         agentOutput: extractOutputText(latest),
@@ -144,11 +145,12 @@ async function runLiveInteraction({ apiKey, prompt, model, maxPollAttempts, poll
     latest = await pollResp.json();
   }
 
+  const lastStatus = String(latest.status || "unknown").toLowerCase();
   return {
     interactionId: String(interactionId),
     status: "timeout",
     pollAttempts: maxPollAttempts,
-    summary: `AI Studio background interaction exceeded bounded poll cap (${maxPollAttempts} attempts).`,
+    summary: `AI Studio background interaction exceeded bounded poll cap (${maxPollAttempts} attempts; last status '${lastStatus}').`,
     agentOutput: extractOutputText(latest),
   };
 }
@@ -161,7 +163,7 @@ export async function runWorker({
   outDir = "artifacts/ai-studio",
   apiKey = "",
   model = DEFAULT_MODEL,
-  maxPollAttempts = 18,
+  maxPollAttempts = 30,
   pollIntervalMs = 10000,
 }) {
   if (!VALID_LANES.has(lane)) {
