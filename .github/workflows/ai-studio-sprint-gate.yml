@@ -1,0 +1,288 @@
+name: AI Studio Sprint Gate (Public-Only Cloud Worker)
+
+on:
+  pull_request:
+    types: [labeled, ready_for_review, synchronize, reopened]
+    branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      target_ref:
+        description: "Git ref (branch, tag, or SHA) to evaluate"
+        required: false
+        type: string
+        default: "main"
+      lane:
+        description: "Bounded verification lane"
+        required: true
+        type: choice
+        default: "qa"
+        options:
+          - qa
+          - observability
+          - deploy-verify
+      dry_run:
+        description: "Force deterministic $0 offline dry-run without calling AI Studio API"
+        required: false
+        type: boolean
+        default: false
+      deploy_environment:
+        description: "Optional gated deployment verification environment (main branch only)"
+        required: false
+        type: choice
+        default: "none"
+        options:
+          - none
+          - staging
+          - production
+  schedule:
+    # Weekly Monday 14:00 UTC public/synthetic reliability check
+    - cron: "0 14 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-studio-sprint-gate-${{ github.ref }}-${{ inputs.lane || 'qa' }}
+  cancel-in-progress: false
+
+jobs:
+  path-guard:
+    name: Path & Secret Guard
+    if: >-
+      github.event_name != 'pull_request' ||
+      (
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        (
+          contains(github.event.pull_request.labels.*.name, 'qa:cloud') ||
+          github.event.action == 'ready_for_review'
+        )
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.target_ref || github.sha }}
+          fetch-depth: 0
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Fail-closed PR diff and tracked path guard
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ "${EVENT_NAME}" = "pull_request" ] && [ -n "${BASE_SHA}" ]; then
+            node scripts/ai-studio-path-guard.mjs --mode diff --base "${BASE_SHA}" --head "${HEAD_SHA}"
+          else
+            node scripts/ai-studio-path-guard.mjs --mode diff
+          fi
+
+      - name: Run public repository hygiene check
+        run: bash scripts/check-public-hygiene.sh --tracked
+
+      - name: Run Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  ai-studio-sprint-gate:
+    name: AI Studio Cloud Worker (${{ inputs.lane || (github.event_name == 'schedule' && 'observability') || 'qa' }})
+    needs: [path-guard]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      CI: "true"
+      LANE: ${{ inputs.lane || (github.event_name == 'schedule' && 'observability') || 'qa' }}
+      TARGET_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.target_ref || github.sha }}
+      DRY_RUN: ${{ inputs.dry_run || false }}
+    steps:
+      - name: Checkout repository (public target ref)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TARGET_REF }}
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Sparse/shallow public-only agent ingestion
+        id: ingest
+        env:
+          PUBLIC_AGENTS_READ_TOKEN: ${{ secrets.PUBLIC_AGENTS_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          AGENTS_STAGE="${RUNNER_TEMP}/public-agents"
+          rm -rf "${AGENTS_STAGE}"
+          if [ -n "${PUBLIC_AGENTS_READ_TOKEN:-}" ]; then
+            git clone --depth=1 --filter=blob:none --sparse \
+              "https://x-access-token:${PUBLIC_AGENTS_READ_TOKEN}@github.com/gestalt98/agents.git" \
+              "${AGENTS_STAGE}"
+            git -C "${AGENTS_STAGE}" sparse-checkout set agents/public
+            rm -rf "${AGENTS_STAGE}/.git"
+            if [ -e "${AGENTS_STAGE}/agents/private" ]; then
+              echo "ERROR: Private directory unexpectedly present on cloud runner."
+              exit 1
+            fi
+            node scripts/ai-studio-path-guard.mjs --mode verify-agents --agents-dir "${AGENTS_STAGE}"
+            echo "agents_source=gestalt98/agents:agents/public" >> "$GITHUB_OUTPUT"
+          else
+            mkdir -p "${AGENTS_STAGE}/agents/public"
+            cp -R .agents/skills "${AGENTS_STAGE}/agents/public/skills"
+            node scripts/ai-studio-path-guard.mjs --mode verify-agents --agents-dir "${AGENTS_STAGE}"
+            echo "agents_source=local-public-skills" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run baseline offline checks for lane
+        env:
+          OFFLINE_ONLY: "true"
+        run: |
+          set -euo pipefail
+          npm run check:static
+          if [ "${LANE}" = "qa" ]; then
+            npm test
+          elif [ "${LANE}" = "observability" ]; then
+            node scripts/check-quota-health.mjs --fixture tests/fixtures/quota-ok.json
+          elif [ "${LANE}" = "deploy-verify" ]; then
+            npm run build:worker:dry-run
+          fi
+
+      - name: Execute bounded AI Studio Interactions worker
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          AGENTS_SOURCE: ${{ steps.ingest.outputs.agents_source }}
+        run: |
+          node scripts/ai-studio-sprint-worker.mjs \
+            --lane "${LANE}" \
+            --ref "${TARGET_REF}" \
+            --agents-source "${AGENTS_SOURCE}" \
+            --dry-run "${DRY_RUN}" \
+            --out-dir artifacts/ai-studio
+
+      - name: Upload AI Studio report artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ai-studio-sprint-report-${{ env.LANE }}-${{ github.run_id }}
+          path: artifacts/ai-studio/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Publish job step summary
+        if: always()
+        run: |
+          if [ -f artifacts/ai-studio/report.md ]; then
+            cat artifacts/ai-studio/report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Post sticky advisory PR comment
+        if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require("node:fs");
+            const marker = "<!-- beaconstep-ai-studio-gate -->";
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            let reportMd = "AI Studio report artifact was not generated (check workflow run).";
+            if (fs.existsSync("artifacts/ai-studio/report.md")) {
+              reportMd = fs.readFileSync("artifacts/ai-studio/report.md", "utf8").trim();
+            }
+            const body = [
+              marker,
+              reportMd,
+              "",
+              `Workflow Run: ${runUrl}`,
+            ].join("\n");
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              per_page: 100,
+            });
+            const existing = comments.find(
+              (c) => c.user && c.user.type === "Bot" && typeof c.body === "string" && c.body.includes(marker)
+            );
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
+
+  gated-deploy-staging:
+    name: Gated Deployment Actuation (Staging)
+    needs: [path-guard, ai-studio-sprint-gate]
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.deploy_environment == 'staging' &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout verified main commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify isolated deployment boundary
+        run: |
+          if [ -n "${GEMINI_API_KEY:-}" ]; then
+            echo "ERROR: AI Studio API key must not be exposed to gated deployment job."
+            exit 1
+          fi
+          echo "Staging GitHub Environment approval gate passed. Ready for OIDC/Secret Manager deployment handoff."
+
+      - name: Validate Worker bundle (staging dry-run)
+        run: |
+          npm ci
+          npm run build:worker:dry-run
+
+  gated-deploy-production:
+    name: Gated Deployment Actuation (Production)
+    needs: [path-guard, ai-studio-sprint-gate]
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.deploy_environment == 'production' &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout verified main commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify isolated deployment boundary
+        run: |
+          if [ -n "${GEMINI_API_KEY:-}" ]; then
+            echo "ERROR: AI Studio API key must not be exposed to gated deployment job."
+            exit 1
+          fi
+          echo "Production GitHub Environment approval gate passed. Use deploy-production.yml after local agy sign-off."
