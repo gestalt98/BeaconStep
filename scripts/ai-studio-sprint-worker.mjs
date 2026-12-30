@@ -87,6 +87,9 @@ async function runLiveInteraction({ apiKey, prompt, model, maxPollAttempts, poll
       agent: DEFAULT_AGENT,
       background: true,
       store: true,
+      environment: {
+        type: "remote",
+      },
       input: prompt,
       agent_config: {
         type: "antigravity",
