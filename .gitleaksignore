@@ -1,0 +1,13 @@
+# Verified synthetic mock/test fixtures flagged by Gitleaks generic-api-key rule.
+# Audited 2026-12-29: zero real credentials (all values are dummy 0123456789abcdef test strings).
+359f274272d98515dbcc0fa4bfd5b951a15c865f:tests/unit/handoff-and-sms.test.ts:generic-api-key:14
+3fae872db5ee4fb422e0c121fd43e0dc9b25834d:tests/e2e/sprint7-security-integration.test.ts:generic-api-key:27
+3fae872db5ee4fb422e0c121fd43e0dc9b25834d:tests/e2e/sprint7-security-integration.test.ts:generic-api-key:29
+3fae872db5ee4fb422e0c121fd43e0dc9b25834d:tests/e2e/sprint7-security-integration.test.ts:generic-api-key:31
+397d02cc3ffe7c7247e65fd03aa2d5aa98adc9c7:tests/unit/unified-auth-backend.test.ts:generic-api-key:54
+397d02cc3ffe7c7247e65fd03aa2d5aa98adc9c7:tests/unit/unified-auth-backend.test.ts:generic-api-key:56
+397d02cc3ffe7c7247e65fd03aa2d5aa98adc9c7:tests/unit/unified-auth-backend.test.ts:generic-api-key:57
+397d02cc3ffe7c7247e65fd03aa2d5aa98adc9c7:tests/unit/unified-auth-backend.test.ts:generic-api-key:64
+397d02cc3ffe7c7247e65fd03aa2d5aa98adc9c7:tests/unit/unified-auth-backend.test.ts:generic-api-key:65
+6c97af249b7c3d169bbd3884ae05c2c8ce8f7897:tests/unit/invite-pins.test.ts:generic-api-key:19
+9ef79b3c7c6445cb65ecaefda3e70db73c4df6d9:.github/workflows/deploy-production.yml:generic-api-key:111
