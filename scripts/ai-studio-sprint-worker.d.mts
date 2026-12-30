@@ -27,6 +27,7 @@ export interface WorkerReport {
   status: string;
   poll_attempts: number;
   summary: string;
+  agent_output: string;
   started_at: string;
   completed_at: string;
   notice: string;
