@@ -49,7 +49,7 @@ export function sanitizeText(raw, maxLen = 4000) {
     .slice(0, maxLen);
 }
 
-export function loadPublicSkillExcerpts(publicAgentsDir, lane, maxCharsPerSkill = 900) {
+export function loadPublicSkillExcerpts(publicAgentsDir, lane, maxCharsPerSkill = 280) {
   if (!publicAgentsDir || !existsSync(publicAgentsDir)) {
     return [];
   }
@@ -61,10 +61,12 @@ export function loadPublicSkillExcerpts(publicAgentsDir, lane, maxCharsPerSkill 
       const fullPath = path.join(publicAgentsDir, relPath);
       if (existsSync(fullPath)) {
         const raw = readFileSync(fullPath, "utf8");
+        const descMatch = raw.match(/^description:\s*(.+)$/m);
+        const summary = descMatch ? descMatch[1].trim() : raw;
         excerpts.push({
           persona,
           sourcePath: relPath,
-          excerpt: sanitizeText(raw, maxCharsPerSkill),
+          excerpt: sanitizeText(summary, maxCharsPerSkill),
         });
         break;
       }
@@ -73,7 +75,7 @@ export function loadPublicSkillExcerpts(publicAgentsDir, lane, maxCharsPerSkill 
   return excerpts;
 }
 
-export function collectPublicDiffExcerpt(diffBase, diffHead, maxChars = 3500) {
+export function collectPublicDiffExcerpt(diffBase, diffHead, maxChars = 2000) {
   if (!diffBase || !diffHead) {
     return { stat: "", patch: "", files: [] };
   }
@@ -117,7 +119,7 @@ export function buildPublicWorkerPrompt({
     `target_ref: ${targetRef}`,
     `public_personas: ${personas.join(", ")}`,
     `agents_source: ${agentsSource}`,
-    "task: Perform a concise (< 220 words) advisory verification review for this public GitOps lane using Critical/Required/Optional/Nit labels, then finish immediately without asking follow-up questions or running shell tools.",
+    "task: Do NOT invoke bash, file, search, or network tools. Reply in a single text response (< 180 words) with concise advisory findings (Critical/Required/Optional/Nit) based strictly on the provided diff stat, diff excerpt, and offline baseline summary.",
     "constraints: Public and synthetic artifacts only. Never request or echo secrets, tokens, PINs, or PII. Zero em-dashes or en-dashes.",
   ];
 
