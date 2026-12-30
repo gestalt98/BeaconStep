@@ -89,6 +89,8 @@ export interface WorkerEnv {
   readonly INVITE_PINS_KEY?: string;
   readonly STATIC_IVR_ONLY?: string;
   readonly SMS_ENABLED?: string;
+  readonly SMS_DAILY_LIMIT?: string;
+  readonly SMS_CALLER_DAILY_LIMIT?: string;
   readonly WARM_HANDOFF_ENABLED?: string;
   readonly WARM_HANDOFF_TARGET_E164?: string;
   readonly REDACTOR_TIMEOUT_MS?: string;
@@ -169,6 +171,13 @@ function isValidUsE164(raw: string | undefined | null): raw is string {
 }
 
 const MAX_SMS_PER_CALL = 3;
+const DEFAULT_SMS_DAILY_LIMIT = 100;
+const DEFAULT_SMS_CALLER_DAILY_LIMIT = 6;
+
+function resolvePositiveInt(raw: string | undefined, fallback: number): number {
+  const parsed = Number.parseInt((raw ?? "").trim(), 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
 
 function isResourceSmsRequest(speech: string, digit: string): boolean {
   if (digit === "7") return true;
@@ -195,6 +204,7 @@ async function tryDispatchSms(params: {
   readonly body: string;
   readonly idemKey: string;
   readonly callSid?: string;
+  readonly anonId?: string | null;
   readonly ctx?: ExecutionContextLike;
   readonly log: (entry: TurnLog) => void;
 }): Promise<boolean> {
@@ -220,6 +230,37 @@ async function tryDispatchSms(params: {
     );
     if (sentCount > MAX_SMS_PER_CALL) {
       params.log({ cid: "sms_cap", stage: "consent", status: "fail_closed", ms: 0 });
+      return false;
+    }
+  }
+  const utcDate = new Date().toISOString().slice(0, 10);
+  const resolvedAnonId =
+    params.anonId ?? safeTryDeriveAnonId(params.to, params.env.ANON_ID_HMAC_KEY);
+  if (resolvedAnonId) {
+    const callerDailyLimit = resolvePositiveInt(
+      params.env.SMS_CALLER_DAILY_LIMIT,
+      DEFAULT_SMS_CALLER_DAILY_LIMIT,
+    );
+    const callerDailyCount = await params.store.incrementLockoutCounter(
+      `sms_caller_day:${resolvedAnonId}:${utcDate}`,
+      86400,
+    );
+    if (callerDailyCount > callerDailyLimit) {
+      params.log({ cid: "sms_caller_cap", stage: "consent", status: "fail_closed", ms: 0 });
+      return false;
+    }
+  }
+  if (params.env.DB) {
+    const smsDailyLimit = resolvePositiveInt(params.env.SMS_DAILY_LIMIT, DEFAULT_SMS_DAILY_LIMIT);
+    const smsQuota = createPersistentQuotaGovernor({
+      service: "sms_outbound",
+      dailyLimit: smsDailyLimit,
+      store: new D1QuotaStore(params.env.DB),
+    });
+    try {
+      await smsQuota.consume(1);
+    } catch {
+      params.log({ cid: "sms_quota", stage: "consent", status: "fail_closed", ms: 0 });
       return false;
     }
   }
