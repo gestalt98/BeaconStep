@@ -109,6 +109,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.TARGET_REF }}
+          fetch-depth: 0
 
       - name: Set up Node.js 22
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -151,26 +152,42 @@ jobs:
           OFFLINE_ONLY: "true"
         run: |
           set -euo pipefail
+          SUMMARY_FILE="${RUNNER_TEMP}/baseline-summary.txt"
+          rm -f "${SUMMARY_FILE}"
           npm run check:static
+          echo "check:static=PASS" >> "${SUMMARY_FILE}"
           if [ "${LANE}" = "qa" ]; then
             npm test
+            echo "vitest=PASS" >> "${SUMMARY_FILE}"
           elif [ "${LANE}" = "observability" ]; then
             node scripts/check-quota-health.mjs --fixture tests/fixtures/quota-ok.json
+            echo "quota-health=PASS" >> "${SUMMARY_FILE}"
           elif [ "${LANE}" = "deploy-verify" ]; then
             npm run build:worker:dry-run
+            echo "wrangler-dry-run=PASS" >> "${SUMMARY_FILE}"
           fi
 
       - name: Execute bounded AI Studio Interactions worker
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           AGENTS_SOURCE: ${{ steps.ingest.outputs.agents_source }}
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
         run: |
-          node scripts/ai-studio-sprint-worker.mjs \
-            --lane "${LANE}" \
-            --ref "${TARGET_REF}" \
-            --agents-source "${AGENTS_SOURCE}" \
-            --dry-run "${DRY_RUN}" \
+          ARGS=(
+            --lane "${LANE}"
+            --ref "${TARGET_REF}"
+            --agents-source "${AGENTS_SOURCE}"
+            --public-agents-dir "${RUNNER_TEMP}/public-agents"
+            --baseline-summary-file "${RUNNER_TEMP}/baseline-summary.txt"
+            --dry-run "${DRY_RUN}"
             --out-dir artifacts/ai-studio
+          )
+          if [ "${EVENT_NAME}" = "pull_request" ] && [ -n "${BASE_SHA}" ] && [ -n "${HEAD_SHA}" ]; then
+            ARGS+=(--diff-base "${BASE_SHA}" --diff-head "${HEAD_SHA}")
+          fi
+          node scripts/ai-studio-sprint-worker.mjs "${ARGS[@]}"
 
       - name: Upload AI Studio report artifacts
         if: always()
