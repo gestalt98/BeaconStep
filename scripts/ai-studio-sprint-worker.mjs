@@ -32,6 +32,50 @@ export function buildPublicWorkerPrompt({ lane, targetRef, agentsSource }) {
   ].join("\n");
 }
 
+function sanitizeText(raw, maxLen = 4000) {
+  return String(raw || "")
+    .replace(/[\u2013\u2014]/g, "-")
+    .replace(/(?:AIza|sk-|ghp_|gsk_)[A-Za-z0-9_-]{8,}/g, "[REDACTED]")
+    .trim()
+    .slice(0, maxLen);
+}
+
+function extractOutputText(interaction) {
+  if (!interaction || typeof interaction !== "object") return "";
+  if (typeof interaction.output_text === "string" && interaction.output_text.trim()) {
+    return sanitizeText(interaction.output_text);
+  }
+  if (Array.isArray(interaction.outputs)) {
+    const parts = [];
+    for (const item of interaction.outputs) {
+      if (item && typeof item.text === "string" && item.text.trim()) {
+        parts.push(item.text.trim());
+      } else if (item && Array.isArray(item.content)) {
+        for (const c of item.content) {
+          if (c && typeof c.text === "string" && c.text.trim()) {
+            parts.push(c.text.trim());
+          }
+        }
+      }
+    }
+    if (parts.length > 0) {
+      return sanitizeText(parts.join("\n\n"));
+    }
+  }
+  return "";
+}
+
+async function readSanitizedError(resp) {
+  try {
+    const text = await resp.text();
+    const parsed = JSON.parse(text);
+    const msg = parsed?.error?.message || parsed?.message || text;
+    return sanitizeText(msg, 300);
+  } catch {
+    return `HTTP ${resp.status}`;
+  }
+}
+
 async function runLiveInteraction({ apiKey, prompt, model, maxPollAttempts, pollIntervalMs }) {
   const createResp = await globalThis.fetch(INTERACTIONS_BASE_URL, {
     method: "POST",
@@ -42,16 +86,18 @@ async function runLiveInteraction({ apiKey, prompt, model, maxPollAttempts, poll
     body: JSON.stringify({
       agent: DEFAULT_AGENT,
       background: true,
+      store: true,
       input: prompt,
       agent_config: {
-        type: "dynamic",
+        type: "antigravity",
         model,
       },
     }),
   });
 
   if (!createResp.ok) {
-    throw new Error(`Interactions API create failed with HTTP ${createResp.status}`);
+    const detail = await readSanitizedError(createResp);
+    throw new Error(`Interactions API create failed with HTTP ${createResp.status}: ${detail}`);
   }
 
   const created = await createResp.json();
@@ -69,6 +115,7 @@ async function runLiveInteraction({ apiKey, prompt, model, maxPollAttempts, poll
         status: "pass",
         pollAttempts: attempt,
         summary: "AI Studio background interaction completed within bounded timeout.",
+        agentOutput: extractOutputText(latest),
       };
     }
     if (status === "failed" || status === "cancelled" || status === "error") {
@@ -77,6 +124,7 @@ async function runLiveInteraction({ apiKey, prompt, model, maxPollAttempts, poll
         status: "fail",
         pollAttempts: attempt,
         summary: `AI Studio background interaction ended with status '${status}'.`,
+        agentOutput: extractOutputText(latest),
       };
     }
     await sleep(pollIntervalMs);
@@ -87,7 +135,8 @@ async function runLiveInteraction({ apiKey, prompt, model, maxPollAttempts, poll
       },
     });
     if (!pollResp.ok) {
-      throw new Error(`Interactions API poll failed with HTTP ${pollResp.status}`);
+      const detail = await readSanitizedError(pollResp);
+      throw new Error(`Interactions API poll failed with HTTP ${pollResp.status}: ${detail}`);
     }
     latest = await pollResp.json();
   }
@@ -97,6 +146,7 @@ async function runLiveInteraction({ apiKey, prompt, model, maxPollAttempts, poll
     status: "timeout",
     pollAttempts: maxPollAttempts,
     summary: `AI Studio background interaction exceeded bounded poll cap (${maxPollAttempts} attempts).`,
+    agentOutput: extractOutputText(latest),
   };
 }
 
@@ -126,6 +176,7 @@ export async function runWorker({
       status: "pass",
       pollAttempts: 0,
       summary: `Deterministic dry-run completed for lane '${lane}' with $0 API spend (public/synthetic boundary verified).`,
+      agentOutput: "",
     };
   } else {
     execution = await runLiveInteraction({
@@ -152,6 +203,7 @@ export async function runWorker({
     status: execution.status,
     poll_attempts: execution.pollAttempts,
     summary: execution.summary,
+    agent_output: execution.agentOutput || "",
     started_at: startedAt,
     completed_at: new Date().toISOString(),
     notice:
@@ -174,6 +226,9 @@ export async function runWorker({
     `| Public Personas | \`${report.public_personas.join(", ")}\` |`,
     "",
     `**Summary:** ${report.summary}`,
+    ...(report.agent_output
+      ? ["", "### Advisory Findings (AI Studio Output)", "", report.agent_output]
+      : []),
     "",
     `> ${report.notice}`,
     "",
