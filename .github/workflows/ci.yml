@@ -10,28 +10,77 @@ permissions:
   contents: read
 
 jobs:
+  # Detect whether non-doc/non-markdown code files changed.
+  # Keeps required branch-protection check names (`test (3.11/3.12/3.13)`) green on docs-only PRs
+  # while skipping heavy builds, full test matrices, and Playwright Chromium runs.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Classify changed paths (code vs non-code)
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "${EVENT_NAME}" != "pull_request" ] || [ -z "${BASE_SHA}" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "Push event to main: running full CI pipeline."
+            exit 0
+          fi
+          CHANGED=$(git diff --name-only "${BASE_SHA}...${HEAD_SHA}")
+          if [ -z "${CHANGED}" ]; then
+            echo "code=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CODE_MATCH=$(echo "${CHANGED}" | grep -Ev '(^docs/|^\.agents/|^\.github/ISSUE_TEMPLATE/|^\.github/PULL_REQUEST_TEMPLATE\.md$|^LICENSE$|^\.gitleaksignore$|\.md$)' || true)
+          if [ -n "${CODE_MATCH}" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "Code/config changes detected; running full CI pipeline."
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+            echo "Non-code changes only; running fast hygiene path and skipping heavy build/test/Playwright jobs."
+          fi
+
   # Preserve matrix job names `test (3.11)`, `test (3.12)`, `test (3.13)` for branch protection (Ruling 12).
   test:
+    needs: [changes]
     runs-on: ubuntu-latest
     strategy:
       matrix:
         python-version: ["3.11", "3.12", "3.13"]
 
     steps:
+      - name: Skip Python suite on non-code-only PRs
+        if: needs.changes.outputs.code != 'true'
+        run: echo "Non-code change only; skipping Python unit suite."
+
       - name: Checkout repository
+        if: needs.changes.outputs.code == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Python ${{ matrix.python-version }}
+        if: needs.changes.outputs.code == 'true'
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
 
       - name: Run Python unit tests
+        if: needs.changes.outputs.code == 'true'
         env:
           PYTHONPATH: .:src
         run: python3 -m unittest discover -s tests -v
 
   quality-security-gates:
+    needs: [changes]
     runs-on: ubuntu-latest
     env:
       CI: "true"
@@ -73,28 +122,41 @@ jobs:
           node-version: "22"
           cache: "npm"
 
+      - name: Run zero-dash and 3-layer skill hygiene checks (fast path)
+        if: needs.changes.outputs.code != 'true'
+        run: |
+          node scripts/check-no-dashes.mjs
+          node scripts/check-three-layer-hygiene.mjs
+
       - name: Install dependencies
+        if: needs.changes.outputs.code == 'true'
         run: npm ci
 
       - name: Run static checks
+        if: needs.changes.outputs.code == 'true'
         run: npm run check:static
 
       - name: Run offline test suite
+        if: needs.changes.outputs.code == 'true'
         run: npm run test
 
       - name: Audit production dependencies
+        if: needs.changes.outputs.code == 'true'
         run: npm audit --omit=dev
 
       - name: Audit dev dependencies (high severity gate)
+        if: needs.changes.outputs.code == 'true'
         run: npm audit --audit-level=high
 
       - name: Verify quota health baseline
+        if: needs.changes.outputs.code == 'true'
         run: node scripts/check-quota-health.mjs --fixture tests/fixtures/quota-ok.json
 
       - name: Publish job step summary
         if: always()
         env:
           JOB_STATUS: ${{ job.status }}
+          CODE_CHANGED: ${{ needs.changes.outputs.code }}
         run: |
           SHORT_SHA="${GITHUB_SHA:0:7}"
           {
@@ -103,11 +165,14 @@ jobs:
             echo "| Field | Value |"
             echo "| --- | --- |"
             echo "| Commit | \`${SHORT_SHA}\` |"
+            echo "| Code Changed | \`${CODE_CHANGED}\` |"
             echo "| Mode | Offline-only (\`$0\` live API spend) |"
             echo "| Result | \`${JOB_STATUS}\` |"
           } >> "$GITHUB_STEP_SUMMARY"
 
   a11y-visual-gate:
+    needs: [changes]
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     env:
       CI: "true"
@@ -140,7 +205,7 @@ jobs:
         run: npm run test:playwright
 
   pr-summary:
-    needs: [test, quality-security-gates, a11y-visual-gate]
+    needs: [changes, test, quality-security-gates, a11y-visual-gate]
     if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     permissions:
@@ -151,20 +216,23 @@ jobs:
       - name: Post or update sticky PR status comment
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
+          CODE_CHANGED: ${{ needs.changes.outputs.code }}
           TEST_RESULT: ${{ needs.test.result }}
           QUALITY_RESULT: ${{ needs.quality-security-gates.result }}
           A11Y_RESULT: ${{ needs.a11y-visual-gate.result }}
         with:
           script: |
             const marker = "<!-- beaconstep-ci-summary -->";
+            const codeChanged = process.env.CODE_CHANGED !== "false";
             const testResult = process.env.TEST_RESULT || "unknown";
             const qualityResult = process.env.QUALITY_RESULT || "unknown";
             const a11yResult = process.env.A11Y_RESULT || "unknown";
+            const a11yOk = codeChanged ? a11yResult === "success" : (a11yResult === "skipped" || a11yResult === "success");
             const allPassed =
               testResult === "success" &&
               qualityResult === "success" &&
-              a11yResult === "success";
-            const overall = allPassed ? "PASS" : "FAIL";
+              a11yOk;
+            const overall = allPassed ? (codeChanged ? "PASS" : "PASS (Non-Code Fast Path)") : "FAIL";
             const shortSha = context.payload.pull_request.head.sha.slice(0, 7);
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const body = [
