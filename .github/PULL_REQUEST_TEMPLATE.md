@@ -22,4 +22,5 @@ Paste reproducible verification results tied to the latest commit SHA (never bar
 - [ ] Zero unresolved `Critical` or `Required` findings from 5-axis review
 - [ ] Zero em-dashes, zero en-dashes, zero real PII, zero secrets, zero private context overlays, and zero internal document URLs
 - [ ] Offline-first `$0` lock preserved (zero automated live external API calls in CI; zero skipped critical safety checks)
+- [ ] Cloud QA (`qa:cloud` / `ai-studio-sprint-gate.yml`, if triggered): artifact summary reviewed as an **advisory signal only**; final merge/compliance sign-off completed via local `agy` private-context review
 - [ ] Advisory: updated `docs/sprint-status.md` (if a task or stop/go checkpoint transitioned)
