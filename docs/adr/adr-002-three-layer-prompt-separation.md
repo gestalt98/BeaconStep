@@ -49,7 +49,7 @@ All 9 tracked public skills were audited on December 26, 2026:
 | `.agents/skills/belen/SKILL.md` | `[WARM_HANDOFF_TARGET_E164]` | Runtime Worker secret (`WARM_HANDOFF_TARGET_E164`, Layer 1) |
 | `.agents/skills/belen/SKILL.md` | `STATIC_IVR_ONLY="true"`, `ivr_only=false` | Worker TypeScript & `wrangler.toml` routing (Layer 1) |
 | `.agents/skills/belen/SKILL.md` | `Cloudflare KV` compiler reference | Worker secret `BELEN_COMPILED_PROMPT` (Ruling `S4-7`, Layer 1) |
-| `.agents/skills/jackie/SKILL.md` | `[FOUNDER_NAME]`, `[INITIATIVE_NAME]`, `[PILOT_REGION]` | Timeless plain-English wording (Layer 3) + private overlay in `BeaconStep-private` |
+| `.agents/skills/beaconstep-jackie/SKILL.md` | `[FOUNDER_NAME]`, `[INITIATIVE_NAME]`, `[PILOT_REGION]` | Timeless plain-English wording (Layer 3) + private overlay in `BeaconStep-private` |
 
 ---
 

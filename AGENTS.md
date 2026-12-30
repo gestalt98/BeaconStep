@@ -27,7 +27,7 @@ All public skills live under `.agents/skills/<skill-name>/SKILL.md`:
 - `beaconstep-qa-evals`: deterministic offline unit/E2E, UPL/consent/PII evals
 - `beaconstep-devops-deploy`: SHA-pinned CI/CD, IaC, immutable deploys, 5-min rollback
 - `belen`: bilingual EN/ES voice persona and prompt-compiler contract
-- `jackie`: constituent voice, PR framing, post-modern institutional art direction
+- `beaconstep-jackie`: constituent voice, PR framing, post-modern institutional art direction
 
 Private context mirrors stay outside the repo in `~/.gemini/config/skills/<skill-name>/references/private-context.md`.
 
