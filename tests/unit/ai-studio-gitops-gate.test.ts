@@ -3,7 +3,12 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { evaluateDiffPaths, verifyPublicAgentsDir } from "../../scripts/ai-studio-path-guard.mjs";
-import { runWorker } from "../../scripts/ai-studio-sprint-worker.mjs";
+import {
+  buildPublicWorkerPrompt,
+  extractOutputText,
+  loadPublicSkillExcerpts,
+  runWorker,
+} from "../../scripts/ai-studio-sprint-worker.mjs";
 
 const tempDirs: string[] = [];
 
@@ -109,5 +114,46 @@ describe("AI Studio sprint worker dry-run", () => {
       expect(mdText).not.toMatch(/[\u2013\u2014]/);
       expect(mdText).toContain("advisory-only");
     }
+  });
+
+  it("loads public SKILL.md excerpts and packs them into the prompt without private overlays", () => {
+    const root = makeTempDir("beaconstep-skill-pack-");
+    mkdirSync(path.join(root, "agents", "public", "skills", "beaconstep-qa-evals"), { recursive: true });
+    mkdirSync(path.join(root, "agents", "public", "skills", "lead-swe"), { recursive: true });
+    writeFileSync(
+      path.join(root, "agents", "public", "skills", "beaconstep-qa-evals", "SKILL.md"),
+      "# beaconstep-qa-evals\nRun deterministic offline tests.\n",
+      "utf8",
+    );
+    writeFileSync(
+      path.join(root, "agents", "public", "skills", "lead-swe", "SKILL.md"),
+      "# lead-swe\nFive-axis review gate.\n",
+      "utf8",
+    );
+
+    const excerpts = loadPublicSkillExcerpts(root, "qa");
+    expect(excerpts).toHaveLength(2);
+    const prompt = buildPublicWorkerPrompt({
+      lane: "qa",
+      targetRef: "synthetic-sha",
+      agentsSource: "local-public-skills",
+      skillExcerpts: excerpts,
+      baselineSummary: "check:static=PASS\nvitest=PASS",
+    });
+    expect(prompt).toContain("beaconstep-qa-evals");
+    expect(prompt).toContain("Five-axis review gate.");
+    expect(prompt).toContain("vitest=PASS");
+  });
+
+  it("extracts and sanitizes prose from nested v1beta interaction outputs", () => {
+    const text = extractOutputText({
+      outputs: [
+        {
+          parts: [{ text: "Critical: None\u2014clean diff. Required: None." }],
+        },
+      ],
+    });
+    expect(text).toBe("Critical: None-clean diff. Required: None.");
+    expect(text).not.toMatch(/[\u2013\u2014]/);
   });
 });

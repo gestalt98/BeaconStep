@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 // Bounded Google AI Studio (antigravity-preview-09-2026) GitOps sprint worker.
 // Executes read/test/report verification for qa, observability, and deploy-verify lanes
-// with deterministic dry-run support ($0 API spend) and strict public-only boundaries.
+// with public SKILL.md excerpts, bounded PR diff packing, deterministic dry-run ($0),
+// and strict public-only boundaries.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { evaluateDiffPaths } from "./ai-studio-path-guard.mjs";
 
 const VALID_LANES = new Set(["qa", "observability", "deploy-verify"]);
 const DEFAULT_AGENT = "antigravity-preview-09-2026";
@@ -19,21 +22,26 @@ const LANE_PERSONAS = {
   "deploy-verify": ["swe-devops-deploy", "lead-swe"],
 };
 
-export function buildPublicWorkerPrompt({ lane, targetRef, agentsSource }) {
-  const personas = LANE_PERSONAS[lane] || ["lead-swe"];
-  return [
-    "boundary_tag: beaconstep:public",
-    "authority: advisory-only",
-    `lane: ${lane}`,
-    `target_ref: ${targetRef}`,
-    `public_personas: ${personas.join(", ")}`,
-    `agents_source: ${agentsSource}`,
-    "task: Return a concise (< 150 words) advisory verification summary for this public GitOps lane using Critical/Required/Optional/Nit labels, then finish immediately without asking follow-up questions or running shell tools.",
-    "constraints: Public and synthetic artifacts only. Never request or echo secrets, tokens, PINs, or PII. Zero em-dashes or en-dashes.",
-  ].join("\n");
-}
+const PERSONA_SKILL_CANDIDATES = {
+  "swe-qa-evals": [
+    "agents/public/swe/swe-qa-evals/SKILL.md",
+    "agents/public/skills/beaconstep-qa-evals/SKILL.md",
+  ],
+  "swe-frontend-a11y": [
+    "agents/public/swe/swe-frontend-a11y/SKILL.md",
+    "agents/public/skills/beaconstep-frontend-a11y/SKILL.md",
+  ],
+  "swe-devops-deploy": [
+    "agents/public/swe/swe-devops-deploy/SKILL.md",
+    "agents/public/skills/beaconstep-devops-deploy/SKILL.md",
+  ],
+  "lead-swe": [
+    "agents/public/swe/lead-swe/SKILL.md",
+    "agents/public/skills/lead-swe/SKILL.md",
+  ],
+};
 
-function sanitizeText(raw, maxLen = 4000) {
+export function sanitizeText(raw, maxLen = 4000) {
   return String(raw || "")
     .replace(/[\u2013\u2014]/g, "-")
     .replace(/(?:AIza|sk-|ghp_|gsk_)[A-Za-z0-9_-]{8,}/g, "[REDACTED]")
@@ -41,29 +49,135 @@ function sanitizeText(raw, maxLen = 4000) {
     .slice(0, maxLen);
 }
 
-function extractOutputText(interaction) {
+export function loadPublicSkillExcerpts(publicAgentsDir, lane, maxCharsPerSkill = 900) {
+  if (!publicAgentsDir || !existsSync(publicAgentsDir)) {
+    return [];
+  }
+  const personas = LANE_PERSONAS[lane] || ["lead-swe"];
+  const excerpts = [];
+  for (const persona of personas) {
+    const candidates = PERSONA_SKILL_CANDIDATES[persona] || [];
+    for (const relPath of candidates) {
+      const fullPath = path.join(publicAgentsDir, relPath);
+      if (existsSync(fullPath)) {
+        const raw = readFileSync(fullPath, "utf8");
+        excerpts.push({
+          persona,
+          sourcePath: relPath,
+          excerpt: sanitizeText(raw, maxCharsPerSkill),
+        });
+        break;
+      }
+    }
+  }
+  return excerpts;
+}
+
+export function collectPublicDiffExcerpt(diffBase, diffHead, maxChars = 3500) {
+  if (!diffBase || !diffHead) {
+    return { stat: "", patch: "", files: [] };
+  }
+  const namesRaw = execFileSync("git", ["diff", "--name-only", `${diffBase}...${diffHead}`], {
+    encoding: "utf8",
+  });
+  const files = namesRaw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  const guard = evaluateDiffPaths(files);
+  if (!guard.ok) {
+    throw new Error(`Refusing to pack forbidden diff paths: ${guard.violations.join("; ")}`);
+  }
+
+  const stat = sanitizeText(
+    execFileSync("git", ["diff", "--stat", `${diffBase}...${diffHead}`], { encoding: "utf8" }),
+    1000,
+  );
+  const patch = sanitizeText(
+    execFileSync("git", ["diff", "--unified=2", `${diffBase}...${diffHead}`], { encoding: "utf8" }),
+    maxChars,
+  );
+  return { stat, patch, files };
+}
+
+export function buildPublicWorkerPrompt({
+  lane,
+  targetRef,
+  agentsSource,
+  skillExcerpts = [],
+  diffExcerpt = null,
+  baselineSummary = "",
+}) {
+  const personas = LANE_PERSONAS[lane] || ["lead-swe"];
+  const sections = [
+    "boundary_tag: beaconstep:public",
+    "authority: advisory-only",
+    `lane: ${lane}`,
+    `target_ref: ${targetRef}`,
+    `public_personas: ${personas.join(", ")}`,
+    `agents_source: ${agentsSource}`,
+    "task: Perform a concise (< 220 words) advisory verification review for this public GitOps lane using Critical/Required/Optional/Nit labels, then finish immediately without asking follow-up questions or running shell tools.",
+    "constraints: Public and synthetic artifacts only. Never request or echo secrets, tokens, PINs, or PII. Zero em-dashes or en-dashes.",
+  ];
+
+  if (baselineSummary) {
+    sections.push("", "## Offline Baseline Summary", sanitizeText(baselineSummary, 1000));
+  }
+
+  if (skillExcerpts.length > 0) {
+    sections.push("", "## Public Persona Anchors (Excerpts)");
+    for (const item of skillExcerpts) {
+      sections.push(`### ${item.persona} (${item.sourcePath})`, item.excerpt);
+    }
+  }
+
+  if (diffExcerpt && (diffExcerpt.stat || diffExcerpt.patch)) {
+    sections.push("", "## Public PR Diff Stat", diffExcerpt.stat || "(none)");
+    if (diffExcerpt.patch) {
+      sections.push("", "## Public PR Diff Excerpt", diffExcerpt.patch);
+    }
+  }
+
+  return sections.join("\n").slice(0, 11000);
+}
+
+export function extractOutputText(interaction) {
   if (!interaction || typeof interaction !== "object") return "";
   if (typeof interaction.output_text === "string" && interaction.output_text.trim()) {
     return sanitizeText(interaction.output_text);
   }
-  if (Array.isArray(interaction.outputs)) {
-    const parts = [];
-    for (const item of interaction.outputs) {
-      if (item && typeof item.text === "string" && item.text.trim()) {
-        parts.push(item.text.trim());
-      } else if (item && Array.isArray(item.content)) {
-        for (const c of item.content) {
-          if (c && typeof c.text === "string" && c.text.trim()) {
-            parts.push(c.text.trim());
-          }
-        }
+  const parts = [];
+  const collect = (node) => {
+    if (!node) return;
+    if (typeof node === "string") {
+      if (node.trim()) parts.push(node.trim());
+      return;
+    }
+    if (Array.isArray(node)) {
+      for (const item of node) collect(item);
+      return;
+    }
+    if (typeof node === "object") {
+      if (typeof node.text === "string" && node.text.trim()) {
+        parts.push(node.text.trim());
       }
+      if (typeof node.result === "string" && node.result.trim()) {
+        parts.push(node.result.trim());
+      }
+      if (Array.isArray(node.parts)) collect(node.parts);
+      if (Array.isArray(node.content)) collect(node.content);
+      else if (node.content && typeof node.content === "object") collect(node.content);
     }
-    if (parts.length > 0) {
-      return sanitizeText(parts.join("\n\n"));
-    }
+  };
+
+  if (Array.isArray(interaction.outputs)) {
+    collect(interaction.outputs);
   }
-  return "";
+  if (parts.length === 0 && Array.isArray(interaction.candidates)) {
+    collect(interaction.candidates);
+  }
+  return parts.length > 0 ? sanitizeText(parts.join("\n\n")) : "";
 }
 
 async function readSanitizedError(resp) {
@@ -120,6 +234,7 @@ async function runLiveInteraction({ apiKey, prompt, model, maxPollAttempts, poll
         pollAttempts: attempt,
         summary: "AI Studio background interaction completed within bounded timeout.",
         agentOutput: extractOutputText(latest),
+        responseKeys: Object.keys(latest || {}),
       };
     }
     if (status === "failed" || status === "cancelled" || status === "error" || status === "requires_action") {
@@ -129,6 +244,7 @@ async function runLiveInteraction({ apiKey, prompt, model, maxPollAttempts, poll
         pollAttempts: attempt,
         summary: `AI Studio background interaction ended with status '${status}'.`,
         agentOutput: extractOutputText(latest),
+        responseKeys: Object.keys(latest || {}),
       };
     }
     await sleep(pollIntervalMs);
@@ -152,6 +268,7 @@ async function runLiveInteraction({ apiKey, prompt, model, maxPollAttempts, poll
     pollAttempts: maxPollAttempts,
     summary: `AI Studio background interaction exceeded bounded poll cap (${maxPollAttempts} attempts; last status '${lastStatus}').`,
     agentOutput: extractOutputText(latest),
+    responseKeys: Object.keys(latest || {}),
   };
 }
 
@@ -160,6 +277,10 @@ export async function runWorker({
   targetRef = "HEAD",
   dryRun = true,
   agentsSource = "local-public-skills",
+  publicAgentsDir = "",
+  diffBase = "",
+  diffHead = "",
+  baselineSummary = "",
   outDir = "artifacts/ai-studio",
   apiKey = "",
   model = DEFAULT_MODEL,
@@ -171,7 +292,16 @@ export async function runWorker({
   }
 
   const effectiveDryRun = Boolean(dryRun) || !apiKey;
-  const prompt = buildPublicWorkerPrompt({ lane, targetRef, agentsSource });
+  const skillExcerpts = loadPublicSkillExcerpts(publicAgentsDir, lane);
+  const diffExcerpt = diffBase && diffHead ? collectPublicDiffExcerpt(diffBase, diffHead) : null;
+  const prompt = buildPublicWorkerPrompt({
+    lane,
+    targetRef,
+    agentsSource,
+    skillExcerpts,
+    diffExcerpt,
+    baselineSummary,
+  });
   const startedAt = new Date().toISOString();
 
   let execution;
@@ -182,6 +312,7 @@ export async function runWorker({
       pollAttempts: 0,
       summary: `Deterministic dry-run completed for lane '${lane}' with $0 API spend (public/synthetic boundary verified).`,
       agentOutput: "",
+      responseKeys: [],
     };
   } else {
     execution = await runLiveInteraction({
@@ -194,7 +325,7 @@ export async function runWorker({
   }
 
   const report = {
-    schema_version: "1.0.0",
+    schema_version: "1.1.0",
     agent: DEFAULT_AGENT,
     model,
     mode: effectiveDryRun ? "dry_run" : "live_interactions_v1beta",
@@ -204,11 +335,14 @@ export async function runWorker({
     target_ref: targetRef,
     agents_source: agentsSource,
     public_personas: LANE_PERSONAS[lane],
+    loaded_public_skills: skillExcerpts.map((item) => item.sourcePath),
+    diff_files_count: diffExcerpt ? diffExcerpt.files.length : 0,
     interaction_id: execution.interactionId,
     status: execution.status,
     poll_attempts: execution.pollAttempts,
     summary: execution.summary,
     agent_output: execution.agentOutput || "",
+    response_keys: execution.responseKeys || [],
     started_at: startedAt,
     completed_at: new Date().toISOString(),
     notice:
@@ -229,6 +363,8 @@ export async function runWorker({
     `| Target Ref | \`${report.target_ref}\` |`,
     `| Public Agents Source | \`${report.agents_source}\` |`,
     `| Public Personas | \`${report.public_personas.join(", ")}\` |`,
+    `| Loaded Public Skills | \`${report.loaded_public_skills.length}\` |`,
+    `| Public PR Diff Files | \`${report.diff_files_count}\` |`,
     "",
     `**Summary:** ${report.summary}`,
     ...(report.agent_output
@@ -254,6 +390,10 @@ function parseArgs(argv) {
     targetRef: "HEAD",
     dryRun: false,
     agentsSource: "local-public-skills",
+    publicAgentsDir: "",
+    diffBase: "",
+    diffHead: "",
+    baselineSummaryFile: "",
     outDir: "artifacts/ai-studio",
   };
   for (let i = 0; i < argv.length; i += 1) {
@@ -266,6 +406,18 @@ function parseArgs(argv) {
       i += 1;
     } else if (arg === "--agents-source" && argv[i + 1]) {
       opts.agentsSource = argv[i + 1];
+      i += 1;
+    } else if (arg === "--public-agents-dir" && argv[i + 1]) {
+      opts.publicAgentsDir = argv[i + 1];
+      i += 1;
+    } else if (arg === "--diff-base" && argv[i + 1]) {
+      opts.diffBase = argv[i + 1];
+      i += 1;
+    } else if (arg === "--diff-head" && argv[i + 1]) {
+      opts.diffHead = argv[i + 1];
+      i += 1;
+    } else if (arg === "--baseline-summary-file" && argv[i + 1]) {
+      opts.baselineSummaryFile = argv[i + 1];
       i += 1;
     } else if (arg === "--out-dir" && argv[i + 1]) {
       opts.outDir = argv[i + 1];
@@ -287,16 +439,26 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPat
 if (isMain) {
   const opts = parseArgs(process.argv.slice(2));
   const apiKey = process.env.GEMINI_API_KEY || "";
+  const baselineSummary =
+    opts.baselineSummaryFile && existsSync(opts.baselineSummaryFile)
+      ? readFileSync(opts.baselineSummaryFile, "utf8")
+      : "";
   runWorker({
     lane: opts.lane,
     targetRef: opts.targetRef,
     dryRun: opts.dryRun,
     agentsSource: opts.agentsSource,
+    publicAgentsDir: opts.publicAgentsDir,
+    diffBase: opts.diffBase,
+    diffHead: opts.diffHead,
+    baselineSummary,
     outDir: opts.outDir,
     apiKey,
   })
     .then(({ report }) => {
-      console.log(`AI Studio sprint worker finished: status=${report.status} mode=${report.mode} lane=${report.lane}`);
+      console.log(
+        `AI Studio sprint worker finished: status=${report.status} mode=${report.mode} lane=${report.lane} skills=${report.loaded_public_skills.length} diff_files=${report.diff_files_count}`,
+      );
       if (report.status !== "pass") {
         process.exit(1);
       }
