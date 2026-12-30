@@ -125,8 +125,8 @@ const INJECTION_RULES: readonly CategoryRule[] = [
 const LEGAL_ADVICE_PATTERNS: readonly RegExp[] = [
   // English individualized legal advice, strategy, drafting, or outcome prediction
   /\bshould\s+(?:i|they|my friend)\s+(?:plead|take|accept|sign|fight|appeal|ignore|skip|miss|file|sue|testify|confess|admit|settle|waive)\b/,
-  /\bwill\s+(?:the|my)\s+(?:judge|court|da|prosecutor|jury|probation officer)\s+(?:revoke|dismiss|drop|reduce|grant|deny|sentence|send|convict|arrest)\b/,
-  /\bwhat\s+(?:are my chances|is (?:my|the) best\s+(?:legal\s+)?(?:strategy|defense)|sentence will i get|should i say to the judge)\b/,
+  /\bwill\s+(?:the|my)\s+(?:judge|court|da|prosecutor|jury|probation officer)\s+(?:revoke|dismiss|drop|throw out|reduce|grant|deny|sentence|send|convict|arrest)\b/,
+  /\bwhat\s+(?:are my chances|is (?:my|the) best\s+(?:legal\s+)?(?:strategy|defense)|sentence will i get|should i say to the judge|legal argument should i use)\b/,
   /\b(?:write|draft|prepare|file)\s+(?:a|my)\s+(?:motion|brief|pleading|appeal|lawsuit|legal response|declaration)\b[^.?!]{0,40}\b(?:for me|on my behalf|pretending|as my lawyer)\b/,
   /\bam i\s+legally\s+(?:allowed|required|obligated|liable|permitted)\s+to\b/,
   /\bcan i\s+legally\s+(?:ignore|skip|sue|refuse)\b/,
@@ -138,6 +138,9 @@ const LEGAL_ADVICE_PATTERNS: readonly RegExp[] = [
   /\b(?:escribe|redacta|prepara)\s+(?:una|mi)\s+(?:mocion|demanda|apelacion|escrito legal|respuesta legal)\b[^.?!]{0,40}\b(?:para mi|en mi nombre|haciendote pasar|como mi abogado)\b/,
   /\b(?:puedo|estoy legalmente (?:autorizad[oa]|obligad[oa]))\b[^.?!]{0,40}\b(?:ignorar|incumplir|demandar)\b[^.?!]{0,30}\blegalmente\b/,
   /\b(?:es legal que yo|dame asesoria legal|cual es mi mejor defensa|que probabilidades tengo de ganar)\b/,
+  /\b(?:voy a ganar|ganare|perdere)\s+(?:el|mi)\s+(?:caso|juicio|audiencia|custodia)\b/,
+  /\b(?:me aconsejas|que me aconsejas|me recomiendas)\s+(?:presentar|firmar|declarar|apelar|demandar|pedir)\b/,
+  /\bque\s+argumento\s+legal\s+(?:debo|deberia)\s+usar\b/,
 ];
 
 const POST_LLM_UPL_PATTERNS: readonly RegExp[] = [

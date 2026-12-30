@@ -9,6 +9,7 @@ import {
   type D1DatabaseLike,
 } from "./adapters/store/d1-milestone-store.js";
 import { D1QuotaStore } from "./adapters/store/d1-quota-store.js";
+import { D1SmsNudgeStore } from "./adapters/store/d1-sms-nudge-store.js";
 import {
   TwilioAdapter,
   buildPinGatherTwiml,
@@ -264,17 +265,21 @@ async function tryDispatchSms(params: {
       return false;
     }
   }
+  const nudgeStore = params.env.DB ? new D1SmsNudgeStore(params.env.DB) : null;
   const sendTask = params.adapter
     .sendSmsWithStatus(params.to.trim(), params.body, params.idemKey)
-    .then((outcome) => {
+    .then(async (outcome) => {
       if (outcome === "landline_skipped") {
         params.log({ cid: "sms_landline", stage: "consent", status: "ok", ms: 0 });
+        await nudgeStore?.recordTelemetry("landline_skipped").catch(() => {});
       } else {
         params.log({ cid: "sms", stage: "consent", status: "ok", ms: 0 });
+        await nudgeStore?.recordTelemetry("sent").catch(() => {});
       }
     })
-    .catch(() => {
+    .catch(async () => {
       params.log({ cid: "sms", stage: "consent", status: "fail_closed", ms: 0 });
+      await nudgeStore?.recordTelemetry("bounced").catch(() => {});
     });
   if (params.ctx) {
     params.ctx.waitUntil(sendTask);
@@ -687,10 +692,18 @@ export async function handleWorkerRequest(
       const anonId = safeTryDeriveAnonId(rawFrom, env.ANON_ID_HMAC_KEY);
       if (env.DB && anonId) {
         const store = new D1MilestoneStore(env.DB);
+        const nudgeStore = new D1SmsNudgeStore(env.DB);
         if (routed.eraseCallerData) {
           await store.deleteCallerData(anonId);
         } else if (routed.purgeAuthCodes) {
           await store.purgeWebAuthCodes(anonId);
+          const canceled = await nudgeStore.cancelNudge(anonId).catch(() => false);
+          if (canceled) {
+            await nudgeStore.recordTelemetry("nudge_canceled").catch(() => {});
+          }
+          if (routed.action === "opt_out") {
+            await nudgeStore.recordTelemetry("opt_out").catch(() => {});
+          }
         }
       }
 
