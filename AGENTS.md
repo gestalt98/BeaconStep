@@ -39,4 +39,8 @@ Private context mirrors stay outside the repo in `~/.gemini/config/skills/<skill
   - `node scripts/check-no-dashes.mjs`
   - `scripts/check-public-hygiene.sh`
   - `tsc --noEmit` / lint / `npm audit --omit=dev` / deterministic offline tests (0 skipped critical checks)
+- **Cloud QA Worker Contract (`qa:cloud` / `workflow_dispatch`):**
+  - `.github/workflows/ai-studio-sprint-gate.yml` dispatches Google AI Studio (`antigravity-preview-09-2026`, `v1beta`) on PRs labeled `qa:cloud` (or `ready_for_review`) and via `workflow_dispatch` (`target_ref`, `lane` in `qa`, `observability`, `deploy-verify`).
+  - Cloud worker inputs are strictly public/synthetic only (`agents/public/` sparse/shallow checkout with `.git` stripped; fail-closed path and Gitleaks secret guards).
+  - Cloud QA outputs are **advisory signals only** until verified against private policy by local `agy` (`Orchestrator` / `/swarm`). Deployment actuation remains isolated behind GitHub Environment approval gates (`staging` / `production`). See `docs/SPRINT_POLICY.md`.
 - **Exception Format:** `Ruling: <decision and expiration> | Why: <rationale> | Cost if wrong: <rework or risk scope>`
