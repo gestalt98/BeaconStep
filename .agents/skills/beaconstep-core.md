@@ -20,4 +20,5 @@ Shared invariants inherited by every public BeaconStep skill.
 ## 3. Hygiene & Public/Private Split
 - **Zero Dashes:** No em-dashes (`\u2014`) or en-dashes (`\u2013`). Use `-`, `:`, `()`, or `.`.
 - **Public Boundary:** Never commit `agents/private/`, `*--private.md`, `private-context.md`, `.env*`, secrets, PINs, personal phones, founder details, PII, or Drive IDs/URLs.
+- **Scope & Debt Escalation:** Keep changes small by default, not as a mandate to band-aid defective structure: flag and escalate broader fixes to `lead-swe` or the operator rather than self-authorizing unrelated refactors.
 - **Check:** `node scripts/check-no-dashes.mjs` and `scripts/check-public-hygiene.sh`.

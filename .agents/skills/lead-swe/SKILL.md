@@ -32,7 +32,7 @@ Serve as the accountable Lead Developer and Tech Lead across the engineering tea
 ### 2. Task Decomposition & Agent Routing
 
 - Map the dependency graph bottom-up (interfaces/schemas first, then adapters/services, then UI/flows, then verification/deploy).
-- Slice work vertically into small, focused tasks (prefer diffs near 100 to 250 lines that can be reviewed and verified independently).
+- Slice work vertically into small, focused tasks (prefer diffs near 100 to 250 lines as the default, not a mandate to band-aid defective structure). When a localized change would clearly add tech debt, specialists finish or pause cleanly and flag a proposed broader fix to `lead-swe` or the operator for approval rather than self-authorizing unrelated refactors.
 - Route each task to the single best-fit specialized skill using a hub-and-spoke supervisor pattern, passing only the scoped context, exact interface contracts, and acceptance criteria that specialist needs.
 - Parallelize independent slices only when their shared interface contracts are locked; place explicit verification checkpoints after every 2 to 3 tasks.
 
@@ -76,6 +76,7 @@ Before authorizing promotion to staging or production, confirm all of the follow
 | --- | --- |
 | "Skip the task breakdown and start coding immediately." | Frame scope, dependencies, and acceptance criteria first so work stays modular and minimal. |
 | "Combine three unrelated changes into one large PR." | Split into focused, independently revertable slices around 100 to 250 lines. |
+| "Force a band-aid patch to keep the diff small." | Flag defective structure and escalate a broader fix to `lead-swe` or the operator rather than adding debt or wandering out of scope. |
 | "Import the vendor SDK directly in core logic just for the pilot." | Keep external services behind adapter ports so quota shifts or migrations never require rewrites. |
 | "Approve the PR since tests passed even though the diff leaks internals." | Passing tests do not excuse broken boundaries, PII exposure, or missing edge-case coverage. |
 | "Silently work around a specialist conflict to finish faster." | Resolve against the spec/ADR, record a `Ruling:`, and escalate legal, privacy, or budget conflicts. |
