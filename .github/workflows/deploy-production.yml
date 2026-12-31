@@ -68,8 +68,10 @@ jobs:
           npm audit --omit=dev
           npm audit --audit-level=high
 
-      - name: Validate production Worker bundle (dry-run)
-        run: npx wrangler deploy --dry-run
+      - name: Validate production Worker bundle (dry-run) and SMS deploy guard
+        run: |
+          node scripts/check-sms-deploy-guard.mjs --env production --dry-run
+          npx wrangler deploy --dry-run
 
   deploy-redactor-prod:
     needs: [validate-production-release]
@@ -197,12 +199,18 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Guard against placeholder production D1 database_id
+      - name: Guard against placeholder production D1 database_id and unprovisioned SMS secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if grep -A 5 'database_name = "beaconstep-milestones"' wrangler.toml | grep -q '00000000-0000-0000-0000-000000000000'; then
             echo "ERROR: Production D1 database_id in wrangler.toml is still placeholder UUID."
             exit 1
           fi
+          npx wrangler secret list --format json > /tmp/prod-secrets.json
+          node scripts/check-sms-deploy-guard.mjs --env production --secrets-json /tmp/prod-secrets.json
+          rm -f /tmp/prod-secrets.json
 
       - name: Pre-migration D1 export backup (minimized non-PII tables)
         env:

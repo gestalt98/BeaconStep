@@ -1,14 +1,14 @@
-# BeaconStep Sprint 7 Status Board (Sanitized)
+# BeaconStep Sprint 8 Status Board (Sanitized)
 
-- **Milestone:** `Sprint 7 / Live SMS Activation, Verified Sonoma Schedules & Unified Auth` (`#6`)
-- **Plan Baseline:** Sprint 7 Wave 0 Baseline (`28` unconditional pts across `12` engineering tasks + `1` human gate `#187`; `2` conditional pts for `#174` gated on `#60`), aligned to Shark Sprint 7 Single-PIN Risk Review (`ADR-003`, Rulings `S7-1..S7-4`)
-- **Prior Baseline:** Sprint 6 **COMPLETE & SIGNED OFF** ([sprint-06-signoff.md](releases/sprint-06-signoff.md), `main` at `4003b07`, `28` pts, `$0.00` actual spend, `698,301` total / `40,265` uncached tokens per pt)
-- **Token-Burn Forecast (S5+S6 2-Sprint Rolling Baseline: `773,576` total / `41,025` uncached per pt):** `~21.7M` total tokens / `~1.15M` uncached tokens (`28` unconditional pts; `~23.2M` / `~1.23M` including conditional `#174`)
-- **Governance Active:** Covenants v1.3+ (`docs/governance/covenants.md`, longitudinal multi-sprint table), Agent GitOps Policy v1.3+ (`#154` wave resets & model pinning), ADR-001 + Addenda v2..v4, ADR-002, ADR-003 (Single-PIN & Unified Auth), Rulings `S7-1..S7-4`
-- **Budget Lock:** `$0` unapproved spend, `$0` overages, `$0` paid API spend; sole human-owner-approved exception carried (`Ruling S4-5`): `<= $25` one-time + `$2/mo` Sole Proprietor A2P 10DLC vetting on existing `707` DID (`#60`); enterprise ZDR stays `enabled: false` pending `#7`
-- **Held / Tracked Backlog:** `#7` (ZDR/carrier credits), `#60` (external A2P 10DLC), `#65` (fiscal sponsor shield), `#210` (pre-onboarding CA counsel sign-off on 20-person Tester Acknowledgment), SMS Roadmap `#159` (S9), `#160` (S10)
-- **Sprint State:** **`SPRINT 7 COMPLETE & SIGNED OFF (ALL 4 WAVES CLEARED, STAGING & PRODUCTION LIVE ON 0005+0006, 28/28 UNCONDITIONAL PTS)`**
-- **Last Updated:** December 27, 2026
+- **Milestone:** `Sprint 8 / Live SMS Activation & Pre-Pilot Launch Hardening` (`#7`)
+- **Plan Baseline:** [sprint-08-plan.md](releases/sprint-08-plan.md) (`23` unconditional pts across `9` engineering tasks + `1` human gate `#60`; `4` conditional live-SMS pts for `#174` gated on `#60`), aligned to Rulings `S8-1..S8-2`
+- **Prior Baseline:** Sprint 7 **COMPLETE & SIGNED OFF** ([sprint-07-signoff.md](releases/sprint-07-signoff.md), `28` unconditional pts, `$0.00` actual spend)
+- **Sprint 8 Actual Token Calibration (`scripts/report-sprint-tokens.mjs`, `77` turns, `23` pts):** `11.2M` total / `0.54M` uncached (`486,335` total / `23,361` uncached per pt, `96.0%` cache hit, `-30.5%` under total forecast)
+- **Governance Active:** Covenants v1.3+ (`docs/governance/covenants.md`), Agent GitOps Policy v1.3+ (`#154`), `docs/SPRINT_POLICY.md` (GitHub canonical + advisory `qa:cloud`), ADR-001..ADR-004, Rulings `S8-1..S8-2`
+- **Budget Lock:** `$0` unapproved spend, `$0` overages, `$0` paid API spend; sole carried exception (`Ruling S4-5`) for `#60`; enterprise ZDR stays `enabled: false` pending `#7`
+- **Held / Tracked Backlog:** `#7` (ZDR/carrier credits), `#60` (Twilio campaign **In Review**), `#65` (fiscal sponsor shield), `#210` (pre-onboarding CA counsel sign-off), `#174` (Wave 2 turnkey live SMS flip gated on `#60`), Sprint 9 `ADR-004` Stage 2A (`#232..#235`, migration `0008`), Sprint 10 Stage 2B (`#236..#237`, `#160`, `#240`, `#241`)
+- **Sprint State:** **`SPRINT 8 UNCONDITIONAL SCOPE COMPLETE & SIGNED OFF (23/23 PTS; #60 TWILIO IN REVIEW; #174 TURNKEY-READY)`**
+- **Last Updated:** December 30, 2026
 
 ---
 
@@ -16,27 +16,26 @@
 
 | Gate | Scope | Status |
 | --- | --- | --- |
-| `CP-S7-0` | Wave 0: `S7-ARCH-01` (`ADR-003`, Rulings `S7-1..S7-4`, `sms-product-brief.md` sync, Milestone `#6` issues `#157`, `#158`, `#174`, `#176`, `#187`, `#205..#209`, status board init); Human Gate `#187` tracked (`#210` held pre-onboarding with `#65`) | `CLEARED` |
-| `CP-S7-1` | Wave 1: `S7-DATA-01` (`#176` `0005_verify_sonoma_schedules.sql` + SMS allowlist sync), `S7-DEVOPS-01` (`#205` deploy retry & route diagnostics), `S7-WEB-01` (`#206` `/terms` Closed Pilot Access, `/privacy` CalOPPA 15-min cookie, `/notes` `no-store`), `S7-AUTH-01` (`#157` `0006_unified_auth.sql` + store + progressive lockout + CSRF) | `CLEARED` |
-| `CP-S7-2` | Wave 2: `S7-AUTH-02` (`#157` single-PIN voice + web `/notes` 15-min cookie exchange, one-tap Sign Out, `10`-min `#c=` scrub), `S7-SMS-02` (`#158` bounded zero-LLM SMS keyword router + FCC 7-keyword opt-out + atomic `#c=` purge) | `CLEARED` |
-| `CP-S7-3` | Wave 3: `S7-QA-01` (`#207` offline security/lockout/CSRF/FCC/a11y suite), `S7-DEVOPS-02` (`#208` `0005`+`0006` rollout, `WEB_SESSION_HMAC_KEY`, chaos + live smoke); Conditional `S7-SMS-01` (`#174` live SMS flip gated on `#60`) | `CLEARED` |
-| `CP-S7-4` | Wave 4: `S7-LEAD-01` (`#209` 5-axis sign-off, S4..S7 longitudinal token calibration & Milestone `#6` closeout) | `CLEARED` |
+| `CP-S8-0` | Wave 0: `S8-CI-01` (`#244`), `S8-SMS-01` (`#245` / PR `#250`), `S8-BUG-01` (`#224`), Rulings `S8-1..S8-2` (`PR #251`), Human Gate `#60` Twilio campaign submitted (**In Review**) | `CLEARED` |
+| `CP-S8-1` | Wave 1: `S8-SMS-02` (`#246` / PR `#252`), `S8-SMS-03` (`#247` / PR `#253`), `S8-SMS-05` (`#159`), `S8-VOICE-01` (`#239`), `S8-QA-00` (`#248` / PR `#254`) | `CLEARED` |
+| `CP-S8-2` | Wave 2 (Conditional on `#60` approval): `S8-SMS-04` + `S8-QA-01` (`#174` turnkey 15-min live SMS flip + mobile/landline QA) | `HELD (#60 IN REVIEW)` |
+| `CP-S8-3` | Wave 3: `S8-LEAD-01` (`#249` 5-axis sign-off, token calibration, status closeout, Sprint 9 `ADR-004` readiness gate) | `CLEARED` |
 
 ---
 
-## Sprint 7 Engineering Task Tracker (`28` Unconditional Pts + `2` Conditional Pts)
+## Sprint 8 Engineering Task Tracker (`23/23` Unconditional Pts Done + `4` Conditional Pts Held on `#60`)
 
 | Wave | Task ID | Issue | Pts | Owner | Retention | Status | PR / Evidence |
 | :-: | --- | --- | :-: | --- | --- | --- | --- |
-| 0 | `S7-ARCH-01` | `#157` | `2` | `beaconstep-architect` + `lead-swe` | `local` | `Done` | PR `#211` (`a60af6d`, `ADR-003`, Rulings `S7-1..S7-4`, `sms-product-brief.md`, Milestone `#6` mirror) |
-| 0 | `S7-HUMAN-01` | `#187` | `Gate` | `role:human(Lee)` | `local` | `Ready` | Create & route `help@beaconstep.org` mailbox for A2P 10DLC contact |
-| 1 | `S7-DATA-01` | `#176` | `2` | `beaconstep-architect` + `beaconstep-privacy-security` | `local` | `Done` | PR `#214` (`03859f1`, `0005_verify_sonoma_schedules.sql`, 15 verified rows across 7 domains, SMS allowlist & `/help` sync) |
-| 1 | `S7-DEVOPS-01` | `#205` | `2` | `beaconstep-devops-deploy` | `local` | `Done` | PR `#213` (`e7a132c`, bounded 5-attempt deploy retries, sanitized route diagnostics, `/api/notes/auth`+`/logout` routes, ADR-003 additions) |
-| 1 | `S7-WEB-01` | `#206` | `2` | `beaconstep-frontend-a11y` + `beaconstep-privacy-security` | `local` | `Done` | PR `#215` (`bbfc8e5`, `/terms` Closed Pilot Access + 7 FCC keywords, `/privacy` CalOPPA 15-min cookie, `/notes` `no-store`+`Pragma: no-cache`) |
-| 1 | `S7-AUTH-01` | `#157` | `3` | `beaconstep-architect` + `beaconstep-privacy-security` | `local` | `Done` | `0006_unified_auth.sql`, `web-session.ts`, `WEB_SESSION_HMAC_KEY` key-separation, progressive `5`/`10` lockout, CSRF & atomic 4-table erasure |
-| 2 | `S7-AUTH-02` | `#157` | `5` | `beaconstep-voice-telephony` + `beaconstep-frontend-a11y` | `local` | `Done` | PR `#217` (`46e8016`, Single-PIN voice + `/notes` `POST /api/notes/auth` & `/logout`, `/scripts/notes-auth.js`, EN/ES Sign Out UI, `10`-min `#a=`/`#c=` exchange) |
-| 2 | `S7-SMS-02` | `#158` | `5` | `beaconstep-voice-telephony` + `beaconstep-privacy-security` | `local` | `Done` | `src/voice/sms-keywords.ts` bounded zero-LLM keywords (`STEPS`, `HELP`, `LEGAL`, `988`, `ES`/`EN`, `DELETE`/`BORRAR`) + FCC 7-keyword opt-out + atomic `#c=`/`#a=` purge |
-| 3 | `S7-QA-01` | `#207` | `3` | `beaconstep-qa-evals` | `local` | `Done` | PR `#219` (`3fae872`, `sprint7-security-integration.test.ts` + deploy workflow probes; `31/31` Vitest, `193/193` tests, `8/8` Playwright) |
-| 3 | `S7-DEVOPS-02` | `#208` | `2` | `beaconstep-devops-deploy` | `local` | `Done` | `WEB_SESSION_HMAC_KEY` provisioned; staging (`52164137265`), chaos+`LIVE_SMOKE` (`52164321778`), prod (`52164355463`), monitor (`52164707299`) all green |
-| 3 | `S7-SMS-01` | `#174` | `2` (Cond.) | `beaconstep-voice-telephony` + `beaconstep-devops-deploy` | `local` | `Held (#60)` | Conditional live `SMS_ENABLED="true"` flip + mobile/landline QA once `#60` clears |
-| 4 | `S7-LEAD-01` | `#209` | `2` | `lead-swe` | `local` | `Done` | [sprint-07-signoff.md](releases/sprint-07-signoff.md) (5-axis PASS, S4..S7 longitudinal token calibration, `$0.00` spend) |
+| 0 | `S8-HUMAN-01` | `#60` | `Gate` | `role:human(Lee)` | `local` | `In Review` | Twilio campaign review form submitted (Dec 30, 2026); status `In Review` on Twilio console |
+| 0 | `S8-CI-01` | `#244` | `1` | `beaconstep-devops-deploy` | `local` | `Done` | PR `#251` (`71be950`, hygiene-only fast-path on PR + push to `main`, skip Python matrix, single `ci-gate`) |
+| 0 | `S8-SMS-01` | `#245` | `2` | `beaconstep-frontend-a11y` + `beaconstep-privacy-security` | `local` | `Done` | PR `#250` (`d1f824c`, EN/ES TCR compliance on `/sms`, `/terms`, `/privacy`) + closed via PR `#251` |
+| 0 | `S8-BUG-01` | `#224` | `2` | `lead-swe` + `beaconstep-privacy-security` | `local` | `Done` | PR `#251` (`71be950`, cleaned `.agents/skills/beaconstep-jackie/SKILL.md`, removed `~/.gemini` path, aligned to `BeaconStep-private`) |
+| 1 | `S8-SMS-02` | `#246` | `3` | `beaconstep-devops-deploy` + `beaconstep-voice-telephony` | `local` | `Done` | PR `#252` (`79f909a`, `Ruling S8-1` `PILOT_INBOUND_DID` runtime secret, `check-sms-deploy-guard.mjs`, `docs/runbooks/sms-live-activation.md`) |
+| 1 | `S8-SMS-03` | `#247` | `3` | `beaconstep-architect` + `beaconstep-privacy-security` | `local` | `Done` | PR `#253` (`644e4bc`, per-caller daily cap, `QuotaGovernor` `sms_outbound` cap, kill switch, PII-free logs) |
+| 1 | `S8-SMS-05` | `#159` | `5` | `beaconstep-voice-telephony` + `beaconstep-devops-deploy` | `local` | `Done` | PR `#254` (`0007_sms_nudge_telemetry.sql`, `D1SmsNudgeStore`, `sms-nudge.ts`, 1-nudge cap, `STOP`/`DELETE` cancel, numeric telemetry) |
+| 1 | `S8-VOICE-01` | `#239` | `3` | `beaconstep-voice-telephony` + `beaconstep-qa-evals` | `local` | `Done` | PR `#254` (16 EN/ES multi-turn reentry/court dialogues + hardened EN/ES UPL guardrails in `injection-guard.ts`) |
+| 1 | `S8-QA-00` | `#248` | `2` | `beaconstep-qa-evals` | `local` | `Done` | PR `#254` (`tests/e2e/sprint8-sms-integration.test.ts`; `37/37` Vitest files, `230/230` tests PASS, `0` skipped) |
+| 2 | `S8-SMS-04` | `#174` | `2` (Cond.) | `beaconstep-devops-deploy` + `beaconstep-voice-telephony` | `local` | `Held (#60)` | Turnkey 15-min flip (`wrangler secret put PILOT_INBOUND_DID` + `SMS_ENABLED="true"`) once Twilio approves `#60` |
+| 2 | `S8-QA-01` | `#174` | `2` (Cond.) | `beaconstep-qa-evals` + `role:human(Lee)` | `local` | `Held (#60)` | Live mobile + landline QA matrix (`docs/releases/sprint-08-live-sms-qa.md`) once Twilio approves `#60` |
+| 3 | `S8-LEAD-01` | `#249` | `2` | `lead-swe` | `local` | `Done` | [sprint-08-signoff.md](releases/sprint-08-signoff.md) (5-axis PASS, `486k` total / `23.4k` uncached per pt, `$0.00` spend) |

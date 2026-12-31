@@ -54,8 +54,10 @@ jobs:
           npm audit --omit=dev
           npm audit --audit-level=high
 
-      - name: Validate staging Worker bundle (dry-run)
-        run: npm run build:worker:dry-run
+      - name: Validate staging Worker bundle (dry-run) and SMS deploy guard
+        run: |
+          node scripts/check-sms-deploy-guard.mjs --env staging --dry-run
+          npm run build:worker:dry-run
 
       - name: Verify Cloudflare staging credentials
         if: ${{ !inputs.dry_run }}
@@ -73,6 +75,9 @@ jobs:
             echo "Run one-time bootstrap in docs/infra/staging-bootstrap.md and commit the staging database_id via PR."
             exit 1
           fi
+          npx wrangler secret list --env staging --format json > /tmp/staging-secrets.json
+          node scripts/check-sms-deploy-guard.mjs --env staging --secrets-json /tmp/staging-secrets.json
+          rm -f /tmp/staging-secrets.json
 
       - name: Apply staging D1 migrations (expand-only)
         if: ${{ !inputs.dry_run }}

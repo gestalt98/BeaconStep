@@ -61,8 +61,7 @@ PUBLIC_ORIGIN = "https://beaconstep.org"
 VERIFIED_INTAKE_MAIN = "(707) 542-1290"
 VERIFIED_INTAKE_HOUSING = "(707) 843-4432"
 VERIFIED_INTAKE_ELDER = "(707) 340-5610"
-# BeaconStep controlled pilot inbound number (set when Issue #7 provisions pilot DID)
-PILOT_INBOUND_DID = "TBD_PILOT_DID"
+# BeaconStep controlled pilot inbound number is provisioned as a Worker runtime secret (Ruling S8-1)
 # Immutable cache policy for /assets/brand/* responses
 BRAND_ASSET_CACHE_CONTROL = "public, max-age=31536000, immutable"
 REDACTOR_TIMEOUT_MS = "400"
@@ -103,7 +102,7 @@ PUBLIC_ORIGIN = "https://pilot.beaconstep-staging.workers.dev"
 VERIFIED_INTAKE_MAIN = "(707) 542-1290"
 VERIFIED_INTAKE_HOUSING = "(707) 843-4432"
 VERIFIED_INTAKE_ELDER = "(707) 340-5610"
-PILOT_INBOUND_DID = "TBD_STAGING_DID"
+# PILOT_INBOUND_DID is provisioned as a staging Worker runtime secret (Ruling S8-1)
 BRAND_ASSET_CACHE_CONTROL = "public, max-age=31536000, immutable"
 REDACTOR_TIMEOUT_MS = "400"
 QUOTA_POLICY_VERSION = "2.0.0"
@@ -130,6 +129,7 @@ STATIC_IVR_ONLY = "false"
 #   TWILIO_ACCOUNT_SID
 #   TWILIO_AUTH_TOKEN
 #   TWILIO_FROM_NUMBER
+#   PILOT_INBOUND_DID
 #   DEEPGRAM_API_KEY
 #   GEMINI_API_KEY
 #   GROQ_API_KEY
