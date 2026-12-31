@@ -1,128 +1,258 @@
-# BeaconStep SMS Product Brief: Constituent Companion Messaging (Sprints 5 to 10)
+# BeaconStep SMS Product Brief: Gated Companion Messaging (Stages 1 to 3 / Sprints 5 to 10+)
 
 - **Author:** Jackie (Strategic PR, Brand Navigation & Constituent Experience)
-- **Audience:** BeaconStep Engineering Team (`lead-swe`, `beaconstep-architect`, `beaconstep-voice-telephony`, `beaconstep-privacy-security`, `beaconstep-frontend-a11y`, `beaconstep-qa-evals`, `beaconstep-devops-deploy`) and Founder (`role:human(Lee)`)
-- **Initiative:** BeaconStep (`beaconstep.org`) | **Voice Guide:** Belen (`beh-LEHN`, bilingual EN/ES, `usted` default)
-- **Pilot Scope:** 20-participant controlled pilot, Sonoma County, California (scaling toward 10,000+ users)
-- **Document Date:** December 25, 2026
-- **Version:** `v1.0` (Product Position & 6-Sprint Roadmap)
-- **Governance Alignment:** `covenants.md` v1.3, `gitops-policy.md` v1.3, Rulings `S4-5`, `S5-1`, `S5-2`, and `S5-3`
+- **Co-Aligned Architecture & RevOps Reference:** `belen-gated-data-architecture-brief-v1.1.md` (`beaconstep-architect` + `cro-revenue` + `jackie`)
+- **Audience:** BeaconStep Engineering Team (`lead-swe`, `beaconstep-architect`, `beaconstep-voice-telephony`, `beaconstep-privacy-security`, `beaconstep-frontend-a11y`, `beaconstep-qa-evals`, `beaconstep-devops-deploy`), Counsel/Risk Reviewers, and Founder (`role:human(Lee)`)
+- **Initiative:** BeaconStep (`beaconstep.org`) | **Voice Guide:** Belen (`beh-LEHN`, bilingual EN/ES, formal `usted` default)
+- **Pilot Scope:** 20-participant closed pilot, Sonoma County, California (scaling toward 10,000+ users)
+- **Document Date:** December 30, 2026
+- **Version:** `v1.1` (Expanded to align with `belen-gated-data-architecture-brief-v1.1.md`; supersedes `v1.0` at `docs/product/sms-product-brief.md` on `gestalt98/BeaconStep` `main`)
+- **Governance & Related Docs:** `covenants.md` v1.3, `gitops-policy.md` v1.3, Rulings `S4-5`, `S5-1`, `S5-2`, `S5-3`, `S6-EXC-01`, `S7-1..S7-4`, `S8-1`; `belen-gated-data-architecture-brief-v1.1.md`, `checklists-product-brief-v1.3.md`, `sms-174-live-activation-checklist-v1.0.md`, `phone-pin-auth-product-brief-v1.0.md`, `phone-pin-auth-legal-risk-review-v1.0.md`, `sprint-07-single-pin-risk-review-v1.0.md`, `web-form-and-analytics-plan-v1.0.md`
+
+> **Disclaimer:** This is a product positioning, architecture-alignment, and RevOps gating brief for planning and review only. It is not legal advice, not a privacy certification, not a tax ruling, and not a pull request specification. Written sign-off from licensed California legal, privacy, and tax counsel is required before enabling Zone 3 (HIPAA / 42 CFR Part 2) or Zone 4 (Counsel-Controlled Legal Vault), before executing commercial SaaS contracts alongside any 501(c)(3) / Model A fiscal-sponsored civic line, and before making any public compliance, zero-retention, or privilege claims.
 
 ---
 
 ## 1. Executive Position (Jackie's Declaration)
 
-SMS is a **dignified paper-trail replacement**, not a second chatbot.
+SMS is a **dignified paper-trail replacement**, not a second chatbot and never a conduit for regulated health or legal-vault payloads.
 
 When a constituent leaves a courthouse, sits at a bus stop, or calls from a shelter hallway, they rarely have a pen, reliable Wi-Fi, or mental bandwidth to memorize three phone numbers and four steps. A calm, single-screen text message turns a phone call into something they can act on ten minutes later.
 
-At the same time, SMS is **never private by default**. Carrier networks retain message bodies, and many constituents share phones with family members, partners, or roommates. Texting case details or inviting open-ended AI chat over SMS exposes constituents to privacy harm, unredacted PII leaks, missed mental health crises, and California unauthorized practice of law (UPL) risk.
+At the same time, SMS is **never private by default**. Carrier networks retain message bodies in plaintext with zero ZDR guarantee, and many constituents share phones with family members, partners, or roommates. Texting case details, clinic names linked to a person, or open-ended AI chat over SMS exposes constituents to privacy harm, unredacted PII leaks, missed mental health crises, California Confidentiality of Medical Information Act (CMIA) / 42 CFR Part 2 exposure, and California unauthorized practice of law (UPL) risk.
 
-**My binding product positions for engineering:**
+**Binding product positions for engineering, GTM, and RevOps:**
 
-1. **Minimum SMS role:** One-way, caller-triggered, bilingual (EN/ES) companion messaging that hands constituents a verified link or a verified public phone number in a single `<= 160`-character text.
-2. **Persistent AI inference over SMS:** **NO.** Do not connect the LLM inference layer to open-ended two-way SMS conversations during the 6-sprint horizon. Any future two-way SMS must remain strictly deterministic and keyword-bounded (`STOP`, `HELP`, `STEPS`, `988`, `ES`/`EN`, one-time auth codes), never free-form AI chat.
-3. **Checklists vs. phone numbers:**
-   - **Checklists:** Deliver via short, erasable companion links (`/notes#c=<code>` or `/steps`), **never** as raw multi-text dumps containing case facts.
-   - **Verified public phone numbers:** **YES, send directly in SMS on request** (only entries marked `verified` in Cloudflare D1). Direct numbers become one-tap clickable links on every phone, including Lifeline talk-and-text-only devices with no mobile data.
-4. **Sprint 5 prototype posture:** Ship the already-built Sprint 4 SMS stack via conditional task `S5-SMS-01` as soon as US A2P 10DLC carrier approval (`#60`) clears, without blocking Sprint 5 closeout if carrier review is still pending.
+1. **Minimum SMS role:** One-way, caller-triggered, bilingual (EN/ES, formal `usted` default) companion messaging that hands constituents a verified link or a verified public phone number in a single `<= 160`-character GSM-7 text.
+2. **Operational Zones 0, 1, and 2 only in Stage 1:** Standard A2P 10DLC SMS carries strictly public civic directory info (Zone 1) and neutral short-code links to low-risk procedural steps (Zone 2). Regulated **Zone 3 (PHI / 42 CFR Part 2)** and **Zone 4 (Privileged Counsel Vault)** content **never** flows over standard A2P 10DLC SMS in Stage 1, and zero PHI or privileged text ever appears in SMS bodies, URLs, query parameters, or lock-screen previews even in Stage 2 or Stage 3.
+3. **Persistent AI inference over SMS:** **NO.** Do not connect the LLM inference layer to open-ended two-way SMS conversations. Any inbound two-way SMS stays strictly deterministic, HMAC-verified, and keyword-bounded (`STOP`, `QUIT`, `END`, `REVOKE`, `OPT OUT`, `CANCEL`, `UNSUBSCRIBE`, `ALTO`, `BAJA`, `PARAR`, `CANCELAR`, `DETENER`, `HELP`, `AYUDA`, `STEPS`, `PASOS`, `LEGAL`, `ABOGADO`, `988`, `CRISIS`, `ES`, `EN`, `DELETE`, `BORRAR`, plus carrier-layer `START`/`UNSTOP` verification), never free-form AI chat.
+4. **User-Held Contact Pattern for health/clinic referrals:** Server-side Zone 2 logs only an abstract procedural step (for example, `step: schedule_primary_care`). Verified public clinic, doctor, or pharmacy contact details ship straight to the user's own device as a neutral opt-in SMS (post-`#60`/`#174`) or downloadable vCard (`.vcf`), keeping BeaconStep's database blind to which provider the caller picked.
+5. **Checklists vs. verified public phone numbers:**
+   - **Checklists:** Deliver via short, erasable companion links (`/notes#c=<16-char>` or `/steps`), **never** as raw multi-text dumps containing case facts.
+   - **Verified public phone numbers:** **YES, send directly in SMS on request** (only rows marked `verification_status = "verified"` in Cloudflare D1 `0004_county_resources.sql`). Direct numbers become one-tap clickable links on every phone, including Lifeline talk-and-text-only devices with no mobile data.
+6. **Current live activation truth (`#60` and `#174`):** Twilio A2P 10DLC status (`#60`): **Brand Approved; Starter Campaign Approved (Dec 30, 2026, 1:46 PM PT)**. Issue `#60` remains open solely until the approved sender phone number is attached to the Messaging Service and `#174` live cutover completes; do not claim live US SMS is active until `#174` smoke tests pass. Issue `#221` (missing `/sms` HTML page route) is **CLOSED** via PR `#222` (Dec 29, 2026). Per Ruling `S5-3`, no-SMS Stage 1 pilot usage still works via spoken short-code keypad retrieval on `/notes` and `/steps`.
 
 ---
 
-## 2. Minimum Expected Functions for SMS (MVP / Prototype)
+## 2. 4-Zone + Zone 0 Control Spine Alignment
 
-To launch responsibly, BeaconStep SMS must support four non-negotiable baseline functions:
+To align SMS cleanly with `belen-gated-data-architecture-brief-v1.1.md`, every SMS read, write, template render, and carrier dispatch sits inside the **4-Zone + Shared Control Spine** architecture behind a single **policy-tagged adapter router** (`TelephonyAdapter` alongside `SttAdapter`, `LlmAdapter`, `TtsAdapter`, and `StoreAdapter`).
+
+### 2.1 Zone Mapping for SMS Traffic
+
+| Zone | Stage 1 Status | SMS Relationship | Strictly Prohibited in SMS |
+| :--- | :--- | :--- | :--- |
+| **Zone 0: Control Spine** | Live / Pilot | Tracks `tenant_id`, opaque random `subject_id` (mapped from HMAC-SHA256 `anon_id`), append-only `consent_grants` (SMS opt-in scope, channel, disclosure version, `granted_at`, `revoked_at`), and zero-payload `audit_events` (`cid`, `stage`, `status`, `ms`). | Raw phone numbers, names, emails, SMS message bodies, OTPs, PINs, transcripts. |
+| **Zone 1: Public Civic Resources** | Live | Supplies verified public intake numbers and brief hours (`0004_county_resources.sql`, `verification_status = "verified"` only) for direct SMS dispatch; records zero-PII daily rollups (`voice_metrics_daily`). | Any `verify_before_live` or `conflicting_sources` rows (`TBD_VERIFY`), personal operator numbers, caller IDs, or IPs. |
+| **Zone 2: Operational Navigation State** | Live / Pilot | Triggers neutral link-only SMS (`https://beaconstep.org/notes#c=<16-char>` or `/steps`) pointing to coarse enum tags (`has_id`, `needs`, `checklist_step`, `callback_pref`, `language`) and single opt-in gentle nudges (1-nudge cap, zero case facts). | Legal narratives, arrest/court facts, clinical diagnoses, medication names, SUD disclosures, **provider-to-user links**. |
+| **Zone 3: HIPAA / 42 CFR Part 2 Vault** | **Dark (`ZONE_3_ENABLED = false`)** | Fail-closed stub only. No Zone 3 record may touch standard A2P 10DLC SMS in Stage 1. Even in Stage 2 (post-contract), **zero PHI** ever enters SMS bodies, URLs, query strings, or lock-screen previews. | Any PHI, diagnosis, SUD treatment acknowledgment, clinic-to-user association, or unconsented Part 2 re-disclosure. |
+| **Zone 4: Counsel-Controlled Legal Vault** | **Dark (`ZONE_4_ENABLED = false`)** | Fail-closed stub only. Standard A2P 10DLC SMS is never a counsel-privileged channel. Zone 4 content is **never** sent in SMS payloads and **never** joined with Zones 1 to 3 in a single LLM prompt, embedding index, or context window. | Case narratives, work product, legal strategy, attorney-client facts, or mixing Zone 4 with Zones 1 to 3. |
+
+### 2.2 Policy-Tagged Adapter Router Enforcement (`TelephonyAdapter`)
+
+Every outbound and inbound SMS path carries an immutable classification tag: `public | nav | phi | privileged`.
+
+```text
+SMS Policy Tag Enforcement (Fail-Closed at Runtime):
+  public     -> Allowed for Zone 1 verified public directory SMS & /steps links
+                (once #60 clears and SMS_ENABLED = "true").
+  nav        -> Allowed for neutral /notes#c= links & coarse 1-nudge reminders
+                after active consent_grants check; zero PII or provider links.
+  phi        -> HARD BLOCK on SMS transport. SMS never carries PHI bodies,
+                URLs, or query params (even when ZONE_3_ENABLED === true).
+  privileged -> HARD BLOCK on SMS transport. Standard A2P 10DLC SMS is never
+                a privileged counsel channel (even when ZONE_4_ENABLED === true).
+```
+
+Physical enforcement lives inside the adapter router (not prompt text). Attempting to route `phi` or `privileged` tags through `TelephonyAdapter` throws a non-retryable policy denial and emits a zero-payload `audit_events` entry.
+
+### 2.3 Why the User-Held Contact Pattern Matters for SMS
+
+A common mistake is assuming that texting "Here is your saved reminder for Clinic Y" or logging "User X asked for Pharmacy Z" is harmless because there is no diagnosis code. Under California and federal law, **linking an identifiable or pseudonymous person to a specific health provider, clinic, or pharmacy can still trigger health-privacy liability**:
+
+1. **California Confidentiality of Medical Information Act (CMIA, Cal. Civ. Code section 56 et seq.):** Protects individually identifiable information regarding a person's medical history, mental or physical condition, or **treatment**, extending obligations to software designed to maintain medical information (including mental health apps).
+2. **FTC Health Breach Notification Rule (HBNR) & Section 5:** Treats identifiable associations between a user and specific health services, pharmacies, or mental health providers as sensitive health information outside formal HIPAA Covered Entity status.
+3. **42 CFR Part 2 (SUD Confidentiality):** Even **acknowledging that a specific person sought care or was referred** to a substance-use disorder (SUD) program can trigger strict Part 2 re-disclosure restrictions.
+
+**How SMS Implements the User-Held Contact Pattern:**
+- **Server side (Zone 2):** Belen records only the abstract step (for example, `step: schedule_primary_care` or `step: complete_intake_call`). Zero clinic ID, doctor name, pharmacy address, or provider phone number is joined to `subject_id` in D1.
+- **Device side (User-Held):** When a caller selects a provider from Zone 1's verified public directory, the contact details ship straight to the **user's own device** via a single neutral **SMS** (once `#60` and `#174` clear) or a downloadable **vCard (`.vcf`)**. The caller leaves with the exact phone number and address saved on their phone while BeaconStep's database remains blind to *which* provider they chose.
+- **Lock-screen note for sensitive categories:** When texting a verified public number for behavioral health, housing, or legal aid, use neutral framing (`BeaconStep info: ...` or `BeaconStep notes: ...`) and let the caller confirm delivery aloud first, because locked screens on shared phones display incoming SMS banners.
+
+---
+
+## 3. Minimum Expected Functions for SMS (Stage 1 MVP / Prototype)
+
+To launch responsibly under Stage 1 (`Zones 0, 1, and 2`), BeaconStep SMS supports four non-negotiable baseline functions:
 
 | # | Function | Trigger | Constituent Outcome |
 | :-: | :--- | :--- | :--- |
 | 1 | **Welcome / Written Guide SMS** | Caller presses `9` or opts in on voice | Receives a single EN/ES text with `https://beaconstep.org/steps`, plain AI/non-advisory disclosure, and `Reply STOP to opt out`. |
-| 2 | **Post-Call Summary Link SMS** | End of consented live Belen turn (once per call, D1-deduped) | Receives `https://beaconstep.org/notes#c=<16-char>` to view non-PII milestone checkmarks on web and erase them with one tap (`200 -> 410`). |
+| 2 | **Post-Call Summary Link SMS** | End of consented live Belen turn (once per call, D1-deduped) | Receives `https://beaconstep.org/notes#c=<16-char>` to view coarse non-PII milestone checkmarks on web and erase them with one tap (`200 -> 410`). |
 | 3 | **Verified Resource Phone Referral SMS** | Caller asks for a human intake line or crisis fallback | Receives a clickable, verified public intake number (starting with Legal Aid of Sonoma County or `988`/`911` in crisis) with zero unverified or conflicting hours. |
-| 4 | **Compliance & Graceful Failure Controls** | Inbound `STOP`/`HELP`, unprompted replies, or landline numbers | Carrier-enforced instant `STOP`/`HELP`; calm inbound auto-reply explaining the line does not read free-text replies; non-fatal handling of landline error `21614`; strict per-call replay deduplication. |
+| 4 | **Compliance, Opt-Out & Graceful Failure Controls** | Inbound opt-out keywords, `HELP`/`AYUDA`, `DELETE`/`BORRAR`, unprompted replies, or landline numbers | Carrier + app-enforced opt-out across all 7 FCC keywords (+ ES equivalents); calm static auto-reply explaining the line does not read free-text replies; non-fatal handling of landline error `21614`; strict per-call replay deduplication. |
 
 ---
 
-## 3. Expected SMS Behavior & Brand Standards
+## 4. Expected SMS Behavior, Opt-Out & Shared-Device Safety
 
-Every SMS leaving BeaconStep must pass our **Dual-Audience Test**: grounding and clear on a cracked phone screen in harsh sunlight (Constituent), and quietly authoritative if read by a judge, public defender, or grantmaker (Institutional).
+Every SMS leaving BeaconStep must pass the **Dual-Audience Test**: grounding and clear on a cracked phone screen in harsh sunlight (Constituent), and quietly authoritative if reviewed by a judge, public defender, sponsor, or grantmaker (Institutional).
 
-### 3.1 Constituent-First Behavioral Rules
+### 4.1 Trauma-Informed & Shared-Device Behavioral Rules
 - **Affirmative opt-in only:** Never send an unsolicited text. Every outbound text requires an explicit voice opt-in or keypad action (`Press 1`, `say yes`, or `Press 9`).
 - **Single-segment GSM-7 cap (`<= 160` characters):** Prepaid and Lifeline plans often charge per segment or scramble multipart messages. Keep every message to one clean segment, using plain ASCII/GSM-7 characters and zero em-dashes or en-dashes.
-- **Shared-device discretion (zero PII, zero case facts):** Never include caller names, charges, case numbers, probation terms, court dates, or street addresses in an SMS body. Keep the preview text neutral (`BeaconStep notes: ...`) so a notification banner on a locked or shared screen never outs a constituent's legal situation.
+- **Shared-device & lock-screen neutral preview safety:** Never include caller names, charges, case numbers, probation terms, court dates, street addresses, or sensitive words (such as *court*, *arrest*, *probation*, *mental health*, *clinic*, *addiction*, or *shelter*) in outbound SMS previews or notification copy. Use neutral previews (`BeaconStep notes: ...` / `BeaconStep steps: ...`). Always offer the no-SMS spoken short-code keypad option for callers on borrowed or shared phones.
 - **Bilingual EN/ES parity (`usted` default):** Match the caller's selected language automatically, using respectful formal Spanish (`usted`) and plain everyday vocabulary.
-- **Calm, non-coercive tone:** Short sentences, active verbs, and factual disclosures (`General steps only, not legal advice`). Zero countdowns, zero all-caps urgency, and zero legal-system stigma wording.
-- **Unified trusted sender:** Voice and SMS originate from the same local Sonoma County `707` number so callers recognize Belen immediately and can tap the sender to call back.
-- **Silent landline resilience:** If a caller dials from a landline (Twilio `21614`), never crash the call or read an error aloud; log only sanitized status metadata and continue the voice call smoothly.
+- **Calm, non-coercive tone:** Short sentences, active verbs, and factual disclosures (`General steps only, not legal advice`). Zero countdowns, zero all-caps urgency, zero guilt prompts, and zero legal-system stigma wording.
+- **Unified trusted sender:** Voice and SMS are designed to originate from the same E.164 sender number (`TWILIO_FROM_NUMBER` / `PILOT_INBOUND_DID`) so callers recognize Belen immediately. Note the open pre-activation verification item in `sms-174-live-activation-checklist-v1.0.md`: confirm in Twilio Console that the approved `#60` campaign type matches the exact E.164 sender number (local `707` A2P 10DLC vs. `8xx` Toll-Free) before flipping `SMS_ENABLED = "true"`.
+- **Silent landline resilience:** If a caller dials from a landline (Twilio `21614`), never crash the call or read an error aloud; log only sanitized status metadata (`cid`, `stage`, `status`, `ms`) and continue the voice call smoothly.
 
-### 3.2 Inbound Reply Behavior (Pre-Keyword Phase)
-If a constituent replies to an SMS with anything other than carrier-handled `STOP` or `HELP`:
-- Do **not** route the reply to an LLM.
-- Do **not** store or log the message body.
-- Return a single calm auto-reply (EN/ES): *"BeaconStep does not read text replies yet. Call this number to talk with Belen, visit https://beaconstep.org/help, or call 988/911 in an emergency. Reply STOP to opt out."*
+### 4.2 Clean Opt-Out, `START`/`UNSTOP` Note & Pre-Keyword Inbound Behavior
+- **7 FCC Mandatory Opt-Out Keywords (amended `47 CFR 64.1200(a)(10)`, effective November 25, 2026):** Deterministically honor `STOP`, `QUIT`, `END`, `REVOKE`, `OPT OUT`, `CANCEL`, and `UNSUBSCRIBE` (plus `STOPALL` at Twilio Advanced Opt-Out and Spanish equivalents `ALTO`, `BAJA`, `PARAR`, `CANCELAR`, `DETENER`).
+  - `/webhooks/sms` returns empty `<Response/>` (`HTTP 200`), purges unconsumed `#c=`/`#a=` auth codes (`purgeWebAuthCodes`), cancels any pending SMS nudge (`cancelNudge`), and records revocation (`sms_opt_in = 0`, `sms_opt_out_at = now()`, `sms_suppressed = 1`) keyed to `anon_id` without storing message bodies.
+- **`START` / `UNSTOP` Re-Opt-In Note (Twilio Advanced Opt-Out & Verified App Gap):**
+  - Twilio Advanced Opt-Out handles `START` / `UNSTOP` re-opt-in at the carrier/Twilio layer.
+  - **Flagged code gap (do not assume fixed):** As documented in `sms-174-live-activation-checklist-v1.0.md`, `src/voice/sms-keywords.ts` currently has **no** explicit app-level `START` or `UNSTOP` handler (if Twilio forwards `START` to `/webhooks/sms`, it hits `fallback`). Verify live behavior on a controlled test mobile phone during `#174` smoke tests and open a focused follow-up issue if an app-level handler is needed.
+- **Data Erasure (`DELETE` / `BORRAR`) kept distinct from SMS opt-out:** Triggers immediate cascading `DELETE subject_id` / `store.deleteCallerData(anonId)` before any LLM call (see Section 5.3).
+- **Zero-LLM inbound fallback:** Any unprompted reply outside deterministic keywords (`STOP` set, `HELP`/`AYUDA`, `STEPS`/`PASOS`, `LEGAL`/`ABOGADO`, `988`/`CRISIS`/`EMERGENCIA`, `ES`/`EN`, `DELETE`/`BORRAR`) never reaches an LLM and its body is never logged. Return a single calm bilingual static auto-reply pointing callers to voice, `https://beaconstep.org/help`, and `988`/`911`.
 
 ---
 
-## 4. Architectural Decisions: Inference Layer, Checklists & Phone Numbers
+## 5. Technical Decisions: Inference, Content Rules & Cascading Deletion
 
-### 4.1 Should the Inference Layer Persistently Interact via SMS?
-**Decision: NO (Prohibited across Sprints 5 to 10).**
+### 5.1 Should the Inference Layer Persistently Interact via SMS?
+**Decision: NO (Prohibited across Stage 1 / Sprints 5 to 10).**
 
-Engineering must keep the LLM inference layer strictly behind the voice pipeline (with mandatory Cloud Run Presidio EN+ES redaction) and **never** wire free-form inbound SMS directly to an LLM. Five constraints drive this decision:
+1. **Carrier retention breaks privacy:** SMS travels in plaintext across telecom carriers with zero ZDR guarantee.
+2. **Asynchronous crisis hazard:** Texting cannot deliver real-time voice interruption and warm handoff for acute `988`/`911` crises.
+3. **Cal. Bus. & Prof. Code sections 6125-6126 (UPL) exposure:** Multi-turn written Q&A creates a permanent written record resembling tailored legal advice.
+4. **Budget discipline (`$0` pilot lock):** Open-ended SMS threads create unbounded Twilio segment charges and LLM token burn.
+5. **Deterministic alternative:** Zero-LLM keyword replies cover the highest-value talk-and-text-only workflows with predictable cost and zero hallucination.
 
-1. **Carrier retention breaks privacy:** SMS travels in plaintext across telecom carriers with zero ZDR guarantee. Encouraging free-form texting invites constituents to type sensitive PII, case narratives, and mental health details into permanent carrier logs.
-2. **Asynchronous crisis hazard:** A constituent texting an acute crisis over SMS cannot receive real-time interruption and warm handoff the way voice handles `988`/`911` escalation.
-3. **Cal. Bus. & Prof. Code 6125-6126 (UPL) exposure:** Multi-turn written Q&A creates a permanent written record that looks far more like tailored legal advice than ephemeral voice navigation paired with vetted static guides.
-4. **Budget and quota discipline (`$0` pilot lock):** Open-ended SMS threads create unbounded Twilio segment charges and free-tier LLM token burn.
-5. **Better alternative:** Deterministic, zero-LLM keyword replies (Sprint 8) deliver 90% of the utility for talk-and-text-only users with zero hallucination, zero PII retention, and predictable cost.
-
-### 4.2 Should We Send Checklists and Phone Numbers via SMS?
+### 5.2 Content Dispatch Matrix
 
 | Content Type | Send via SMS? | Required Implementation Pattern |
 | :--- | :---: | :--- |
-| **Action Checklists & Saved Notes** | **Link Only** | Send `https://beaconstep.org/notes#c=<16-char>` (or `/steps`). Keeps texts `<= 160` chars, protects shared-device privacy, allows one-tap erase, and renders accessibly on mobile/print. Never dump multi-item checklists into raw SMS bodies. |
-| **Verified Public Phone Numbers** | **Yes (Direct)** | Send verified public intake numbers directly in SMS when requested (for example, Legal Aid of Sonoma County, Public Defender, `988`). Phone numbers are one-tap clickable on every phone, even without mobile data. **Hard gate:** Only `verification_status = "verified"` rows from Cloudflare D1 may be sent; never send `verify_before_live`, `conflicting_sources`, or personal operator numbers. |
-| **Sensitive Case Details / Dates / Names** | **Never** | Strictly banned from SMS payloads at all stages. |
+| **Action Checklists & Saved Notes (Zone 2)** | **Link Only** | Send `https://beaconstep.org/notes#c=<16-char>` (or `/steps`). Keeps texts `<= 160` GSM-7 chars, protects shared-device privacy, enables one-tap erase (`200 -> 410`). |
+| **Verified Public Phone Numbers (Zone 1)** | **Yes (Direct)** | Send verified public intake numbers directly on request (`verification_status = "verified"` in `0004_county_resources.sql`). Supports one-tap calling without mobile data. Never send `verify_before_live`, `conflicting_sources`, or personal operator numbers. |
+| **User-Held Clinic/Pharmacy Contact** | **Yes (Direct, Unlinked)** | Ship directly to the user's device via neutral SMS or downloadable vCard (`.vcf`); **never** store the provider-to-user link in Zone 2 D1. |
+| **Sensitive Case Details, Names, Court Dates** | **Never** | Strictly banned from SMS payloads at all stages. |
+| **Zone 3 PHI / 42 CFR Part 2 Records** | **Never** | Physically blocked by `TelephonyAdapter` policy tag `phi`. |
+| **Zone 4 Privileged Counsel Vault Content** | **Never** | Physically blocked by `TelephonyAdapter` policy tag `privileged`. |
+
+### 5.3 Cascading `DELETE subject_id` Interaction with SMS
+
+BeaconStep exposes one deterministic deletion command: `DELETE subject_id` (invoked in SMS via `DELETE` / `BORRAR`, in voice via `"delete my data"` / `"borrar mis datos"`, or on `/notes` via single-use `200 -> 410` delete):
+
+- **Zone 2:** Immediately deletes all coarse navigation state, active `/notes#c=` and `#a=` codes (`purgeWebAuthCodes`), session references, and pending SMS nudges (`cancelNudge`) for `subject_id`.
+- **Zone 3 (when enabled in Stage 2):** Deletes all tenant-scoped encrypted records and invalidates active consent grants (retaining only legally mandated, content-free compliance/audit tombstone IDs if required by applicable law/counsel).
+- **Zone 4 (when enabled in Stage 3):** Executes deletion **only if no active counsel-placed legal hold exists** on that `subject_id` / tenant record. If an active hold applies, Zone 4 deletion pauses while Zones 2 and 3 still clear immediately, recording a hold-respected status in `audit_events` with zero payload.
+- **Zone 0 (SMS Suppression Integrity):** Retains only minimal non-content revocation/deletion tombstone metadata required to honor SMS opt-out suppression under amended `47 CFR 64.1200(a)(10)` and audit integrity. Carrier/Twilio message logs sit outside D1 and are disclosed honestly as separate.
+
+### 5.4 Payload Log Scrubbing (All 3 Hops) & Truthful Privacy Disclosure
+- **Twilio:** Disable call recording; minimize/avoid SMS body logging; exclude PII from webhook callback URLs; enforce `X-Twilio-Signature` validation (unsigned `POST` returns HTTP `403`).
+- **Cloudflare Workers:** Keep `[observability] enabled = false` (zero Logpush) in both staging and production; emit JSON events containing strictly `cid`, `stage`, `status`, and `ms` (`sms_optout`, `sms_help`, `sms_inbound`).
+- **GCP Cloud Run Presidio:** Log `cid`, status code, and latency only; zero raw text or phone numbers.
+- **Truthful privacy wording:** Never say "We never touch, see, or process your phone number." Always state truthfully that raw phone numbers are not stored in the milestone database (D1), while disclosing transient processing by Twilio and Cloudflare during calls, texts, or sign-in and HMAC-SHA256 pseudonymization (`anon_id`).
 
 ---
 
-## 5. Prototype Capability Available in Sprint 5
+## 6. Standardized Presets, Entity Separation & RevOps Rules (`cro-revenue`)
 
-Engineering has already built and deployed roughly 95% of the SMS prototype stack during Sprint 4. No major new SMS architecture is required to go live in Sprint 5.
+### 6.1 Standardized Vault Presets & Reusable Procurement Trust Binder
+Custom per-county SMS retention schedules, one-off legal clauses, and bespoke HIPAA/legal engineering destroy margin and trap small teams in consulting.
 
-### What Works Today (Ready to Activate Under `S5-SMS-01`)
+- **Standardized presets only:** Deploy only fixed, pre-engineered presets (`preset: standard_90d_nav`, `preset: hipaa_part2_standard`, `preset: counsel_hold_standard`). Regulated vaults use standardized, pre-audited presets rather than bespoke per-tenant retention engineering.
+- **Reusable Procurement Trust Binder:** Assemble one standardized folder before Stage 2/3 enterprise cycles containing: MSA + Order Form template (separating ongoing service terms from one-time compliance onboarding), standard BAA/DPA template (aligned to verified vendor-eligible SKUs), Subprocessor Matrix (exact ZDR vs. non-ZDR and BAA-eligible status), Non-ZDR vs. ZDR Architecture Sheet, and Security/Audit/Incident Response One-Pager.
+
+### 6.2 Entity & Billing Separation (Public-Safe Boundary)
+
+Regulated commercial Zone 3 and Zone 4 deployments must **never** be commingled with a 501(c)(3) nonprofit or Model A fiscally sponsored civic line. Civic pilot funds support public non-advisory navigation (Zones 0, 1, and 2), while any future regulated commercial contracts operate under a separate legal entity, separate billing/vendor accounts, and counsel-reviewed licensing terms.
+
+**Hard Rules:**
+- Never unlock Zone 3 or Zone 4 on an LOI, verbal promise, pilot handshake, or pending grant.
+- Never unlock Zone 3 or Zone 4 without a signed annual contract under a separate commercial entity, covering required vendor compliance tiers, legal review, and security setup upfront.
+- Keep **Stage 1** strictly out of **6 to 18 month formal county/defender RFP cycles**; focus on fast discretionary or micro-purchase pilot partnerships to prove completion, `#174` SMS delivery reliability, and voluntary return usage first.
+
+---
+
+## 7. Messaging, Claim Hygiene & Dual-Track GTM (`jackie`)
+
+### 7.1 "Say This / Never Say This" Claim Hygiene for SMS Copy
+
+| Topic | Say This (Verified & Defensible) | Never Say This (Legal / Trust / RevOps Exposure) |
+| :--- | :--- | :--- |
+| **A2P 10DLC / Live SMS Status** | "Twilio Brand and Starter Campaign (`#60`) are approved (Dec 30, 2026, 1:46 PM PT). Live US SMS activates once the sender number is attached and `#174` smoke tests pass." | "Live US texting is already active for everyone" (before sender attachment and `#174` live cutover complete). |
+| **SMS Privacy & Shared Phones** | "SMS carries neutral links and verified public numbers only. Because carriers log texts and screens can be shared, you can always use a spoken code instead." | "Our texts are private, encrypted, and HIPAA-protected." |
+| **Stored Phone Numbers** | "We do not store your raw phone number in our milestone database; numbers pass transiently through our phone carrier and edge network during calls, texts, or sign-in." | "We never touch, see, or process your phone number." |
+| **Health / Clinic Referrals** | "Belen texts verified public clinic info straight to your phone so you hold it yourself; we do not link which clinic or pharmacy you chose to your profile." | "Belen remembers your doctor, pharmacy, and clinic visits for you." |
+| **HIPAA / Zone 3** | "HIPAA-ready vault boundaries are designed into the architecture and currently disabled. Standard SMS never carries medical records or PHI." | "BeaconStep is HIPAA-compliant." / "Text us your medical questions." |
+| **Attorney-Client Privilege / Zone 4** | "Standard SMS is never attorney-client privileged. Zone 4 is a dark, counsel-directed processor vault disabled in Stage 1." | "Texting Belen is protected like talking to your lawyer." |
+| **Zero Data Retention (ZDR)** | "Stage 1 uses fail-closed PII redaction on voice before free-tier AI. Standard SMS uses zero LLM processing. Enterprise ZDR activates only when funded by contract." | "We run enterprise zero data retention today." |
+| **Opt-Out / `START`** | "Reply STOP (or QUIT, END, REVOKE, OPT OUT, CANCEL, UNSUBSCRIBE, ALTO, BAJA, PARAR) to opt out; Twilio Advanced Opt-Out handles START/UNSTOP (app-level gap tracked for `#174` live QA)." | Promising app-level `START` persistence before `#174` confirms live carrier handling. |
+| **Entity / Nonprofit Separation** | "BeaconStep is seeking a Model A 501(c)(3) fiscal sponsor for the civic pilot (Zones 0-2). Regulated commercial vaults run under separate entity contracts and compliance onboarding." | "BeaconStep is a 501(c)(3) nonprofit" (pre-agreement) or "Donations fund our commercial HIPAA SaaS." |
+| **Standardized Vault Presets** | "Regulated vaults deploy with standardized, pre-audited presets documented in our Procurement Trust Binder." | "We will build custom bespoke HIPAA or legal SMS-retention rules for standard deployments." |
+
+### 7.2 Dual-Track GTM & Post-Modern Institutional Tone
+- **Track A (Institutional Buyers/Partners/Sponsors):** Awareness -> Consideration (architecture, claim-hygiene brief, Procurement Trust Binder) -> Evaluation (15-min risk briefing) -> Commitment (discretionary pilot MOU in Stage 1; signed annual license + compliance onboarding + BAA in Stages 2/3) -> Expansion & Stewardship. Lead with deterministic guardrails, zero-PHI SMS boundaries, and honest readiness. Zero end-user PII in partner CRM trackers.
+- **Track B (Low-Trust End Users):** Zero-account discovery -> Upfront plainspoken disclosures -> Affirmative opt-in -> Concrete value moment (one doable step or verified public number) -> Safe exit / warm handoff (`0`) / instant `DELETE`. Optimize for **faster, calmer resolution**, not engagement spikes.
+- **Design Direction:** Crisp `1px` architectural hairlines, shadow-free tonal stepping, generous whitespace, `Newsreader` serif display + `Atkinson Hyperlegible Next` sans + `JetBrains Mono` indices/status tags, zero dark-pattern urgency, zero criminal-justice stigma imagery.
+
+---
+
+## 8. Prototype Baseline & Current Operational Status (December 30, 2026)
+
+### What Already Exists on `gestalt98/BeaconStep` (`main`)
 - Single-segment GSM-7 (`<= 160` char) bilingual EN/ES templates for Welcome Guide (`/steps`), Post-Call Summary (`/notes#c=<16-char>`), and Press-9 Opt-Out SMS with `Reply STOP to opt out`.
-- Short 16-character D1-backed capability codes (`migrations/0003_short_note_codes.sql`) that hydrate `/notes` checkmarks, scrub the URL fragment via `history.replaceState`, and support one-time deletion (`200 -> 410`).
-- Per-call D1 replay deduplication and non-fatal Twilio `21614` landline handling.
-- Instant kill switch via `SMS_ENABLED = "false"` in `wrangler.toml`.
+- Short 16-character D1-backed capability codes (`migrations/0003_short_note_codes.sql`) hydrating `/notes`, scrubbing URL fragments via `history.replaceState`, and enforcing `200 -> 410` single-use delete.
+- Seeded `sonoma_ca` rows in `0004_county_resources.sql` (5 `verified` eligible for `#156` SMS: `988`, `911`, and 3 Legal Aid lines; 8 blocked `verify_before_live` / `conflicting_sources`).
+- `/sms` HTML page route live in `wrangler.toml` and `src/index.ts` (`#221` **CLOSED** via PR `#222`, Dec 29, 2026).
+- Deterministic keyword router (`src/voice/sms-keywords.ts`) honoring FCC opt-out keywords, `HELP`/`AYUDA`, `STEPS`/`PASOS`, `LEGAL`/`ABOGADO`, `988`/`CRISIS`, `ES`/`EN`, `DELETE`/`BORRAR` (with `START`/`UNSTOP` flagged for `#174` live verification).
+- Instant fail-closed kill switch via `SMS_ENABLED = "false"` in `wrangler.toml` and `scripts/check-sms-deploy-guard.mjs` (enforcing Ruling `S8-1`: `PILOT_INBOUND_DID` and `TWILIO_FROM_NUMBER` stored as Worker secrets only).
+- Scoped budget exception **Ruling `S6-EXC-01`** approved paid Twilio A2P 10DLC vetting as the lone exception to the `$0` upfront pilot rule (superseding the earlier `S4-5` reference).
 
-### Remaining Activation Requirements (Sprint 5 Conditional Goal `S5-SMS-01`)
-1. **External human/carrier gate (`#60`):** Complete Sole Proprietor A2P 10DLC Brand + Campaign vetting on the unified `707` DID (approved under Ruling `S4-5`, `<= $25` one-time + `$2/mo`; typical carrier review is 5 to 15 business days).
-2. **Configuration & inbound safety:** Set `PILOT_INBOUND_DID` and `SMS_ENABLED = "true"` via PR, verify `TWILIO_FROM_NUMBER` matches the approved `707` DID, and enable Twilio Messaging Service `STOP`/`HELP` plus the calm inbound auto-reply.
-3. **Live verification:** Confirm single-segment delivery, `/notes#c=` hydration and erase, landline `21614` tolerance, `STOP` opt-out, and zero PII across Cloudflare and Twilio logs.
-4. **Public vs. PIN scope decision:** While production voice stays on `STATIC_IVR_ONLY = "true"` pending `#65` (501(c)(3) fiscal sponsor shield), confirm with Lee whether Press-9 Welcome SMS is open on the static IVR or restricted to PIN-authenticated pilot calls until `#65` clears.
+### Remaining Pre-Activation Steps (Ref: `sms-174-live-activation-checklist-v1.0.md`)
+1. **Brand Approved; Starter Campaign Approved (Dec 30, 2026, 1:46 PM PT):** Keep `#60` open solely until the sender phone number is attached to the Messaging Service and `#174` live cutover completes.
+2. Confirm approved campaign type matches exact E.164 sender number (`707` local vs. `8xx` Toll-Free) and attach in Sender Pool.
+3. Verify `https://beaconstep.org/sms`, `/terms`, and `/privacy` return HTTP `200` with login-free EN/ES disclosures and TCR non-sharing clause.
+4. Provision `PILOT_INBOUND_DID` and `TWILIO_FROM_NUMBER` secrets via Wrangler (`--env staging` and prod), run `check-sms-deploy-guard.mjs --dry-run`, flip `SMS_ENABLED = "true"` staging first, then prod.
+5. Run all 9 manual smoke tests from a controlled test mobile phone (including `START`/`UNSTOP` carrier-layer check, landline `21614`, unsigned `403`, and zero-PII log check). Keep `STATIC_IVR_ONLY = "true"` until `#65` and `#210` clear.
 
 ---
 
-## 6. Six-Sprint SMS Development Roadmap (Sprints 5 to 10)
+## 9. Phased Roadmap & Go/No-Go Gates (Stage 1 -> Stage 2 -> Stage 3)
 
-| Sprint | Milestone Theme | SMS Capability Delivered | Retention & Cost Posture | Key Gate / Dependency |
+### 9.1 Sprint-to-Stage Alignment
+
+| Stage | Sprint Alignment | SMS Capability | Data Zones Active | Budget / Commercial Posture |
 | :--- | :--- | :--- | :--- | :--- |
-| **Sprint 5** | **Prototype Activation (Conditional)** | Flip live one-way SMS (`S5-SMS-01`): Welcome Guide (`/steps`), Post-Call Summary (`/notes#c=<code>`), Press-9 Opt-Out, Twilio `STOP`/`HELP`, calm inbound auto-reply, landline `21614` handling. | Zero PII in SMS; `$0` unapproved spend (Ruling `S4-5` 10DLC fee only). | External A2P 10DLC approval (`#60`); does not block Sprint 5 closeout. |
-| **Sprint 6** | **D1 Verified Resource Referral SMS** | Allow Belen and IVR menus to text a caller's requested **verified** Sonoma County resource phone number and brief hours directly from Cloudflare D1 (`migrations/0004_county_resources.sql`) in `<= 160` chars. | Only `verification_status = "verified"` D1 rows allowed; zero PII; zero LLM SMS. | `S5-DATA-01` + `S5-HUMAN-01` (human verification of the 5 Sonoma schedules). |
-| **Sprint 7** | **Unified Single-PIN Voice + Web Auth (`#157`) & Bounded Keyword Router (`#158`)** | Consolidate to ONE revocable 6-digit PIN per closed-pilot tester (`<= 20` testers, pre-`#65`; retiring cleanly to optional personal PINs post-`#65`), `10`-min single-use `#c=` SMS links, `15`-min `HttpOnly; Secure; SameSite=Strict; Path=/api/notes` functional cookie with `Origin`/`Sec-Fetch-Site` CSRF + `no-store` bfcache defense + progressive `5`/`10` lockout, TCR-safe `/terms` Closed Pilot Access notice + `/privacy` CalOPPA cookie disclosure, plus deterministic **zero-LLM** inbound SMS keywords (`STEPS`, `HELP`, `LEGAL`, `988`/`CRISIS`, `ES`/`EN`, `DELETE`/`BORRAR`) and full FCC 7-keyword opt-out (`STOP`, `QUIT`, `END`, `REVOKE`, `OPT OUT`, `CANCEL`, `UNSUBSCRIBE` + `ALTO`/`BAJA`) with atomic `#c=` token purge. | Zero raw phone numbers, transcripts, free-text notes, PINs, or codes stored in D1; fixed-enum milestones only; offline tester waivers stored outside D1. | ADR-003 + Rulings `S7-1..S7-4`; live `SMS_ENABLED="true"` (`#174`) remains gated on `#60`. |
-| **Sprint 8** | **Post-Pilot Expansion & Hardening** | Expand verified county resources and multi-turn Belen quality refinements based on 20-person Sonoma County pilot feedback. | Strictly `verified` D1 rows; `$0` free-tier discipline. | Sprint 7 pilot cohort findings. |
-| **Sprint 9** | **Opt-In Micro-Nudges & Delivery Health** | Single caller-requested follow-up reminder (for example, 24-hour check-in with zero case facts and hard 1-nudge cap) plus PII-free delivery, bounce, and opt-out telemetry. | Strictly numeric telemetry; instant `STOP` honored; zero case details in body. | Pilot participant feedback from 20-person Sonoma cohort. |
-| **Sprint 10** | **501(c)(3) Charity 10DLC & Multi-County Scale** | Re-register A2P 10DLC under 501(c)(3) Charity EIN (higher throughput, lower carrier fees), enable multi-county D1 SMS referrals, and run a formal counsel + ZDR review before ever considering bounded redacted SMS Q&A. | Enterprise ZDR + nonprofit credit verification (`#7`); zero premature AI texting. | `#65` fiscal sponsor shield + written grant/credit confirmation (`#7`). |
+| **Stage 1** | Sprints 5 to 9 (`#174` activation, `#156`-`#159` hardening) | One-way EN/ES Welcome (`/steps`), Summary (`/notes#c=`), Verified D1 phone referrals (`#156`), unified single-PIN + 10-min `#c=` auth (`#157`), deterministic zero-LLM keywords (`#158`), 1-nudge cap (`#159`), User-Held Contact `.vcf`/SMS handoff. | Zones 0, 1, 2 only. **Zones 3 & 4 DARK (`false`).** | `$0` upfront infra (scoped `S6-EXC-01` Twilio vetting only). **Zero 6-18 mo formal RFPs.** |
+| **Stage 2** | Post-pilot / Anchor Partner (`HIPAA / Part 2`) | Neutral opt-in appointment/check-in nudges only (pointing to authenticated web shell); **zero PHI** ever enters SMS bodies, URLs, or previews. | Zones 0, 1, 2 + **Zone 3** (separate encrypted DB, KMS keys, BAAs, Part 2 flag). | Signed annual contract + **separate compliance onboarding** + separate commercial entity. |
+| **Stage 3** | Counsel-Directed (`Public Defender / Legal Aid`) | Same strict non-privileged SMS boundary (neutral link/callback notice only). Standard A2P 10DLC SMS never carries Zone 4 work product. | Zones 0, 1, 2 + **Zone 4** (counsel-owned tenant, legal holds, zero Z1-Z3 prompt joins). | Signed counsel processor contract + **separate compliance onboarding** + separate commercial entity. |
+
+### 9.2 Stage 1 / Stage 2 / Stage 3 Go/No-Go Gate Table
+
+| Gate Transition | Legal Approval | Technical Approval | Vendor / Security Approval | Commercial / RevOps / Entity Gate | PR / Messaging Approval |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Stage 1 Live** (`Zones 0, 1, 2`) | Entity shield (`#65`) + written CA counsel sign-off (`#210`) on EN/ES disclosures & tester agreement | `ZONE_3_ENABLED=false`, `ZONE_4_ENABLED=false`; `TelephonyAdapter` blocks `phi`/`privileged`; `#174` smoke tests pass; `check-sms-deploy-guard.mjs` green | Twilio Brand Approved + Starter Campaign Approved (`#60`, Dec 30, 2026, 1:46 PM PT); sender attached to Messaging Service & `#174` cutover complete; `help@beaconstep.org` live (`#187`); Sonoma schedules verified (`#176`); `[observability] enabled = false` | Strictly `$0` infra (scoped `S6-EXC-01` exception only); **no 6-18 mo formal RFPs**; fast pilot tracking completion & return usage; philanthropic/pilot ledger separated | `/sms`, `/privacy`, `/terms` live HTTP `200`; claim-hygiene audit passed (no HIPAA/privilege/ZDR/nonprofit-subsidy claims) |
+| **Stage 2: Unlock Zone 3** (`HIPAA / Part 2`) | Signed entity/partner BAA (per legal-entity rule); Privacy & Security Officers named; SRA + Breach Plan approved | Separate encrypted DB + per-tenant KMS keys; router still blocks **all** `phi` from SMS; Part 2 flag tested; cascading `DELETE` verified | Paid enterprise SKUs funded; signed BAAs + subprocessor flow-downs on file; cyber/E&O bound | **Signed annual contract + separate compliance onboarding** covering 100% upfront setup; ongoing Compliance OpEx owner funded; **separate commercial entity & billing ledger** (arm's-length IP license); standard presets + Trust Binder | Updated `/privacy`, `/sms`, & partner trust packet approved; exact vendor-scoped HIPAA claims verified; zero bespoke custom-rule promises for standard deployments |
+| **Stage 3: Unlock Zone 4** (`Counsel Vault`) | Signed counsel-directed processor agreement + outside counsel privilege/*Kovel* review completed | Counsel-owned encrypted tenant live; legal-hold pause on `DELETE` tested; hard block keeping `privileged` off SMS & preventing Z1-Z3 + Z4 prompt joins | Enterprise ZDR contracts active; model-training opt-out verified in writing; cyber/E&O & audit logging verified | **Signed annual contract + separate compliance onboarding**; legal-hold OpEx owner staffed/funded; **zero commingling with 501(c)(3)/Model A ledger**; arm's-length license cleared; standardized Trust Binder presets only | Public Defender pitch strictly uses "counsel-directed, ZDR, minimal state"; zero blanket "AI privilege" claims; clear commercial vs. civic entity disclosure |
 
 ---
 
-## 7. Engineering Acceptance Guardrails (Summary)
+## 10. Engineering Acceptance Guardrails (Summary)
 
-Before shipping any SMS change across Sprints 5 to 10, engineering must verify:
+Before shipping any SMS change across Stages 1 to 3 (Sprints 5 to 10+), engineering must verify:
 
-- [ ] Every outbound template is `<= 160` GSM-7 characters (EN and ES), includes `Reply STOP to opt out`, and passes zero-dash checks (`node scripts/check-no-dashes.mjs`).
+- [ ] Every outbound template is `<= 160` GSM-7 characters (EN and ES), includes `Reply STOP to opt out`, uses neutral lock-screen-safe previews, and passes zero-dash checks (`node scripts/check-no-dashes.mjs`).
+- [ ] `TelephonyAdapter` physically rejects `phi` and `privileged` tags (fail-closed) with zero-payload `audit_events` denial logging; `ZONE_3_ENABLED = false` and `ZONE_4_ENABLED = false` in Stage 1.
+- [ ] User-Held Contact Pattern verified: zero clinic, doctor, or pharmacy IDs/links joined to `subject_id` in Zone 2 D1.
 - [ ] Zero caller PII, case facts, unverified D1 resources (`verify_before_live` / `conflicting_sources`), or personal phone numbers appear in any SMS body, log, or public fixture.
+- [ ] All 7 FCC opt-out keywords (+ ES equivalents) purge `#c=`/`#a=` codes and cancel pending nudges; `START`/`UNSTOP` carrier handling verified live in `#174`; `DELETE`/`BORRAR` executes cascading deletion honoring legal holds (Zone 4 only) while preserving minimal suppression tombstones (Zone 0).
 - [ ] Inbound SMS never invokes an external LLM; unmapped inbound texts receive the calm static auto-reply without logging message content.
-- [ ] `SMS_ENABLED = "false"` remains a single-flag instant kill switch in `wrangler.toml` with zero impact on voice calls.
+- [ ] `SMS_ENABLED = "false"` remains a single-flag instant kill switch in `wrangler.toml`, and `[observability] enabled = false` stays enforced in both staging and production.
 - [ ] All public docs, code, and GitHub Issues pass `scripts/check-public-hygiene.sh --tracked` with zero secrets, private paths, or internal Drive IDs.
+
+---
+
+*End of brief. Prepared under `jackie` aligned with `belen-gated-data-architecture-brief-v1.1.md`. Strictly UTF-8, ASCII clean, LF line endings, zero em/en-dashes, zero smart quotes, zero Drive IDs or URLs.*
