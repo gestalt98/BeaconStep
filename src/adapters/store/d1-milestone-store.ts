@@ -137,6 +137,7 @@ export class D1MilestoneStore implements MilestoneStore {
           this.db.prepare("DELETE FROM caller_auth_credentials WHERE anon_id = ?").bind(anonId),
           this.db.prepare("DELETE FROM web_auth_codes WHERE anon_id = ?").bind(anonId),
           this.db.prepare("DELETE FROM sms_micro_nudges WHERE anon_id = ?").bind(anonId),
+          this.db.prepare("DELETE FROM caller_journeys WHERE anon_id = ?").bind(anonId),
         ]);
         return;
       } catch (err) {
@@ -152,6 +153,7 @@ export class D1MilestoneStore implements MilestoneStore {
       "caller_auth_credentials",
       "web_auth_codes",
       "sms_micro_nudges",
+      "caller_journeys",
     ] as const) {
       try {
         await this.db.prepare(`DELETE FROM ${table} WHERE anon_id = ?`).bind(anonId).run();

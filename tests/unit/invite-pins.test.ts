@@ -175,7 +175,7 @@ describe("Encrypted Invite PIN Registry & Quiet '*' DTMF Gate (S4-VOICE-04)", ()
       fetchMock,
     );
     const pinXml = await pinRes.text();
-    expect(pinXml).toContain("I am Belen");
+    expect(pinXml).toContain("my name is Belen");
     expect(pinXml).toContain('speechTimeout="auto"');
     expect(pinXml).not.toContain('enhanced="true"');
     const turnUrl = extractActionUrl(pinXml);
@@ -242,7 +242,7 @@ describe("Encrypted Invite PIN Registry & Quiet '*' DTMF Gate (S4-VOICE-04)", ()
       undefined,
       fetchMock,
     );
-    expect(await retryGoodRes.text()).toContain("I am Belen");
+    expect(await retryGoodRes.text()).toContain("my name is Belen");
 
     // 7. 3 failed PIN attempts lock out caller even if they later enter the valid PIN
     const envLock = makePinEnv(enc);

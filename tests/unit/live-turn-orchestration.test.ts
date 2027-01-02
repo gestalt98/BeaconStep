@@ -102,7 +102,7 @@ describe("Live Multi-Turn /webhooks/turn Orchestration (S3-VOICE-01)", () => {
     );
     expect(inRes.status).toBe(200);
     const inXml = await inRes.text();
-    expect(inXml).toContain("Welcome back to BeaconStep");
+    expect(inXml).toContain("Welcome back.");
     const nextUrl = extractActionUrl(inXml);
     expect(nextUrl).toContain("/webhooks/turn?st=");
 
@@ -123,8 +123,8 @@ describe("Live Multi-Turn /webhooks/turn Orchestration (S3-VOICE-01)", () => {
     );
     expect(esRes.status).toBe(200);
     const esXml = await esRes.text();
-    expect(esXml).toContain("Soy Belén");
-    expect(esXml).toContain("no graba audio por defecto");
+    expect(esXml).toContain("mi nombre es Belén");
+    expect(esXml).toContain("No grabo nuestras llamadas");
     const afterEsUrl = extractActionUrl(esXml);
     const stParam = new URL(afterEsUrl).searchParams.get("st");
     const verified = verifyTurnStateToken(stParam, TURN_SECRET, "CA_RET");
