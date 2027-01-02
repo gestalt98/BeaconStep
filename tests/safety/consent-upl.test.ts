@@ -65,25 +65,25 @@ describe("Dec 17 Script A-E compliance and data deletion (Rulings 9 and 10)", ()
     const esC = scripts.scriptC("es-US");
 
     expect(BELEN_PERSONA.audioRecordingDefault).toBe(false);
-    expect(enA).toContain("not a person or a lawyer");
-    expect(esB).toContain("no una persona ni abogada");
-    expect(enC).toContain("not a real person or a lawyer");
-    expect(esC).toContain("no una persona real ni una abogada");
+    expect(enA).toContain("not a person or an attorney");
+    expect(esB).toContain("No soy una persona ni abogada");
+    expect(enC).toContain("not a person or an attorney");
+    expect(esC).toContain("no una persona ni abogada");
 
-    expect(enA).toContain("BeaconStep does not record audio by default");
-    expect(enA).toContain("If you opt in, speech goes to text");
-    expect(enA).toContain("not zero-retention");
-    expect(enA).toContain("not legal advice, representation, or privileged counsel");
+    expect(enA).toContain("I do not record our calls");
+    expect(enA).toContain("no filter is perfect");
+    expect(enA).toContain("carrier logs still apply");
+    expect(enA).toContain("cannot give legal advice");
 
-    expect(esB).toContain("BeaconStep no graba audio por defecto");
-    expect(esB).toContain("Si acepta, pasamos su voz a texto");
-    expect(esB).toContain("retención cero");
-    expect(esB).toContain("no asesoría legal, representación ni secreto profesional");
+    expect(esB).toContain("No grabo nuestras llamadas");
+    expect(esB).toContain("ningún filtro es perfecto");
+    expect(esB).toContain("registros del operador");
+    expect(esB).toContain("no puedo darle asesoría legal");
 
-    expect(enC).toContain("not legal advice");
+    expect(enC).toContain("cannot give legal advice");
     expect(enC).toContain("not legally privileged");
     expect(enC).toContain("delete my data");
-    expect(esC).toContain("no asesoría legal");
+    expect(esC).toContain("no puedo darle asesoría legal");
     expect(esC).toContain("no tiene secreto profesional legal");
     expect(esC).toContain("borrar mis datos");
   });

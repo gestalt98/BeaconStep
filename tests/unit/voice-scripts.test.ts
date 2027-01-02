@@ -65,50 +65,64 @@ describe("BeaconStep Bilingual Voice Scripts A-E (S1-VOICE-01)", () => {
     }
   });
 
-  it("delivers all 3 mandatory opening notices in Shark-redlined Script A (en-US)", () => {
+  it("delivers all mandatory opening notices and 7 Recovery Journeys in Script A (en-US)", () => {
     const en = scriptA("en-US");
     expect(en).toBe(SCRIPTS.opening["en-US"]);
     expect(scripts.scriptA("en-US")).toBe(en);
 
-    // 1. AI identity notice + Spanish toggle
-    expect(en).toContain("I am Belen, an AI helper");
-    expect(en).toContain("I am an AI, not a person or a lawyer");
+    // 1. AI identity notice + Spanish toggle + 7 Recovery Journeys
+    expect(en).toContain("my name is Belen");
+    expect(en).toContain("AI digital assistant");
+    expect(en).toContain("path to recovery");
     expect(en).toContain("Para español, diga 'español' o presione 2");
+    expect(en).toContain("finding housing");
+    expect(en).toContain("getting legal assistance");
+    expect(en).toContain("finding food or a warm meal");
+    expect(en).toContain("getting assistance from the County");
+    expect(en).toContain("getting your ID back");
+    expect(en).toContain("getting a free cell phone");
+    expect(en).toContain("physical or mental health services");
 
-    // 2. Recording OFF by default + non-ZDR pilot caveat + Press 9 exit + delete trigger
-    expect(en).toContain("BeaconStep does not record audio by default");
-    expect(en).toContain("If you opt in, speech goes to text");
+    // 2. Recording OFF + non-ZDR caveat + PII warning + delete trigger
+    expect(en).toContain("I do not record our calls");
     expect(en).toContain("no filter is perfect");
     expect(en).toContain("carrier logs still apply");
-    expect(en).toContain("this pilot is not zero-retention");
+    expect(en).toContain("social security number or case number");
     expect(en).toContain("Say 'delete my data' anytime");
 
-    // 3. Non-advisory / UPL boundary + representation/privilege + affirmative opt-in & penalty-free exit
-    expect(en).toContain("not legal advice, representation, or privileged counsel");
-    expect(en).toContain("Press 1 or say 'yes' to opt in, or press 9 or hang up to exit");
+    // 3. Non-advisory / UPL boundary + direct voice prompt
+    expect(en).toContain("not a person or an attorney and I cannot give legal advice");
+    expect(en).toContain("you can just tell me what you need");
   });
 
-  it("delivers all 3 mandatory opening notices in Shark-redlined Script B (es-US) and routes scriptA('es-US') to Script B", () => {
+  it("delivers all mandatory opening notices and 7 Recovery Journeys in Script B (es-US) and routes scriptA('es-US') to Script B", () => {
     const es = scriptB();
     expect(es).toBe(SCRIPTS.opening["es-US"]);
     expect(scriptA("es-US")).toBe(es);
     expect(scripts.scriptB()).toBe(es);
 
-    // 1. AI identity notice
-    expect(es).toContain("Soy Belén, una guía de inteligencia artificial");
-    expect(es).toContain("soy una IA, no una persona ni abogada");
+    // 1. AI identity notice + 7 Recovery Journeys (formal usted)
+    expect(es).toContain("mi nombre es Belén");
+    expect(es).toContain("asistente digital de inteligencia artificial");
+    expect(es).toContain("camino de recuperación");
+    expect(es).toContain("encontrar vivienda");
+    expect(es).toContain("asistencia legal");
+    expect(es).toContain("comida o una comida caliente");
+    expect(es).toContain("asistencia del Condado");
+    expect(es).toContain("recuperar su identificación");
+    expect(es).toContain("teléfono celular gratuito");
+    expect(es).toContain("salud física o mental");
 
-    // 2. Recording OFF by default + non-ZDR pilot caveat + Press 9 exit + delete trigger
-    expect(es).toContain("BeaconStep no graba audio por defecto");
-    expect(es).toContain("Si acepta, pasamos su voz a texto");
+    // 2. Recording OFF + non-ZDR caveat + PII warning + delete trigger
+    expect(es).toContain("No grabo nuestras llamadas");
     expect(es).toContain("ningún filtro es perfecto");
-    expect(es).toContain("aplican registros del operador");
-    expect(es).toContain("este piloto no es de retención cero");
+    expect(es).toContain("registros del operador");
+    expect(es).toContain("seguro social o número de caso");
     expect(es).toContain("Diga 'borrar mis datos' en cualquier momento");
 
-    // 3. Non-advisory / UPL boundary + representation/privilege + affirmative opt-in & penalty-free exit
-    expect(es).toContain("no asesoría legal, representación ni secreto profesional");
-    expect(es).toContain("Presione 1 o diga 'sí' para aceptar, o presione 9 o cuelgue para salir");
+    // 3. Non-advisory / UPL boundary + direct voice prompt
+    expect(es).toContain("No soy una persona ni abogada y no puedo darle asesoría legal");
+    expect(es).toContain("simplemente dígame qué necesita");
   });
 
   it("exposes Script C (return-caller opening) with bilingual parity via direct and namespace exports", () => {
@@ -118,19 +132,19 @@ describe("BeaconStep Bilingual Voice Scripts A-E (S1-VOICE-01)", () => {
     expect(scripts.scriptC("en-US")).toBe(en);
     expect(scripts.scriptC("es-US")).toBe(es);
 
-    expect(en).toContain("not a real person or a lawyer");
-    expect(en).toContain("not legal advice");
+    expect(en).toContain("not a person or an attorney");
+    expect(en).toContain("cannot give legal advice");
     expect(en).toContain("not legally privileged");
-    expect(en).toContain("Press 9 anytime");
+    expect(en).toContain("press 9 for our written guide");
     expect(en).toContain("'delete my data'");
-    expect(en).toMatch(/Press 1 or say 'yes' to continue\.$/);
+    expect(en).toMatch(/Tell me what you need today\.$/);
 
-    expect(es).toContain("no una persona real ni una abogada");
-    expect(es).toContain("no asesoría legal");
+    expect(es).toContain("no una persona ni abogada");
+    expect(es).toContain("no puedo darle asesoría legal");
     expect(es).toContain("no tiene secreto profesional legal");
-    expect(es).toContain("Presione 9 en cualquier momento");
+    expect(es).toContain("presione 9 para nuestra guía escrita");
     expect(es).toContain("'borrar mis datos'");
-    expect(es).toMatch(/Presione 1 o diga 'sí' para continuar\.$/);
+    expect(es).toMatch(/Dígame qué necesita hoy\.$/);
   });
 
   it("exposes Script D (UPL boundary pivot) with EN/ES parity and Sonoma County referral options", () => {

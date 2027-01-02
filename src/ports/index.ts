@@ -128,3 +128,52 @@ export interface QuotaStore {
   incrementUsage(service: string, bucketUtcDate: string, units: number): Promise<number>;
   pruneExpiredBuckets?(retainFromUtcDate: string): Promise<number>;
 }
+
+export type RecoveryJourneyKey =
+  | "food"
+  | "county_assistance"
+  | "id_recovery"
+  | "free_cell_phone"
+  | "medi_cal"
+  | "mental_health"
+  | "housing"
+  | "legal_aid"
+  | "court";
+
+export type RecoveryJourneyStatus =
+  | "active"
+  | "referral_sent"
+  | "awaiting_followup"
+  | "barrier_plan_b"
+  | "completed"
+  | "paused";
+
+export interface CallerJourneyRecord {
+  readonly anonId: string;
+  readonly journeyKey: RecoveryJourneyKey;
+  readonly currentStep: number;
+  readonly status: RecoveryJourneyStatus;
+  readonly barrierCount: number;
+  readonly smsSlot: number | null;
+  readonly locale: CallLocale;
+  readonly followupOptIn: boolean;
+  readonly nextFollowupAt: string | null;
+  readonly updatedAt: string;
+  readonly createdAt: string;
+}
+
+export interface JourneyStore {
+  upsertJourneyState(params: {
+    readonly anonId: string;
+    readonly journeyKey: RecoveryJourneyKey;
+    readonly currentStep?: number;
+    readonly status?: RecoveryJourneyStatus;
+    readonly locale?: CallLocale;
+    readonly incrementBarrier?: boolean;
+    readonly followupOptIn?: boolean;
+    readonly nextFollowupAt?: string | null;
+  }): Promise<CallerJourneyRecord>;
+  listActiveJourneys(anonId: string): Promise<CallerJourneyRecord[]>;
+  listAllJourneys?(anonId: string): Promise<CallerJourneyRecord[]>;
+  deleteCallerJourneys(anonId: string): Promise<void>;
+}

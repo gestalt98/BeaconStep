@@ -168,7 +168,7 @@ export function formatVerifiedResourceContext(
   return `${header}\n${lines.join("\n")}`;
 }
 
-// Shark S6-SMS-01 / S7-DATA-01 Guardrail: Pre-approved allowlist of verified Sonoma County public intake numbers.
+// Shark S6-SMS-01 / S7-DATA-01 / S9-DATA-01 Guardrail: Pre-approved allowlist of verified Sonoma County & CA public intake numbers.
 export const VERIFIED_RESOURCE_SMS_PHONE_ALLOWLIST: ReadonlySet<string> = new Set([
   "988",
   "911",
@@ -185,6 +185,12 @@ export const VERIFIED_RESOURCE_SMS_PHONE_ALLOWLIST: ReadonlySet<string> = new Se
   "(707) 765-6530",
   "(707) 308-4684",
   "(707) 565-7500",
+  "(800) 777-0133",
+  "(877) 858-7463",
+  "(800) 325-9604",
+  "(707) 565-6900",
+  "(707) 578-1830",
+  "(707) 584-1579",
 ]);
 
 export function detectResourceDomainFromText(text: string): CountyResourceDomain | null {
@@ -207,7 +213,7 @@ export function detectResourceDomainFromText(text: string): CountyResourceDomain
   if (/\b(?:legal aid|lawyer|attorney|public defender|abogado|asistencia legal|defensor)\b/i.test(lower)) {
     return "legal_aid";
   }
-  if (/\b(?:benefits|calfresh|snap|reentry|probation|beneficios|reingreso|libertad condicional)\b/i.test(lower)) {
+  if (/\b(?:benefits|calfresh|snap|reentry|probation|case\s*worker|county|dmv|id\s*card|birth\s*certificate|lifeline|free\s*(?:cell\s*)?phone|beneficios|reingreso|libertad condicional|trabajador\s*social|condado|identificacion|celular|telefono\s*gratuito)\b/i.test(lower)) {
     return "human_services";
   }
   return null;

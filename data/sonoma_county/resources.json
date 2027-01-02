@@ -115,6 +115,62 @@
       "verification_status": "VERIFIED",
       "verified_at_iso": "2026-12-26T00:00:00Z",
       "notes": "Peer-run mental health WarmLine and support."
+    },
+    {
+      "name": "Sonoma County Behavioral Health Access Line",
+      "category": "behavioral_health",
+      "phone": "(707) 565-6900",
+      "hours": "24/7",
+      "verification_status": "VERIFIED",
+      "verified_at_iso": "2027-01-02T00:00:00Z",
+      "notes": "Free county-provided mental health screenings, assessments, and referrals. Crisis Stabilization Unit (24/7): (707) 565-4970 at 2225 Challenger Way, Santa Rosa."
+    },
+    {
+      "name": "California DMV (ID Card and DL 937 Fee Waiver)",
+      "category": "id_recovery",
+      "phone": "(800) 777-0133",
+      "hours": "Mon-Fri 8:00 AM - 5:00 PM",
+      "verification_status": "VERIFIED",
+      "verified_at_iso": "2027-01-02T00:00:00Z",
+      "notes": "Reduced-fee (DL 937) and no-fee unhoused California ID cards. Caritas Center (707) 308-4684 or County Human Services (707) 565-2715 can sign DL 937 eligibility forms."
+    },
+    {
+      "name": "California LifeLine (Free Cell Phone)",
+      "category": "free_cell_phone",
+      "phone": "(877) 858-7463",
+      "hours": "Mon-Fri 7:00 AM - 7:00 PM PT",
+      "verification_status": "VERIFIED",
+      "verified_at_iso": "2027-01-02T00:00:00Z",
+      "notes": "Official California LifeLine Administrator line (EN/ES) for free or discounted cell phone applications and renewals (californialifeline.com)."
+    },
+    {
+      "name": "2-1-1 Sonoma County (County Assistance)",
+      "category": "county_assistance",
+      "phone": "(800) 325-9604",
+      "hours": "24/7 (or dial 211)",
+      "verification_status": "VERIFIED",
+      "verified_at_iso": "2027-01-02T00:00:00Z",
+      "notes": "Free 24/7 county navigation for case workers, food, shelter, and county benefits. Dial 211 locally or text ZIP code to 898211."
+    },
+    {
+      "name": "Redwood Gospel Mission Dining Room (Warm Meals)",
+      "category": "food",
+      "phone": "(707) 578-1830",
+      "address": "101 6th Street, Santa Rosa, CA 95401",
+      "hours": "Mon-Sun Breakfast 6:15 AM, Dinner 6:00 PM",
+      "verification_status": "VERIFIED",
+      "verified_at_iso": "2027-01-02T00:00:00Z",
+      "notes": "Free daily warm breakfast and dinner in Santa Rosa, 7 days a week."
+    },
+    {
+      "name": "St. Vincent de Paul Dining Hall (Warm Lunch)",
+      "category": "food",
+      "phone": "(707) 584-1579",
+      "address": "610 Wilson Street, Santa Rosa, CA 95401",
+      "hours": "Mon-Fri 11:00 AM - 12:30 PM",
+      "verification_status": "VERIFIED",
+      "verified_at_iso": "2027-01-02T00:00:00Z",
+      "notes": "Free hot weekday lunch in Santa Rosa; call ahead to confirm daily serving window."
     }
   ]
 }
