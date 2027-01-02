@@ -4,6 +4,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { createGeminiGroqFailoverAdapter } from "./adapters/llm/failover-llm.js";
 import { createHttpRedactionGate } from "./adapters/redaction/http-redaction-gate.js";
+import { D1JourneyStore } from "./adapters/store/d1-journey-store.js";
 import {
   D1MilestoneStore,
   type D1DatabaseLike,
@@ -66,6 +67,14 @@ import {
   formatVerifiedResourceContext,
   type CountyResourceDomain,
 } from "./core/county-resources.js";
+import {
+  detectRecoveryJourneysFromText,
+  formatActiveJourneysPromptContext,
+  formatReturnCallerJourneyGreeting,
+  mergeDetectedJourneys,
+  parseAndStripJourneyTags,
+  resolveJourneyResourceId,
+} from "./core/recovery-journeys.js";
 
 export interface AssetsBindingLike {
   fetch(request: Request | string): Promise<Response>;
@@ -809,15 +818,26 @@ export async function handleWorkerRequest(
       }
 
       let isReturnCaller = false;
+      let activeJourneys: import("./ports/index.js").CallerJourneyRecord[] = [];
       const anonId = safeTryDeriveAnonId(rawFrom, env.ANON_ID_HMAC_KEY);
       if (anonId && env.DB) {
         const store = new D1MilestoneStore(env.DB);
         const existingMilestones = await store.listMilestoneSummaries(anonId);
-        isReturnCaller = existingMilestones.length > 0;
+        try {
+          const journeyStore = new D1JourneyStore(env.DB);
+          activeJourneys = await journeyStore.listActiveJourneys(anonId);
+        } catch (err) {
+          if (!String(err).includes("no such table")) {
+            throw err;
+          }
+        }
+        isReturnCaller = existingMilestones.length > 0 || activeJourneys.length > 0;
       }
 
       const greetingKey: ReplyTemplateKey = isReturnCaller ? "scriptC" : "scriptA";
-      const greeting = isReturnCaller ? scriptC("en-US") : scriptA("en-US");
+      const greeting = isReturnCaller
+        ? formatReturnCallerJourneyGreeting(scriptC("en-US"), activeJourneys, "en-US")
+        : scriptA("en-US");
       const turnActionUrl = env.TURN_STATE_HMAC_KEY
         ? `${origin}/webhooks/turn?st=${encodeURIComponent(
             signTurnStateToken(
@@ -989,9 +1009,20 @@ export async function handleWorkerRequest(
       }
 
       const existingMilestones = await store.listMilestoneSummaries(anonId);
-      const isReturnCaller = existingMilestones.length > 0;
+      let activeJourneys: import("./ports/index.js").CallerJourneyRecord[] = [];
+      try {
+        const journeyStore = new D1JourneyStore(env.DB);
+        activeJourneys = await journeyStore.listActiveJourneys(anonId);
+      } catch (err) {
+        if (!String(err).includes("no such table")) {
+          throw err;
+        }
+      }
+      const isReturnCaller = existingMilestones.length > 0 || activeJourneys.length > 0;
       const greetingKey: ReplyTemplateKey = isReturnCaller ? "scriptC" : "scriptA";
-      const greeting = isReturnCaller ? scriptC("en-US") : scriptA("en-US");
+      const greeting = isReturnCaller
+        ? formatReturnCallerJourneyGreeting(scriptC("en-US"), activeJourneys, "en-US")
+        : scriptA("en-US");
       log({ cid: "pin_granted", stage: "consent", status: "ok", ms: 0 });
       return xmlResponse(
         buildTurnTwiml({
@@ -1291,6 +1322,8 @@ export async function handleWorkerRequest(
     // verified resource context strictly AFTER the frozen static prompt prefix; fail closed to static core.
     const countyCode = (env.COUNTY_CODE ?? "sonoma_ca").trim() || "sonoma_ca";
     let countyResourceContext = FALLBACK_CORE_RESOURCE_CONTEXT[effectiveLocale];
+    const turnAnonId = safeTryDeriveAnonId(rawFrom, env.ANON_ID_HMAC_KEY);
+    let turnActiveJourneys: import("./ports/index.js").CallerJourneyRecord[] = [];
     if (env.DB) {
       try {
         const resourceStore = new D1CountyResourceStore(env.DB);
@@ -1299,7 +1332,22 @@ export async function handleWorkerRequest(
       } catch {
         countyResourceContext = FALLBACK_CORE_RESOURCE_CONTEXT[effectiveLocale];
       }
+      if (turnAnonId) {
+        try {
+          const journeyStore = new D1JourneyStore(env.DB);
+          turnActiveJourneys = await journeyStore.listActiveJourneys(turnAnonId);
+        } catch (err) {
+          if (!String(err).includes("no such table")) {
+            throw err;
+          }
+        }
+      }
     }
+    const journeyPromptContext = formatActiveJourneysPromptContext(
+      turnActiveJourneys,
+      effectiveLocale,
+    );
+    const dynamicTurnContext = `${countyResourceContext}\n\n${journeyPromptContext}`;
 
     const llm = createGeminiGroqFailoverAdapter({
       primaryProvider,
@@ -1315,7 +1363,7 @@ export async function handleWorkerRequest(
       groqQuota,
       invokedPostRedactionGate: true,
       resolveSystemPrompt: (locale) =>
-        resolveBelenSystemPrompt(locale, env.BELEN_COMPILED_PROMPT, countyResourceContext),
+        resolveBelenSystemPrompt(locale, env.BELEN_COMPILED_PROMPT, dynamicTurnContext),
       cid: "turn",
       log,
       fetchImpl,
@@ -1407,11 +1455,99 @@ export async function handleWorkerRequest(
       return xmlResponse(buildHangupTwiml(turnOut.reply, effectiveLocale), 200);
     }
 
+    // S9-JOURNEY-01 (#271): Option B Hybrid multi-journey detection, D1 state persistence, and post-call referral SMS
+    const parsedReply = parseAndStripJourneyTags(turnOut.reply);
+    const spokenReply = parsedReply.spokenReply || turnOut.reply;
+    const detectedJourneys =
+      turnOut.action === "speak" && digit !== "1" && digit !== "2"
+        ? mergeDetectedJourneys(parsedReply.journeys, detectRecoveryJourneysFromText(speech))
+        : [];
+    let dispatchedJourneySms = false;
+
+    if (turnOut.action === "speak" && digit !== "1" && digit !== "2" && turnAnonId && env.DB) {
+      const journeyStore = new D1JourneyStore(env.DB);
+      const resourceStore = new D1CountyResourceStore(env.DB);
+      const statusUpdatedKeys = new Set<string>();
+
+      for (const upd of parsedReply.statusUpdates) {
+        statusUpdatedKeys.add(upd.journeyKey);
+        try {
+          await journeyStore.upsertJourneyState({
+            anonId: turnAnonId,
+            journeyKey: upd.journeyKey,
+            currentStep: 1,
+            status: upd.status,
+            locale: effectiveLocale,
+            incrementBarrier: upd.status === "barrier_plan_b",
+          });
+        } catch (err) {
+          if (!String(err).includes("no such table")) {
+            throw err;
+          }
+        }
+      }
+
+      for (const journeyKey of detectedJourneys) {
+        if (statusUpdatedKeys.has(journeyKey)) {
+          continue;
+        }
+        let referralDispatched = false;
+        if (smsAllowed) {
+          try {
+            const targetResId = resolveJourneyResourceId(journeyKey, speech);
+            const targetResource = await resourceStore.getVerifiedResourceById(targetResId);
+            const formattedSms = targetResource
+              ? formatResourceReferralSms(targetResource, effectiveLocale)
+              : null;
+            if (targetResource && formattedSms) {
+              referralDispatched = await tryDispatchSms({
+                env,
+                store,
+                adapter,
+                to: rawFrom,
+                body: formattedSms,
+                idemKey: `journey:${callSid}:${journeyKey}`,
+                callSid,
+                anonId: turnAnonId,
+                ctx,
+                log,
+              });
+              if (referralDispatched) {
+                dispatchedJourneySms = true;
+              }
+            }
+          } catch (err) {
+            if (!String(err).includes("no such table")) {
+              throw err;
+            }
+          }
+        }
+        try {
+          await journeyStore.upsertJourneyState({
+            anonId: turnAnonId,
+            journeyKey,
+            currentStep: 1,
+            status: referralDispatched ? "referral_sent" : "active",
+            locale: effectiveLocale,
+          });
+        } catch (err) {
+          if (!String(err).includes("no such table")) {
+            throw err;
+          }
+        }
+      }
+    }
+
     // S4-VOICE-01 & S6-SMS-02: Dispatch single-segment /notes#c=<code> summary SMS once per call
-    // after a substantive spoken turn (never on mid-call DTMF 1/2 language switch).
-    if (turnOut.action === "speak" && smsAllowed && digit !== "1" && digit !== "2") {
-      const anonId = safeTryDeriveAnonId(rawFrom, env.ANON_ID_HMAC_KEY);
-      if (anonId) {
+    // when no direct journey referral SMS was sent on this turn (never on mid-call DTMF 1/2 language switch).
+    if (
+      turnOut.action === "speak" &&
+      smsAllowed &&
+      !dispatchedJourneySms &&
+      digit !== "1" &&
+      digit !== "2"
+    ) {
+      if (turnAnonId) {
         const smsIdemKey = `summary:${callSid}`;
         const shortCode = randomBytes(12).toString("base64url").slice(0, 16);
         const codeHash = createHash("sha256").update(shortCode, "utf8").digest("hex");
@@ -1425,12 +1561,13 @@ export async function handleWorkerRequest(
           body: summarySms(effectiveLocale, shortCode),
           idemKey: smsIdemKey,
           callSid,
+          anonId: turnAnonId,
           ctx,
           log,
         });
         if (dispatched) {
-          await store.createNoteCode(codeHash, anonId, jti, expiresAtIso).catch(() => {});
-          await store.createWebAuthCode(codeHash, anonId, "notes_summary", expiresAtIso).catch(() => {});
+          await store.createNoteCode(codeHash, turnAnonId, jti, expiresAtIso).catch(() => {});
+          await store.createWebAuthCode(codeHash, turnAnonId, "notes_summary", expiresAtIso).catch(() => {});
         }
       }
     }
@@ -1445,7 +1582,7 @@ export async function handleWorkerRequest(
 
     return xmlResponse(
       buildTurnTwiml({
-        text: turnOut.reply,
+        text: spokenReply,
         locale: effectiveLocale,
         actionUrl: signNextUrl({
           locale: effectiveLocale,
