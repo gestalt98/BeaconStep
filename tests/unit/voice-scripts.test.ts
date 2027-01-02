@@ -315,8 +315,8 @@ describe("Belen Persona Config & DTMF Mirrors (S1-VOICE-01)", () => {
       actionUrl: "https://beaconstep.org/webhooks/turn",
     });
     expect(twiml).toContain('speechModel="phone_call"');
-    expect(twiml).toContain('enhanced="true"');
+    expect(twiml).not.toContain('enhanced="true"');
     expect(twiml).toContain('bargeIn="true"');
-    expect(twiml).toContain('speechTimeout="1"');
+    expect(twiml).toContain('speechTimeout="auto"');
   });
 });

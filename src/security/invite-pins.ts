@@ -13,7 +13,7 @@ import {
 } from "node:crypto";
 import { timingSafeEqualStr } from "./webhook-auth.js";
 
-const PIN_FORMAT_RE = /^\d{6,8}$/;
+const PIN_FORMAT_RE = /^\d{4,32}$/;
 const MAX_ENCRYPTED_SECRET_BYTES = 4800;
 const GCM_AAD = Buffer.from("beaconstep:invite-pins:v1", "utf8");
 const HKDF_SALT = Buffer.from("beaconstep:invite-pins:salt:v1", "utf8");
@@ -21,7 +21,7 @@ const HKDF_INFO_AES = Buffer.from("beaconstep:invite-pins:aes:v1", "utf8");
 const HKDF_INFO_HMAC = Buffer.from("beaconstep:invite-pins:hmac:v1", "utf8");
 
 export interface CompactPinEntry {
-  /** Base64url HMAC-SHA256 digest of the 6-8 digit PIN using the HKDF-derived HMAC subkey */
+  /** Base64url HMAC-SHA256 digest of the numeric PIN (4-32 digits) using the HKDF-derived HMAC subkey */
   readonly h: string;
   /** Short non-PII tester label (e.g. "pilot-01") */
   readonly l: string;
@@ -55,7 +55,7 @@ function deriveSubkeys(masterKey: string): { aesKey: Buffer; hmacKey: Buffer } {
 export function hashInvitePin(rawPin: string, masterKey: string): string {
   const clean = rawPin.trim();
   if (!PIN_FORMAT_RE.test(clean)) {
-    throw new Error("Invite PIN must be 6 to 8 numeric digits");
+    throw new Error("Invite PIN must be 4 to 32 numeric digits");
   }
   const { hmacKey } = deriveSubkeys(masterKey);
   return createHmac("sha256", hmacKey).update(clean, "utf8").digest("base64url");

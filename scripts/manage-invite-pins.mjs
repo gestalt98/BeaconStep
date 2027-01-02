@@ -30,8 +30,8 @@ function encryptPins(entries, masterKey) {
   const { aesKey, hmacKey } = deriveSubkeys(masterKey);
   const compactPins = entries.map((item) => {
     const pin = String(item.pin ?? "").trim();
-    if (!/^\d{6,8}$/.test(pin)) {
-      throw new Error(`Invalid PIN format for label "${item.label ?? "unknown"}": must be 6-8 digits.`);
+    if (!/^\d{4,32}$/.test(pin)) {
+      throw new Error(`Invalid PIN format for label "${item.label ?? "unknown"}": must be 4-32 digits.`);
     }
     const h = createHmac("sha256", hmacKey).update(pin, "utf8").digest("base64url");
     const rec = { h, l: String(item.label ?? "pilot").slice(0, 24) };

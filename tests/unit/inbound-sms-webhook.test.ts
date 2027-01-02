@@ -40,15 +40,20 @@ function makeEnv(): WorkerEnv {
 }
 
 describe("S5-SMS-00: Stateless HMAC-verified /webhooks/sms zero-LLM inbound auto-reply", () => {
-  it("keeps EN and ES auto-reply templates <= 160 GSM-7 chars with zero dashes", () => {
+  it("keeps EN and ES auto-reply templates <= 160 GSM-7 chars with zero dashes (with and without phone number)", () => {
     for (const locale of ["en-US", "es-US"] as const) {
-      const text = inboundSmsAutoReply(locale);
-      expect(text.length).toBeLessThanOrEqual(160);
-      expect(isGsm7Safe(text)).toBe(true);
-      expect(text).not.toContain("\u2014");
-      expect(text).not.toContain("\u2013");
-      expect(text).toContain("STOP");
-      expect(text).toContain("988/911");
+      for (const phone of [undefined, "(707) 555-0100"] as const) {
+        const text = inboundSmsAutoReply(locale, phone);
+        expect(text.length).toBeLessThanOrEqual(160);
+        expect(isGsm7Safe(text)).toBe(true);
+        expect(text).not.toContain("\u2014");
+        expect(text).not.toContain("\u2013");
+        expect(text).toContain("STOP");
+        expect(text).toContain("988/911");
+        if (phone) {
+          expect(text).toContain(phone);
+        }
+      }
     }
   });
 
@@ -72,8 +77,8 @@ describe("S5-SMS-00: Stateless HMAC-verified /webhooks/sms zero-LLM inbound auto
 
     try {
       for (const [query, expectedSnippet] of [
-        ["", "BeaconStep does not read text replies yet"],
-        ["?locale=es-US", "BeaconStep aun no lee mensajes"],
+        ["", "Call Belen at (707) 555-0100"],
+        ["?locale=es-US", "Llame a Belen al (707) 555-0100"],
       ] as const) {
         const url = `https://beaconstep.org/webhooks/sms${query}`;
         const params = {

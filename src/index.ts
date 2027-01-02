@@ -13,6 +13,7 @@ import { D1SmsNudgeStore } from "./adapters/store/d1-sms-nudge-store.js";
 import {
   TwilioAdapter,
   buildPinGatherTwiml,
+  buildPinRejectedHangupTwiml,
   buildPressZeroDirectoryTwiml,
   buildStaticIvrTwiml,
   buildTurnTwiml,
@@ -683,10 +684,12 @@ export async function handleWorkerRequest(
       const optOutType = params.get("OptOutType") ?? "";
       const rawSmsBody = params.get("Body") ?? "";
       const smsLocale = detectInboundSmsLocale(rawSmsBody, url.searchParams.get("locale"));
+      const pilotCta = resolvePilotDidCta(env.PILOT_INBOUND_DID ?? env.TWILIO_FROM_NUMBER);
       const routed = routeInboundSmsKeyword({
         optOutType,
         rawBody: rawSmsBody,
         detectedLocale: smsLocale,
+        pilotPhoneDisplay: pilotCta.display || undefined,
       });
 
       const anonId = safeTryDeriveAnonId(rawFrom, env.ANON_ID_HMAC_KEY);
@@ -754,32 +757,41 @@ export async function handleWorkerRequest(
     );
 
     if (pathname === "/webhooks/inbound") {
-      // Instant zero-AI kill switch (Ruling S3-4 + Ruling S4-1 quiet '*' PIN trigger)
+      // Closed-pilot upfront DTMF-only PIN gate (Ruling S9-1, #265) or static IVR fallback when PIN secrets are unset
       if (env.STATIC_IVR_ONLY === "true") {
+        if (pinGateConfigured) {
+          log({ cid: "pin_prompt", stage: "consent", status: "ok", ms: 0 });
+          const pinActionUrl = `${origin}/webhooks/turn?st=${encodeURIComponent(
+            signTurnStateToken(
+              {
+                v: 2,
+                callSid,
+                locale: "en-US",
+                consented: false,
+                retryCount: 0,
+                lastAction: "pin_prompt",
+                lastReplyKey: "scriptA",
+                ivrOnlyOverride: false,
+                pinMode: true,
+                exp: nowSec + MAX_TURN_STATE_TTL_SEC,
+              },
+              env.TURN_STATE_HMAC_KEY!,
+              nowSec,
+            ),
+          )}`;
+          return xmlResponse(
+            buildPinGatherTwiml({
+              mode: "closed_pilot",
+              locale: "en-US",
+              actionUrl: pinActionUrl,
+            }),
+            200,
+          );
+        }
         log({ cid: "static_ivr", stage: "consent", status: "handoff", ms: 0 });
-        const staticActionUrl = pinGateConfigured
-          ? `${origin}/webhooks/turn?st=${encodeURIComponent(
-              signTurnStateToken(
-                {
-                  v: 2,
-                  callSid,
-                  locale: "en-US",
-                  consented: false,
-                  retryCount: 0,
-                  lastAction: "static_ivr",
-                  lastReplyKey: "scriptA",
-                  ivrOnlyOverride: false,
-                  pinMode: false,
-                  exp: nowSec + MAX_TURN_STATE_TTL_SEC,
-                },
-                env.TURN_STATE_HMAC_KEY!,
-                nowSec,
-              ),
-            )}`
-          : `${origin}/ivr/static/dtmf`;
         return xmlResponse(
           buildStaticIvrTwiml({
-            actionUrl: staticActionUrl,
+            actionUrl: `${origin}/ivr/static/dtmf`,
             digit: digit || null,
           }),
           200,
@@ -919,25 +931,40 @@ export async function handleWorkerRequest(
       }
       if ((existingLockout && existingLockout.status >= 3) || sharedLocked) {
         log({ cid: "pin_locked", stage: "consent", status: "fail_closed", ms: 0 });
-        return xmlResponse(
-          buildStaticIvrTwiml({ actionUrl: `${origin}/ivr/static/dtmf`, digit: null }),
-          200,
-        );
+        return xmlResponse(buildPinRejectedHangupTwiml(state.locale), 200);
       }
 
       const pinCheck = verifyInvitePin(digit, env.INVITE_PINS_ENC, env.INVITE_PINS_KEY);
       if (!pinCheck.valid) {
-        await store.incrementLockoutCounter(lockoutKey, 1800);
+        const failCount = await store.incrementLockoutCounter(lockoutKey, 1800);
+        let sharedLockedAfterFail = false;
         try {
-          await store.recordCallerAuthFailure(anonId);
+          const authState = await store.recordCallerAuthFailure(anonId);
+          sharedLockedAfterFail =
+            authState.adminReviewRequired || authState.lockedUntil !== null;
         } catch (err) {
           if (!String(err).includes("no such table")) {
             throw err;
           }
         }
         log({ cid: "pin_invalid", stage: "consent", status: "fail_closed", ms: 0 });
+        if (failCount >= 3 || sharedLockedAfterFail) {
+          return xmlResponse(buildPinRejectedHangupTwiml(state.locale), 200);
+        }
         return xmlResponse(
-          buildStaticIvrTwiml({ actionUrl: `${origin}/ivr/static/dtmf`, digit: null }),
+          buildPinGatherTwiml({
+            locale: state.locale,
+            mode: "retry",
+            actionUrl: signNextUrl({
+              locale: state.locale,
+              consented: false,
+              retryCount: state.retryCount + 1,
+              lastAction: "pin_retry",
+              lastReplyKey: state.lastReplyKey,
+              ivrOnlyOverride: false,
+              pinMode: true,
+            }),
+          }),
           200,
         );
       }
@@ -950,7 +977,7 @@ export async function handleWorkerRequest(
         }
       }
 
-      // Valid PIN: prewarm redactor, set ivrOnlyOverride=true, keep consented=false for full disclosure
+      // Valid PIN: prewarm redactor, set ivrOnlyOverride=true, and consented=true post-disclosure (Ruling S9-2, #266)
       if (env.REDACTOR_BASE_URL && env.REDACTOR_AUTH_TOKEN) {
         const healthzUrl = `${env.REDACTOR_BASE_URL.replace(/\/+$/, "")}/v1/health`;
         prewarmRedactor({
@@ -973,7 +1000,7 @@ export async function handleWorkerRequest(
           isDisclosure: true,
           actionUrl: signNextUrl({
             locale: "en-US",
-            consented: false,
+            consented: true,
             retryCount: 0,
             lastAction: "pin_opening",
             lastReplyKey: greetingKey,
