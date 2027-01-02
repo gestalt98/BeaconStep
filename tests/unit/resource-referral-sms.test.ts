@@ -287,7 +287,7 @@ describe("S6-SMS-01 & S6-SMS-02: D1 Verified Resource SMS, Atomic Idempotency & 
       );
       expect(esRes.status).toBe(200);
       const esXml = await esRes.text();
-      expect(esXml).toContain("BeaconStep aun no lee mensajes");
+      expect(esXml).toContain("Llame a Belen al (707) 555-0100");
 
       const logs = logSpy.mock.calls.map((c) => c.join(" ")).join("\n");
       expect(logs).not.toContain("Maria Lopez");

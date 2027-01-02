@@ -232,7 +232,21 @@ export function reminderSms(locale: CallLocale = "en-US"): string {
   return SCRIPTS.reminderSms[locale];
 }
 
-export function inboundSmsAutoReply(locale: CallLocale = "en-US"): string {
+export function inboundSmsAutoReply(
+  locale: CallLocale = "en-US",
+  pilotPhoneDisplay?: string,
+): string {
+  const cleanPhone = (pilotPhoneDisplay ?? "").trim();
+  if (cleanPhone.length > 0) {
+    if (locale === "es-US") {
+      return normalizeGsm7Sms(
+        `BeaconStep aun no lee textos. Llame a Belen al ${cleanPhone}, visite https://beaconstep.org/help o llame al 988/911. Responda STOP para cancelar.`,
+      );
+    }
+    return normalizeGsm7Sms(
+      `BeaconStep does not read texts yet. Call Belen at ${cleanPhone}, visit https://beaconstep.org/help, or call 988/911 in crisis. Reply STOP to opt out.`,
+    );
+  }
   if (locale === "es-US") {
     return normalizeGsm7Sms(
       "BeaconStep aun no lee mensajes. Llame a este numero para Belen, visite https://beaconstep.org/help o llame al 988/911. Responda STOP para cancelar.",

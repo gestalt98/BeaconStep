@@ -140,13 +140,13 @@ export function buildTurnTwiml(options: TurnTwimlOptions): string {
   const actionUrl = escapeXml(options.actionUrl);
   const timeoutSec = options.timeoutSec ?? 6;
   const numDigits = options.numDigits ?? 1;
-  const speechTimeout = escapeXml(options.speechTimeout ?? "1");
+  const speechTimeout = escapeXml(options.speechTimeout ?? "auto");
   const hintsAttr = escapeXml((options.hints ?? DEFAULT_SPEECH_HINTS).join(", "));
 
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     "<Response>",
-    `  <Gather input="dtmf speech" action="${actionUrl}" method="POST" numDigits="${numDigits}" timeout="${timeoutSec}" speechTimeout="${speechTimeout}" speechModel="phone_call" enhanced="true" bargeIn="true" language="${sayLang}" hints="${hintsAttr}">`,
+    `  <Gather input="dtmf speech" action="${actionUrl}" method="POST" numDigits="${numDigits}" timeout="${timeoutSec}" speechTimeout="${speechTimeout}" speechModel="phone_call" bargeIn="true" language="${sayLang}" hints="${hintsAttr}">`,
     `    <Say voice="${voice}" language="${sayLang}">${ssmlBody}</Say>`,
     "  </Gather>",
     `  <Redirect method="POST">${actionUrl}</Redirect>`,
@@ -202,21 +202,51 @@ export function buildWarmHandoffTwiml(options: {
   ].join("\n");
 }
 
+export type PinGatherMode = "closed_pilot" | "retry" | "prompt";
+
 export function buildPinGatherTwiml(options: {
   readonly actionUrl: string;
   readonly locale?: CallLocale;
+  readonly isRetry?: boolean;
+  readonly mode?: PinGatherMode;
 }): string {
   const sayLang: CallLocale = options.locale === "es-US" ? "es-US" : "en-US";
   const voice = sayLang === "es-US" ? "Polly.Lupe-Neural" : "Polly.Joanna-Neural";
-  const prompt =
-    sayLang === "es-US"
-      ? "Por favor ingrese su código de acceso seguido de numeral."
-      : "Please enter your access code followed by pound.";
+  const resolvedMode: PinGatherMode = options.mode ?? (options.isRetry ? "retry" : "prompt");
   const actionUrl = escapeXml(options.actionUrl);
+
+  // Omit numDigits so Twilio accepts arbitrary-length PINs and submits on '#' (or timeout) with zero '#' bleed-through.
+  // DTMF-only gather captures zero caller voice prior to PIN acceptance and disclosure (Ruling S9-1).
+  if (resolvedMode === "closed_pilot") {
+    const enIntro =
+      "I am currently in a closed pilot and can only interact with you if you have a PIN. If you have a PIN, please enter it now followed by pound.";
+    const esIntro =
+      "Actualmente estoy en un piloto cerrado y solo puedo interactuar con usted si tiene un PIN. Si tiene un PIN, por favor ingréselo ahora seguido de numeral.";
+    return [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      "<Response>",
+      `  <Gather input="dtmf" finishOnKey="#" timeout="10" action="${actionUrl}" method="POST">`,
+      `    <Say voice="Polly.Joanna-Neural" language="en-US">${formatBelenSsml(enIntro)}</Say>`,
+      `    <Say voice="Polly.Lupe-Neural" language="es-US">${formatBelenSsml(esIntro)}</Say>`,
+      "  </Gather>",
+      `  <Redirect method="POST">${actionUrl}</Redirect>`,
+      "</Response>",
+    ].join("\n");
+  }
+
+  const prompt =
+    resolvedMode === "retry"
+      ? sayLang === "es-US"
+        ? "No se reconoció ese PIN. Por favor intente ingresar su PIN de nuevo seguido de numeral."
+        : "That PIN was not recognized. Please try entering your PIN again followed by pound."
+      : sayLang === "es-US"
+        ? "Por favor ingrese su PIN seguido de numeral."
+        : "Please enter your PIN followed by pound.";
+
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     "<Response>",
-    `  <Gather input="dtmf" finishOnKey="#" numDigits="6" timeout="10" action="${actionUrl}" method="POST">`,
+    `  <Gather input="dtmf" finishOnKey="#" timeout="10" action="${actionUrl}" method="POST">`,
     `    <Say voice="${voice}" language="${sayLang}">${formatBelenSsml(prompt)}</Say>`,
     "  </Gather>",
     `  <Redirect method="POST">${actionUrl}</Redirect>`,
@@ -224,10 +254,19 @@ export function buildPinGatherTwiml(options: {
   ].join("\n");
 }
 
+export function buildPinRejectedHangupTwiml(locale: CallLocale = "en-US"): string {
+  const text =
+    locale === "es-US"
+      ? "Lo siento, no pude verificar su PIN. Adiós."
+      : "Sorry, I could not verify your PIN. Goodbye.";
+  return buildTurnTwiml({ text, locale, hangup: true });
+}
+
 export interface StaticIvrTwimlOptions {
   readonly actionUrl: string;
   readonly digit?: string | null;
   readonly locale?: CallLocale;
+  readonly prefixText?: string;
 }
 
 export interface DtmfRouteResult {
@@ -298,7 +337,7 @@ export function buildInboundTwiml(options: InboundTwimlOptions): string {
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     "<Response>",
-    `  <Gather input="dtmf speech" action="${actionUrl}" method="POST" numDigits="${numDigits}" timeout="${timeoutSec}" speechTimeout="1" speechModel="phone_call" enhanced="true" bargeIn="true" language="${sayLang}">`,
+    `  <Gather input="dtmf speech" action="${actionUrl}" method="POST" numDigits="${numDigits}" timeout="${timeoutSec}" speechTimeout="auto" speechModel="phone_call" bargeIn="true" language="${sayLang}">`,
     `    <Say voice="${voice}" language="${sayLang}">${greeting}</Say>`,
     "  </Gather>",
     `  <Redirect method="POST">${actionUrl}</Redirect>`,
@@ -357,10 +396,16 @@ export function buildStaticIvrTwiml(options: StaticIvrTwimlOptions): string {
   const esMenu =
     "Bienvenido a BeaconStep. No grabamos esta llamada y no damos asesoría legal. Presione 2 para español, presione 0 para los números de Legal Aid of Sonoma County, o presione 9 para la guía escrita en beaconstep.org/steps.";
 
+  const prefixSay =
+    options.prefixText && options.prefixText.trim().length > 0
+      ? `    <Say voice="${voice}" language="${locale}">${escapeXml(options.prefixText.trim())}</Say>`
+      : null;
+
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     "<Response>",
     `  <Gather input="dtmf" action="${actionUrl}" method="POST" numDigits="1" timeout="8">`,
+    ...(prefixSay ? [prefixSay] : []),
     `    <Say voice="Polly.Joanna-Neural" language="en-US">${escapeXml(enMenu)}</Say>`,
     `    <Say voice="Polly.Lupe-Neural" language="es-US">${escapeXml(esMenu)}</Say>`,
     "  </Gather>",

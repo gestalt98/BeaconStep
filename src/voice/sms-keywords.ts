@@ -70,6 +70,7 @@ export function routeInboundSmsKeyword(params: {
   readonly optOutType: string;
   readonly rawBody: string;
   readonly detectedLocale: CallLocale;
+  readonly pilotPhoneDisplay?: string;
 }): SmsKeywordRouteResult {
   if (isFccSmsOptOut(params.optOutType, params.rawBody)) {
     return {
@@ -206,7 +207,7 @@ export function routeInboundSmsKeyword(params: {
   return {
     action: "fallback",
     locale: params.detectedLocale,
-    reply: inboundSmsAutoReply(params.detectedLocale),
+    reply: inboundSmsAutoReply(params.detectedLocale, params.pilotPhoneDisplay),
     purgeAuthCodes: false,
     eraseCallerData: false,
   };
